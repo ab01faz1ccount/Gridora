@@ -39,8 +39,29 @@ describe("parseCellInput", () => {
     expect(parseCellInput("1,5")).toEqual({ value: { k: "str", s: "1,5" } }); // ambiguous: not guessed
   });
 
+  it("a whole date becomes a real date, in the calendar its year belongs to", () => {
+    expect(parseCellInput("1405/08/23")).toEqual({ value: { k: "date", iso: "2026-11-14" } });
+    expect(parseCellInput("۱۴۰۵/۰۸/۲۳")).toEqual({ value: { k: "date", iso: "2026-11-14" } });
+    expect(parseCellInput("2026-11-14")).toEqual({ value: { k: "date", iso: "2026-11-14" } });
+    expect(parseCellInput("1448/06/03", { calendar: "hijri" })).toEqual({ value: { k: "date", iso: "2026-11-14" } });
+  });
+
+  it("a date that does not exist, or is not a whole date, stays text", () => {
+    expect(parseCellInput("2026-02-30")).toEqual({ value: { k: "str", s: "2026-02-30" } });
+    expect(parseCellInput("1404/12/30")).toEqual({ value: { k: "str", s: "1404/12/30" } });
+    expect(parseCellInput("due 1405/08/23")).toEqual({ value: { k: "str", s: "due 1405/08/23" } });
+  });
+
+  it("a Text cell keeps everything as typed: leading zeros, dates, formulas", () => {
+    expect(parseCellInput("09121234567", { asText: true })).toEqual({ value: { k: "str", s: "09121234567" } });
+    expect(parseCellInput("1405/08/23", { asText: true })).toEqual({ value: { k: "str", s: "1405/08/23" } });
+    expect(parseCellInput("=1+1", { asText: true })).toEqual({ value: { k: "str", s: "=1+1" } });
+    expect(parseCellInput("", { asText: true })).toEqual({});
+  });
+
   it("editFor attaches the position", () => {
     expect(editFor(2, 3, "7")).toEqual({ r: 2, c: 3, value: { k: "num", n: 7 } });
     expect(editFor(0, 0, "")).toEqual({ r: 0, c: 0 });
+    expect(editFor(1, 1, "007", { asText: true })).toEqual({ r: 1, c: 1, value: { k: "str", s: "007" } });
   });
 });

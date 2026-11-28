@@ -28,7 +28,7 @@ import type { DataSource } from "./datasource";
 import {
   columnLetters,
   makeScroller,
-  uniformAxis,
+  hiddenAxis,
   variableAxis,
   visibleRange,
   type Axis,
@@ -56,8 +56,20 @@ export interface GridHandle {
   focus(): void;
 }
 
+/** Header-filter arrows: drawn in row `row` over columns c0..c1; `active` columns are filtered. */
+export interface FilterButtons {
+  row: number;
+  c0: number;
+  c1: number;
+  active: ReadonlySet<number>;
+}
+
 export interface GridProps {
   handleRef?: Ref<GridHandle>;
+  /** Rows a filter hides, as inclusive runs [first, last]. They take no room and the cursor skips them. */
+  hidden?: ReadonlyArray<readonly [number, number]>;
+  filter?: FilterButtons;
+  onFilterOpen?: (c: number, anchor: DOMRect) => void;
   /** Ctrl+D / Ctrl+R or a drag of the fill handle: continue `source` into the adjacent `target`. */
   onFill?: (plan: FillPlan) => void;
   /** Rows and columns kept in view while scrolling (off in the very tall "scaled" mode). */
@@ -161,7 +173,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, colWidth, onSelectionChange, label,
+  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, colWidth, onSelectionChange, label,
   onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey,
 }: GridProps) {
   const t = useT();
@@ -178,7 +190,7 @@ export function Grid({
   useSyncExternalStore(styles?.subscribe ?? noSubscribe, styles?.getVersion ?? zero);
 
   // geometry
-  const rows = useMemo(() => uniformAxis(source.rowCount, ROW_H), [source.rowCount]);
+  const rows = useMemo(() => hiddenAxis(source.rowCount, ROW_H, hidden ?? []), [source.rowCount, hidden]);
   // widths changed by dragging a column border (kept while the sheet is open, not saved)
   const [widths, setWidths] = useState<Record<number, number>>({});
   const cols: Axis = useMemo(
@@ -253,6 +265,19 @@ export function Grid({
     lastRow: source.usedRows === undefined ? undefined : Math.max(0, source.usedRows - 1),
     lastCol: source.usedCols === undefined ? undefined : Math.max(0, source.usedCols - 1),
     pageRows: Math.max(1, Math.floor(bodyH / ROW_H) - 1) };
+
+  /** A move that lands on a hidden row goes on to the nearest shown one in the same direction (else stays). */
+  const skipHidden = (next: Selection | null, from: Selection): Selection | null => {
+    if (!next || !hidden?.length) return next;
+    const fix = (p: Pos, prev: Pos): Pos => {
+      if (!rows.isHidden(p.r)) return p;
+      const dir = p.r >= prev.r ? 1 : -1;
+      const r = rows.shown(p.r, dir);
+      return { r: r >= 0 ? r : rows.shown(prev.r, dir === 1 ? -1 : 1), c: p.c };
+    };
+    const moved = { active: fix(next.active, from.active), anchor: fix(next.anchor, from.anchor), focus: fix(next.focus, from.focus) };
+    return moved.active.r < 0 || moved.anchor.r < 0 || moved.focus.r < 0 ? null : moved;
+  };
 
   const scrollIntoView = useCallback(
     (p: Pos) => {
@@ -339,7 +364,8 @@ export function Grid({
     setEditing(null);
     if (commit && draft !== cur.original) onEdit?.(cur.r, cur.c, draft);
     if (move) {
-      const next = navigate(single({ r: cur.r, c: cur.c }), { key: move.key, shift: move.shift }, dims);
+      const from = single({ r: cur.r, c: cur.c });
+      const next = skipHidden(navigate(from, { key: move.key, shift: move.shift }, dims), from);
       if (next) {
         update(next);
         scrollIntoView(next.focus);
@@ -404,7 +430,7 @@ export function Grid({
         return;
       }
     }
-    const next = navigate(sel, { key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey }, dims);
+    const next = skipHidden(navigate(sel, { key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey }, dims), sel);
     if (!next) return;
     e.preventDefault();
     update(next);
@@ -414,7 +440,7 @@ export function Grid({
   // clipboard: events fire on the focused grid; while the cell editor is open they belong to its text box
   const inEditor = (e: ReactClipboardEvent<HTMLDivElement>) => e.target instanceof HTMLInputElement;
   const copySelection = (e: ReactClipboardEvent<HTMLDivElement>): boolean => {
-    const res = toTsv(cache, bounds);
+    const res = toTsv(cache, bounds, hidden?.length ? rows.isHidden : undefined);
     if (!res.ok) {
       e.preventDefault();
       onClipboardProblem?.(res.reason);
@@ -436,7 +462,10 @@ export function Grid({
   const onPasteEvent = (e: ReactClipboardEvent<HTMLDivElement>) => {
     if (inEditor(e) || !onPaste) return;
     e.preventDefault();
-    const res = pasteEdits(e.clipboardData.getData("text/plain"), bounds);
+    const res = pasteEdits(e.clipboardData.getData("text/plain"), bounds, (r, c) => ({
+      calendar: prefs.calendar,
+      asText: styles?.get(cache.getCell(r, c).cell?.s)?.number_format === "@", // a Text cell keeps what is pasted as text
+    }));
     if (!res.ok) {
       if (res.reason === "tooLarge") onClipboardProblem?.("tooLarge");
       return;
@@ -551,6 +580,7 @@ export function Grid({
   const rowHeaders = [];
   const leftCells = []; // frozen columns, scrolling rows
   for (let r = rr.first; r <= rr.last; r++) {
+    if (rows.isHidden(r)) continue;
     const top = rows.offset(r) - rows.offset(rr.first);
     if (r >= fr) {
       rowHeaders.push(
@@ -579,6 +609,7 @@ export function Grid({
   const topCells = [];
   const cornerCells = [];
   for (let r = 0; r < fr; r++) {
+    if (rows.isHidden(r)) continue;
     topHeaders.push(
       <div key={r} className={"gv-rowhdr-cell" + (r >= bounds.r0 && r <= bounds.r1 ? " gv-hdr-selected" : "")}
         style={{ top: rows.offset(r), blockSize: ROW_H }} data-hdr-r={r} aria-hidden="true">{r + 1}</div>,
@@ -588,6 +619,24 @@ export function Grid({
     topCells.push(<div key={r} role="row" aria-rowindex={r + 2} style={{ display: "contents" }}>{row}</div>);
     for (let c = 0; c < fc; c++) cornerCells.push(cellAt(r, c, rows.offset(r), cols.offset(c)));
   }
+  // filter arrows sit in the header row of the filtered range, over its columns
+  const filterButtons = (left: (c: number) => number, top: number, from: number, to: number) => {
+    if (!filter || !onFilterOpen) return null;
+    const out = [];
+    for (let c = Math.max(filter.c0, from); c <= Math.min(filter.c1, to); c++) {
+      const on = filter.active.has(c);
+      out.push(
+        <button key={c} type="button" className={"gv-filter-btn" + (on ? " gv-filter-on" : "")} tabIndex={-1}
+          aria-label={t("filter.button", { name: columnLetters(c) })} aria-pressed={on}
+          style={{ top: top + 3, insetInlineStart: left(c) + cols.size(c) - 20 }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => onFilterOpen(c, e.currentTarget.getBoundingClientRect())}>
+          ▾
+        </button>,
+      );
+    }
+    return out;
+  };
   const colHeaders = [];
   for (let c = cr.first; c <= cr.last; c++) {
     colHeaders.push(
@@ -639,6 +688,8 @@ export function Grid({
             ) : null}
             <div className="gv-frozen-run" style={{ inlineSize: cols.total - frozenW, blockSize: frozenH }}>
               <div className="gv-layer" style={{ insetInlineStart: cols.offset(Math.max(cr.first, fc)) - frozenW }}>{topCells}
+                {filter && filter.row < fr ? filterButtons((c) => cols.offset(c) - cols.offset(Math.max(cr.first, fc)), rows.offset(filter.row),
+                  Math.max(cr.first, fc), cr.last) : null}
                 {inFrozenTop && editing ? editorAt(rows.offset(editing.r), cols.offset(editing.c) - cols.offset(Math.max(cr.first, fc))) : null}
               </div>
             </div>
@@ -658,6 +709,9 @@ export function Grid({
           <div className="gv-body" style={{ inlineSize: cols.total, blockSize: scroller.proxyPx }}>
             <div ref={bodyLayerRef} className="gv-layer" style={{ insetInlineStart: cols.offset(cr.first) }}>
               {cells}
+              {filter && filter.row >= Math.max(rr.first, fr) && filter.row <= rr.last && !rows.isHidden(filter.row)
+                ? filterButtons((c) => cols.offset(c) - cols.offset(cr.first), rows.offset(filter.row) - rows.offset(rr.first),
+                  Math.max(cr.first, fc), cr.last) : null}
               {onFill && !editing && bounds.r1 >= rr.first && bounds.r1 <= rr.last && bounds.c1 >= cr.first && bounds.c1 <= cr.last ? (
                 <div className="gv-fill-handle" data-fill-handle="" aria-hidden="true" onPointerDown={startFill}
                   style={{ top: rows.offset(bounds.r1) - rows.offset(rr.first) + ROW_H - 5,
