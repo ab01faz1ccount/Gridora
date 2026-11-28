@@ -80,9 +80,23 @@ class WorkbookEnv:
         self._now = None
 
     def is_hidden_row(self, s: int, r: int) -> bool:
-        lazy = self.state.sheets[s].lazy
-        src = getattr(lazy, "source", None)
-        return src is not None and r in src.hidden_rows
+        """Hidden by hand (in the file) or by a header filter."""
+        sheet = self.state.sheets[s]
+        if sheet.autofilter is None and not sheet.filter_released:
+            src = getattr(sheet.lazy, "source", None)
+            return src is not None and r in src.hidden_rows
+        from ..model.autofilter import effective_hidden
+
+        return r in effective_hidden(self.state, sheet)
+
+    def is_filtered_row(self, s: int, r: int) -> bool:
+        """Hidden by a header filter (SUBTOTAL and AGGREGATE never count these rows)."""
+        sheet = self.state.sheets[s]
+        if sheet.autofilter is None:
+            return False
+        from ..model.autofilter import filtered_rows
+
+        return r in filtered_rows(self.state, sheet)
 
     def is_subtotal_cell(self, s: int, r: int, c: int) -> bool:
         return self.calc.is_subtotal((s << 40) | (r << 14) | c)

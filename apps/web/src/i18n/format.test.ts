@@ -39,18 +39,21 @@ describe("formatNumber", () => {
 
 describe("formatDate", () => {
   const iso = "2026-11-14T10:00:00Z";
-  it("gregorian vs jalali are different calendars of the same day", () => {
-    const g = formatDate(iso, { calendar: "gregorian", digits: "latin", locale: "en" });
-    const j = formatDate(iso, { calendar: "jalali", digits: "latin", locale: "fa" });
-    expect(g).toContain("2026");
-    expect(j).toContain("1405");
-    expect(j).not.toContain("2026");
+  it("gregorian, jalali and hijri write the same day differently", () => {
+    expect(formatDate(iso, { calendar: "gregorian", digits: "latin", locale: "en" })).toBe("2026-11-14");
+    expect(formatDate(iso, { calendar: "jalali", digits: "latin", locale: "fa" })).toBe("1405/08/23");
+    expect(formatDate(iso, { calendar: "hijri", digits: "latin", locale: "fa" })).toBe("1448/06/03");
   });
-  it("persian digits", () => {
-    const j = formatDate(iso, { calendar: "jalali", digits: "persian", locale: "fa" });
-    expect(j).toContain("۱۴۰۵");
+  it("known days: Nowruz 1403 and 1 Muharram 1446 (tabular calendar, as in the engine)", () => {
+    expect(formatDate("2024-03-20", { calendar: "jalali", digits: "latin", locale: "fa" })).toBe("1403/01/01");
+    expect(formatDate("2024-07-08", { calendar: "hijri", digits: "latin", locale: "fa" })).toBe("1446/01/01");
+  });
+  it("persian and arabic digits", () => {
+    expect(formatDate(iso, { calendar: "jalali", digits: "persian", locale: "fa" })).toBe("۱۴۰۵/۰۸/۲۳");
+    expect(formatDate(iso, { calendar: "jalali", digits: "arabic", locale: "fa" })).toBe("١٤٠٥/٠٨/٢٣");
   });
   it("an unparsable date is returned as is", () => {
     expect(formatDate("nope", { calendar: "jalali", digits: "latin", locale: "fa" })).toBe("nope");
+    expect(formatDate("12:30:00", { calendar: "jalali", digits: "latin", locale: "fa" })).toBe("12:30:00");
   });
 });

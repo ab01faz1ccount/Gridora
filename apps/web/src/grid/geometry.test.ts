@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  columnLetters, makeScroller, MAX_PROXY_PX, uniformAxis, variableAxis, visibleRange,
+  columnLetters, hiddenAxis, makeScroller, MAX_PROXY_PX, uniformAxis, variableAxis, visibleRange,
 } from "./geometry";
 
 describe("uniformAxis", () => {
@@ -117,4 +117,26 @@ describe("makeScroller", () => {
 describe("columnLetters", () => {
   it.each([[0, "A"], [25, "Z"], [26, "AA"], [51, "AZ"], [52, "BA"], [701, "ZZ"], [702, "AAA"], [16383, "XFD"]])(
     "%i -> %s", (i, s) => expect(columnLetters(i)).toBe(s));
+});
+
+
+describe("hiddenAxis", () => {
+  const ax = hiddenAxis(10, 10, [[2, 3], [6, 6], [3, 4]]); // runs merge: 2..4 and 6
+  it("hidden rows take no room and the rest shift up", () => {
+    expect(ax.total).toBe(60);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ax.size(i))).toEqual([10, 10, 0, 0, 0, 10, 0, 10, 10, 10]);
+    expect([0, 1, 2, 5, 6, 7, 9].map((i) => ax.offset(i))).toEqual([0, 10, 20, 20, 30, 30, 50]);
+    expect(ax.offset(10)).toBe(60);
+  });
+  it("indexAt only returns shown rows", () => {
+    expect([0, 9, 10, 19, 20, 29, 30, 39, 40, 59].map((o) => ax.indexAt(o))).toEqual([0, 0, 1, 1, 5, 5, 7, 7, 8, 9]);
+  });
+  it("finds the nearest shown row in a direction", () => {
+    expect([ax.shown(3, 1), ax.shown(3, -1), ax.shown(6, 1), ax.shown(6, -1), ax.shown(0, -1), ax.shown(5, 1)]).toEqual([5, 1, 7, 5, 0, 5]);
+    expect(hiddenAxis(3, 10, [[0, 2]]).shown(1, 1)).toBe(-1);
+  });
+  it("without hidden rows it is the uniform axis", () => {
+    const u = hiddenAxis(5, 10, []);
+    expect([u.total, u.offset(3), u.indexAt(25), u.size(2)]).toEqual([50, 30, 2, 10]);
+  });
 });

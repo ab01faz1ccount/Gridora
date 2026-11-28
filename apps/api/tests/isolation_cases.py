@@ -111,6 +111,18 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/frozen"): lambda c, ids: c.put(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/frozen", json={"rows": 1, "cols": 0}
     ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/filter"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/filter"
+    ),
+    ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/filter"): lambda c, ids: c.put(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/filter", json={"filter": None}
+    ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/filter/values"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/filter/values?col=0"
+    ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/current-region"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/current-region?r=0&c=0"
+    ),
     ("PUT", "/api/v1/workbooks/{id}/calendar"): lambda c, ids: c.put(
         f"/api/v1/workbooks/{ids['wb']}/calendar", json={"calendar": "hijri"}
     ),

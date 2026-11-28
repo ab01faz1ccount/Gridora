@@ -202,12 +202,15 @@ export class WorkbookEditor {
   }
 
   /** Clears every cell of a range (one history entry). */
-  clear(sheetId: string, b: RangeBounds): Promise<void> {
+  clear(sheetId: string, b: RangeBounds, skipRow?: (r: number) => boolean): Promise<void> {
     const area = (b.r1 - b.r0 + 1) * (b.c1 - b.c0 + 1);
     if (area > MAX_EDITS) return Promise.reject(new RangeError("range too large"));
     const edits: CellEdit[] = [];
-    for (let r = b.r0; r <= b.r1; r++) for (let c = b.c0; c <= b.c1; c++) edits.push({ r, c });
-    return this.edit(sheetId, edits);
+    for (let r = b.r0; r <= b.r1; r++) {
+      if (skipRow?.(r)) continue; // rows a filter hides keep their cells
+      for (let c = b.c0; c <= b.c1; c++) edits.push({ r, c });
+    }
+    return edits.length ? this.edit(sheetId, edits) : Promise.resolve();
   }
 
   undo(): Promise<void> {

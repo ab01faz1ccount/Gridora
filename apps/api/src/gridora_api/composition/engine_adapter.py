@@ -28,6 +28,10 @@ OPTIONAL_METHODS = (
     "find_cells",
     "fill_edits",
     "format_cells",
+    "get_autofilter",
+    "set_autofilter",
+    "filter_values",
+    "current_region",
 )
 
 
