@@ -579,3 +579,129 @@ def test_a_data_table_tool_that_would_create_another_table_is_refused_up_front(
     assert job["status"] == "failed" and job["error"]["code"] == "operation_conflict", job
     tables = tuser.get(f"/api/v1/workspaces/{ws}/tables").json()["data"]
     assert [x["id"] for x in tables] == [t.id]  # nothing was created
+
+
+# -------------------------------------- saved-tool lifecycle: versions, defaults, concurrency
+def _tool(name: str, **over: Any) -> dict[str, Any]:
+    return {**TABLE_TOOL, "name": name, **over}
+
+
+def test_a_tool_has_a_version_that_each_update_bumps_and_keeps_the_old_definition(
+    tuser: Session,
+) -> None:
+    created = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]
+    assert created["version"] == 1 and created["updated_at"]
+    tid = created["id"]
+
+    r2 = tuser.put(f"/api/v1/tools/{tid}", json=_tool("v2", version=1))
+    assert (
+        r2.status_code == 200
+        and r2.json()["data"]["version"] == 2
+        and r2.json()["data"]["name"] == "v2"
+    )
+    r3 = tuser.put(
+        f"/api/v1/tools/{tid}", json=_tool("v3")
+    )  # no version named: the check is skipped
+    assert r3.json()["data"]["version"] == 3
+
+    assert tuser.get(f"/api/v1/tools/{tid}").json()["data"]["name"] == "v3"
+    older = tuser.get(f"/api/v1/tools/{tid}/versions").json()["data"]
+    assert [(t["version"], t["name"]) for t in older] == [
+        (2, "v2"),
+        (1, "v1"),
+    ]  # newest first, current excluded
+    assert all(t["id"] == tid for t in older)
+    one = tuser.get(f"/api/v1/tools/{tid}/versions/1").json()["data"]
+    assert one["name"] == "v1" and one["pipeline"]["steps"][0]["type"] == "filter"
+    assert (
+        tuser.get(f"/api/v1/tools/{tid}/versions/3").json()["data"]["name"] == "v3"
+    )  # the current one
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/9").status_code == 404
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/0").status_code == 404
+    # a restore is an ordinary update with the old definition
+    restored = tuser.put(f"/api/v1/tools/{tid}", json={**one, "version": 3}).json()["data"]
+    assert restored["name"] == "v1" and restored["version"] == 4
+    assert len(tuser.get("/api/v1/tools").json()["data"]) == 1  # versions are not extra tools
+
+
+def test_an_edit_made_from_a_stale_version_is_refused_and_changes_nothing(tuser: Session) -> None:
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+    assert tuser.put(f"/api/v1/tools/{tid}", json=_tool("mine", version=1)).status_code == 200
+    stale = tuser.put(f"/api/v1/tools/{tid}", json=_tool("theirs", version=1))
+    assert stale.status_code == 409 and stale.json()["error"]["code"] == "version_conflict"
+    assert stale.json()["error"]["details"][0]["code"] == "tool.version_conflict"
+    now = tuser.get(f"/api/v1/tools/{tid}").json()["data"]
+    assert (now["name"], now["version"]) == ("mine", 2)
+    assert len(tuser.get(f"/api/v1/tools/{tid}/versions").json()["data"]) == 1  # no phantom version
+    invalid = tuser.put(
+        f"/api/v1/tools/{tid}",
+        json={**_tool("bad"), "pipeline": {**TABLE_TOOL["pipeline"], "steps": []}, "version": 2},
+    )
+    assert invalid.status_code == 400
+    assert (
+        tuser.get(f"/api/v1/tools/{tid}").json()["data"]["version"] == 2
+    )  # a refused edit does not burn a version
+
+
+def test_two_editors_saving_at_once_get_exactly_one_winner(tuser: Session) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+
+    def save(n: int) -> int:
+        return tuser.put(f"/api/v1/tools/{tid}", json=_tool(f"editor {n}", version=1)).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        codes = sorted(pool.map(save, range(4)))
+    assert codes == [200, 409, 409, 409]
+    assert tuser.get(f"/api/v1/tools/{tid}").json()["data"]["version"] == 2
+
+
+def test_a_run_can_pin_the_version_it_was_reviewed_at(tuser: Session) -> None:
+    t = _make(tuser, _ws(tuser))
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+    tuser.put(f"/api/v1/tools/{tid}", json=_tool("v2", version=1))
+    run = lambda v: tuser.post(  # noqa: E731
+        f"/api/v1/tables/{t.id}/tools/{tid}/run",
+        json={"inputs": {"col": "qty", "min": 1}, "base_seq": 0, "tool_version": v},
+    )
+    stale = wait_job(tuser, run(1).json()["data"]["id"])
+    assert stale["status"] == "failed" and stale["error"]["code"] == "version_conflict", stale
+    assert _qty(tuser, t.id) == [3, 1, 2]  # nothing ran
+    ok_ = wait_job(tuser, run(2).json()["data"]["id"])
+    assert ok_["status"] == "succeeded" and _qty(tuser, t.id) == [2, 3]
+
+
+def test_an_input_default_fills_in_what_the_run_leaves_out(tuser: Session) -> None:
+    t = _make(tuser, _ws(tuser))
+    with_default = _tool(
+        "d",
+        inputs=[
+            TABLE_TOOL["inputs"][0],
+            {**TABLE_TOOL["inputs"][1], "required": False, "default": 1},
+        ],
+    )
+    tid = tuser.post("/api/v1/tools", json=with_default).json()["data"]["id"]
+    assert tuser.get(f"/api/v1/tools/{tid}").json()["data"]["inputs"][1]["default"] == 1
+    job = _table_tool_run(
+        tuser, t.id, tid, {"col": "qty"}
+    )  # 'min' is left out: the default (1) applies
+    assert job["status"] == "succeeded", job
+    assert _qty(tuser, t.id) == [2, 3]
+    bad = _tool(
+        "bad", inputs=[{**TABLE_TOOL["inputs"][0], "default": ["x"]}, TABLE_TOOL["inputs"][1]]
+    )
+    refused = tuser.post("/api/v1/tools", json=bad)
+    assert refused.status_code == 400
+    assert "/inputs/0/default" in [d["path"] for d in refused.json()["error"]["details"]]
+
+
+def test_deleting_a_tool_takes_its_versions_with_it(tuser: Session) -> None:
+    # (another user never sees them: isolation_cases.py runs each version route as a second user)
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+    tuser.put(f"/api/v1/tools/{tid}", json=_tool("v2", version=1))
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/1").status_code == 200
+    assert tuser.delete(f"/api/v1/tools/{tid}").status_code == 204
+    assert tuser.get(f"/api/v1/tools/{tid}").status_code == 404
+    assert tuser.get(f"/api/v1/tools/{tid}/versions").status_code == 404
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/1").status_code == 404

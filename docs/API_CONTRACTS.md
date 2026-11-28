@@ -123,9 +123,11 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/tools` | v0.6.5: `Tool`; validated statically (known operations, parameters, declared inputs); ≤ 200 per user |
-| GET/PUT/DELETE | `/tools/{id}` | |
-| POST | `/tools/{id}/run` | `ToolRunRequest {workbook_id, target, inputs, base_seq, confirm_destructive}` → 202 `Job` (kind `operation`; `result_ref` = the last history seq). Sheet-range tools on a workbook only; one history entry per step; a run that does not produce plain cell changes is rolled back (`tool.unsupported_output`) |
-| POST | `/tables/{table_id}/tools/{id}/run` | v0.8.0: `TableToolRunRequest {inputs, base_seq, confirm_destructive}` → 202 `Job` (kind `operation`; `result_ref` = the last history seq of the table). `data_table` tools only; every step writes one table version and one undoable history entry; a failure keeps none; a step that creates another table is refused before anything runs (`tool.unsupported_output`) |
+| GET/PUT/DELETE | `/tools/{id}` | v0.8.0: every response carries `version` (1 at creation, +1 per update) and `updated_at`. A PUT body may name the `version` it edited: any other number gives 409 `version_conflict` (`tool.version_conflict`), null skips the check. The definition an update replaces is kept |
+| GET | `/tools/{id}/versions` | v0.8.0: the earlier definitions, newest first, each a `Tool` whose `version` is its old number |
+| GET | `/tools/{id}/versions/{version}` | v0.8.0: one version (the current one included); 404 for an unknown number |
+| POST | `/tools/{id}/run` | `ToolRunRequest {workbook_id, target, inputs, base_seq, confirm_destructive, tool_version?}` (`tool_version`: run exactly the reviewed version, else 409) → 202 `Job` (kind `operation`; `result_ref` = the last history seq). Sheet-range tools on a workbook only; one history entry per step; a run that does not produce plain cell changes is rolled back (`tool.unsupported_output`) |
+| POST | `/tables/{table_id}/tools/{id}/run` | v0.8.0: `TableToolRunRequest {inputs, base_seq, confirm_destructive, tool_version?}` → 202 `Job` (kind `operation`; `result_ref` = the last history seq of the table). `data_table` tools only; every step writes one table version and one undoable history entry; a failure keeps none; a step that creates another table is refused before anything runs (`tool.unsupported_output`) |
 
 ## 10. Charts
 

@@ -173,6 +173,12 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ),
     ("GET", "/api/v1/tools/{id}"): lambda c, ids: c.get(f"/api/v1/tools/{ids['tool']}"),
     ("PUT", "/api/v1/tools/{id}"): lambda c, ids: c.put(f"/api/v1/tools/{ids['tool']}", json=TOOL),
+    ("GET", "/api/v1/tools/{id}/versions"): lambda c, ids: c.get(
+        f"/api/v1/tools/{ids['tool']}/versions"
+    ),
+    ("GET", "/api/v1/tools/{id}/versions/{version}"): lambda c, ids: c.get(
+        f"/api/v1/tools/{ids['tool']}/versions/1"
+    ),
     ("DELETE", "/api/v1/tools/{id}"): lambda c, ids: c.delete(f"/api/v1/tools/{ids['tool']}"),
     ("POST", "/api/v1/tools/{id}/run"): lambda c, ids: c.post(
         f"/api/v1/tools/{ids['tool']}/run",

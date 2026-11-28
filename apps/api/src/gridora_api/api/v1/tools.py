@@ -44,6 +44,19 @@ async def update_tool(id: str, body: Tool, request: Request, ctx: Ctx, db: Db) -
     return ok(request, res)
 
 
+@router.get("/tools/{id}/versions", response_model=Envelope[list[Tool]])
+async def list_tool_versions(id: str, request: Request, ctx: Ctx, db: Db) -> Envelope[list[Tool]]:
+    """Earlier definitions, newest first (each update keeps the definition it replaced)."""
+    return ok(request, await tool_service.list_versions(db, ctx.user.id, id))
+
+
+@router.get("/tools/{id}/versions/{version}", response_model=Envelope[Tool])
+async def get_tool_version(
+    id: str, version: int, request: Request, ctx: Ctx, db: Db
+) -> Envelope[Tool]:
+    return ok(request, await tool_service.get_version(db, ctx.user.id, id, version))
+
+
 @router.delete("/tools/{id}", status_code=204)
 async def delete_tool(id: str, ctx: Ctx, db: Db) -> None:
     await tool_service.delete_tool(db, ctx.user.id, id)

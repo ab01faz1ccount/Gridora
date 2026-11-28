@@ -36,12 +36,13 @@ def parse_id(raw: str) -> uuid.UUID:
         raise DomainError("not_found") from None  # a malformed id is just "not found"
 
 
-async def get_owned(db: AsyncSession, model: type[M], owner_id: uuid.UUID, raw_id: str) -> M:
-    row = (
-        await db.execute(
-            select(model).where(model.id == parse_id(raw_id), model.owner_id == owner_id)
-        )
-    ).scalar_one_or_none()
+async def get_owned(
+    db: AsyncSession, model: type[M], owner_id: uuid.UUID, raw_id: str, *, for_update: bool = False
+) -> M:
+    stmt = select(model).where(model.id == parse_id(raw_id), model.owner_id == owner_id)
+    if for_update:  # a read-modify-write that must not interleave with another one (tool versions)
+        stmt = stmt.with_for_update()
+    row = (await db.execute(stmt)).scalar_one_or_none()
     if row is None:
         raise DomainError("not_found")
     return row

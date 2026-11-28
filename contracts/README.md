@@ -22,3 +22,6 @@ Install for local development: `pip install -e contracts/python`. Run tests: `py
 - **0.7.0** — chart upgrade, additive only: `ChartSpec.filters/sort/limit/time/series_by`, `ChartOptions.stack/orientation/labels/nulls/donut`, `ChartSeries.aggregate` gains `count_distinct` and `median`, `ChartData.categories_kind/labels/notes/meta`, `ChartNote`. Specs saved before 0.7.0 load unchanged.
 - **0.8.0** — multi-input pipeline steps: `PipelineStep.extra_targets` / `extra_target_inputs`, `ToolInput.kind = "table"`, and `OperationDescriptor.extra_inputs` / `creates_table` / `sheet_output` (additive; lets `join` run inside pipelines and saved tools).
 - **0.8.0 (cont.)** — `TableToolRunRequest` (`POST /tables/{id}/tools/{tool_id}/run`): saved tools on Data Tables.
+- **0.8.0** — multi-input pipeline steps: `PipelineStep.extra_targets` / `extra_target_inputs`, `ToolInput.kind = "table"`, and `OperationDescriptor.extra_inputs` / `creates_table` / `sheet_output` (additive; lets `join` run inside pipelines and saved tools).
+- **0.8.0 (cont.)** — `TableToolRunRequest` (`POST /tables/{id}/tools/{tool_id}/run`): saved tools on Data Tables.
+- **0.8.0 (cont.)** — saved-tool lifecycle: `Tool.version` / `updated_at` (optimistic concurrency on PUT, readable history via `GET /tools/{id}/versions`), `ToolInput.default`, `tool_version` on both run requests.
