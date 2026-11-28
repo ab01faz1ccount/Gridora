@@ -204,7 +204,7 @@ def test_changing_a_files_filter_rewrites_filter_and_hidden_rows_in_place(tmp_pa
     xml = sheet_xml(out)
     assert 'filter val="Shiraz"' in xml and "Tehran" not in xml.split("<sheetData>")[0] + xml.split("</sheetData>")[1]
     assert xml.index("<autoFilter") < xml.index("<pageMargins") and xml.count("<autoFilter") == 1  # schema order
-    import openpyxl
+    openpyxl = pytest.importorskip("openpyxl")  # a cross-check by another reader; CI does not install it
 
     ws = openpyxl.load_workbook(out)["Sheet1"] if "Sheet1" in openpyxl.load_workbook(out).sheetnames else openpyxl.load_workbook(out).worksheets[0]
     assert ws.auto_filter.ref == "A1:B7"
@@ -282,7 +282,7 @@ def test_an_all_except_filter_is_written_as_the_values_that_stay(tmp_path):
     eng.export_xlsx(h, out)
     xml = sheet_xml(out)
     assert '<filters><filter val="Tabriz"/><filter val="Tehran"/></filters>' in xml.replace("\n", "")  # blanks were excluded too
-    import openpyxl
+    openpyxl = pytest.importorskip("openpyxl")  # a cross-check by another reader; CI does not install it
 
     ws = openpyxl.load_workbook(out).worksheets[0]
     assert ws.auto_filter.ref == "A1:B7"
