@@ -157,7 +157,10 @@ def time_axis(frame: pl.DataFrame, ccol: str, time: Optional[ChartTime], notes: 
     src = frame[ccol]
     dates = _to_dates(src, cfg)
     nonblank = src.is_not_null() if src.dtype != pl.String else (src.is_not_null() & (src.str.strip_chars() != ""))
-    start, lab = _bucket(dates, cfg)
+    distinct = dates.drop_nulls().unique()
+    d_start, d_lab = _bucket(distinct, cfg)  # the calendar maths runs on distinct dates only, then maps back
+    start = dates.replace_strict(distinct, d_start, default=None, return_dtype=pl.Date)
+    lab = dates.replace_strict(distinct, d_lab, default=None, return_dtype=pl.String)
     unreadable = nonblank & start.is_null()
     empty = ~nonblank
     n_bad, n_empty = int(unreadable.sum()), int(empty.sum())
@@ -168,5 +171,6 @@ def time_axis(frame: pl.DataFrame, ccol: str, time: Optional[ChartTime], notes: 
         notes.add("rows_excluded", count=n_empty, reason="empty_date")
     keep = start.is_not_null()
     out = frame.with_columns(start.alias(ccol)).filter(keep)
-    labels = dict(zip((d.isoformat() for d in start.filter(keep).to_list()), lab.filter(keep).to_list(), strict=True))
+    pairs = pl.DataFrame({"s": start, "l": lab}).filter(keep).unique()  # a handful of periods, not a million rows
+    labels = dict(zip((d.isoformat() for d in pairs["s"].to_list()), pairs["l"].to_list(), strict=True))
     return out, labels

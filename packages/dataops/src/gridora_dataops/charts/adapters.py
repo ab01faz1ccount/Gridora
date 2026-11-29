@@ -32,8 +32,8 @@ from .transform import apply_limit, apply_order, order_axis, transpose
 Values = list[list[Optional[float]]]
 
 
-def too_many(count: int, ptr: str) -> DataOpsError:
-    return DataOpsError("chart_too_many_categories", f"{count} categories (limit {MAX_CATEGORIES})", path=ptr,
+def too_many(count: int, ptr: str, limit: int = MAX_CATEGORIES) -> DataOpsError:
+    return DataOpsError("chart_too_many_categories", f"{count} categories (limit {limit})", path=ptr,
                         hint="use Top N, a filter, or a coarser time step")
 
 
@@ -232,26 +232,33 @@ def build_scatter(spec: ChartSpec, frame: pl.DataFrame) -> ChartData:
     if gcol is not None and len(spec.series) != 1:
         raise DataOpsError("invalid_param", "split by column needs exactly one value column", path=pointer("series_by"))
     ycols = [c[1] for c in cols]
-    xs = numbers(frame[xcol])
-    ys = [numbers(frame[c]) for c in ycols]
-    keep = [r for r in range(frame.height) if xs[r] is not None and any(y[r] is not None for y in ys)]
+    # selection and sampling run on whole columns; only the points that are kept become Python values
+    x = frame[xcol].cast(pl.Float64, strict=False)
+    ys = [frame[c].cast(pl.Float64, strict=False) for c in ycols]
+    usable = x.is_not_null() & x.is_finite()
+    has_y = ys[0].is_not_null() & ys[0].is_finite()
+    for y in ys[1:]:
+        has_y = has_y | (y.is_not_null() & y.is_finite())
+    keep = (usable & has_y).arg_true()
     if frame.height - len(keep):
         notes.add("rows_excluded", count=frame.height - len(keep), reason="empty_value")
     if len(keep) > MAX_SCATTER_POINTS:  # deterministic: every k-th kept row, always including the first
         step = -(-len(keep) // MAX_SCATTER_POINTS)
-        notes.add("sampled", kept=len(keep[::step]), total=len(keep))
-        keep = keep[::step]
-    cats: list[Cat] = [float(xs[r]) for r in keep]  # type: ignore[arg-type]
+        sampled = keep[::step]
+        notes.add("sampled", kept=len(sampled), total=len(keep))
+        keep = sampled
+    cats: list[Cat] = [float(v) for v in x.gather(keep).to_list()]
+    pts = [numbers(y.gather(keep)) for y in ys]
     if gcol is None:
         names = [s.name or c for s, c in zip(spec.series, ycols, strict=True)]
-        values: Values = [[y[r] for r in keep] for y in ys]
+        values: Values = pts
     else:
-        gvals = category_values(frame[gcol])
-        groups = list(dict.fromkeys(str(gvals[r]) for r in keep))
+        gvals = category_values(frame[gcol].gather(keep))
+        groups = list(dict.fromkeys(str(g) for g in gvals))
         if len(groups) > MAX_SERIES:
             raise DataOpsError("chart_too_many_series", f"{len(groups)} series (limit {MAX_SERIES})", path=pointer("series_by"))
         names = groups
-        values = [[ys[0][r] if str(gvals[r]) == g else None for r in keep] for g in groups]
+        values = [[pts[0][r] if str(gvals[r]) == g else None for r in range(len(gvals))] for g in groups]
     return ChartData(categories=cats, series=[{"name": n, "values": v} for n, v in zip(names, values, strict=True)],
                      categories_kind="number", notes=notes.items)
 

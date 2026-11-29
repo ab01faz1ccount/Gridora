@@ -125,7 +125,7 @@ def build_treemap(spec: ChartSpec, frame: pl.DataFrame) -> ChartData:
         leaves += max(1, len(kids_list))
         nodes.append({"name": str(name), "value": total, "children": kids_list})
     if leaves > MAX_TREE_NODES:
-        raise too_many(leaves, pointer("series", 0, "category_col"))
+        raise too_many(leaves, pointer("series", 0, "category_col"), MAX_TREE_NODES)
     grand = sum(float(n["value"] or 0) for n in nodes)
     return ChartData(categories=[n["name"] for n in nodes], series=[{"name": s.name or vcol, "values": [n["value"] for n in nodes]}],
                      categories_kind="category", notes=notes.items,
