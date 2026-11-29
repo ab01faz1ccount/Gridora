@@ -378,6 +378,28 @@ _SUBTOTAL = {
 }
 
 
+def mask_ranges(ctx: Any, refs: Any, *, nested: bool, hidden: str) -> list[Any]:
+    """References with the cells SUBTOTAL/AGGREGATE must not see blanked out: cells that are themselves a
+    SUBTOTAL (`nested`), and rows that are `hidden` ("hidden": hidden or filtered, "filtered": filtered
+    only, "": none). Anything that is not a range is passed through."""
+    skip = getattr(ctx.env, "is_subtotal_cell", None) if nested else None
+    gone = getattr(ctx.env, {"hidden": "is_hidden_row", "filtered": "is_filtered_row"}.get(hidden, ""), None)
+    out: list[Any] = []
+    for r in refs:
+        if isinstance(r, RangeVal) and (skip is not None or gone is not None):
+            rows = []
+            for i in range(r.nrows):
+                if gone is not None and gone(r.sheet, r.r0 + i):
+                    rows.append([None] * r.ncols)
+                    continue
+                rows.append([None if skip is not None and skip(r.sheet, r.r0 + i, r.c0 + j) else r.at(i, j)
+                             for j in range(r.ncols)])
+            out.append(Arr(rows))
+        else:
+            out.append(r)
+    return out
+
+
 @fn("SUBTOTAL", 2, -1)
 def f_subtotal(ctx: Any, code: Any, *refs: Any) -> Any:
     from . import REGISTRY
@@ -387,22 +409,8 @@ def f_subtotal(ctx: Any, code: Any, *refs: Any) -> Any:
     name = _SUBTOTAL.get(base)
     if name is None:
         raise XlRaise(E.VALUE)
-    skip = getattr(ctx.env, "is_subtotal_cell", None)
-    hidden = getattr(ctx.env, "is_hidden_row", None) if n > 100 else None  # 101-111 ignore hidden rows
-    filtered: list[Any] = []
-    for r in refs:
-        if isinstance(r, RangeVal) and (skip is not None or hidden is not None):
-            rows = []
-            for i in range(r.nrows):
-                row = []
-                for j in range(r.ncols):
-                    row.append(None if (skip is not None and skip(r.sheet, r.r0 + i, r.c0 + j))
-                               or (hidden is not None and hidden(r.sheet, r.r0 + i)) else r.at(i, j))
-                rows.append(row)
-            filtered.append(Arr(rows))
-        else:
-            filtered.append(r)
-    return REGISTRY[name].fn(ctx, *filtered)
+    # Rows a filter hides are never counted; 101-111 also leave out rows hidden by hand.
+    return REGISTRY[name].fn(ctx, *mask_ranges(ctx, refs, nested=True, hidden="hidden" if n > 100 else "filtered"))
 
 
 @fn("TRANSPOSE", 1, 1, arr=True)

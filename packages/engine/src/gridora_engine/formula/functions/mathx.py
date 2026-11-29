@@ -359,6 +359,10 @@ def f_aggregate(ctx: Any, func: Any, opt: Any, *refs: Any) -> Any:
              9: "SUM", 10: "VAR.S", 11: "VAR.P", 12: "MEDIAN", 13: "MODE.SNGL", 14: "LARGE", 15: "SMALL",
              16: "PERCENTILE.INC", 17: "QUARTILE.INC", 18: "PERCENTILE.EXC", 19: "QUARTILE.EXC"}
     ignore_err = o in (2, 3, 6, 7)
+    # Options 1, 3, 5, 7 ignore hidden rows; 0-3 ignore nested SUBTOTAL/AGGREGATE (as Excel does).
+    from .mathfn import mask_ranges
+
+    refs = tuple(mask_ranges(ctx, refs, nested=o in (0, 1, 2, 3), hidden="hidden" if o in (1, 3, 5, 7) else ""))
 
     def clean(a: Any) -> Any:
         rows = matrix_rows(a)

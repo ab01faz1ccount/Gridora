@@ -161,6 +161,12 @@ async def ensure_open(
                 services.engine.apply_delta(
                     handle, history_service.delta_with_sheet(delta, sheet_map), inverse=False
                 )
+            if (
+                services.filter_available
+            ):  # a view, kept in the metadata: re-applied after the replay
+                for public, spec in (row.meta_json.get("filters") or {}).items():
+                    if public in sheet_map:
+                        services.engine.set_autofilter(handle, sheet_map[public], spec)  # type: ignore[attr-defined]
         except BaseException:
             services.engine.close(handle)
             raise
@@ -173,7 +179,9 @@ async def ensure_open(
 
 
 def workbook_meta(row: WorkbookRow) -> Workbook:
-    return Workbook.model_validate(row.meta_json)
+    return Workbook.model_validate(
+        {k: v for k, v in row.meta_json.items() if k != "filters"}
+    )  # "filters" is a view kept beside it
 
 
 def meta_dict(row: WorkbookRow) -> dict[str, Any]:

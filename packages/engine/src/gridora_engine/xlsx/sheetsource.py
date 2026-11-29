@@ -15,7 +15,7 @@ import re
 import tempfile
 from array import array
 from dataclasses import dataclass, field
-from typing import IO
+from typing import IO, Any
 
 from ..errors import import_failed, unsupported_workbook
 from ..limits import Deadline, ResourceLimits
@@ -44,12 +44,15 @@ class SheetFeatures:
     ext_uris: list[str] = field(default_factory=list)
     protected: bool = False
     views: int = 0
+    autofilter: dict[str, object] | None = None  # {"ref", "locked", "cols": {colId: {"keys", "dates", "locked"}}}
 
 
 class FeatureCollector:
     def __init__(self) -> None:
         self.f = SheetFeatures()
         self._depth = 0
+        self._af: dict[str, Any] | None = None  # the <autoFilter> being read
+        self._col: dict[str, Any] | None = None  # its current <filterColumn>
 
     def start(self, name: str, attrs: dict[str, str]) -> None:
         ln = local(name)
@@ -67,6 +70,10 @@ class FeatureCollector:
                 f.conditional_formats += 1
             elif ln == "sheetProtection":
                 f.protected = attrs.get("sheet", "1") in ("1", "true")
+            elif ln == "autoFilter" and f.autofilter is None:
+                self._af = f.autofilter = {"ref": attrs.get("ref", ""), "locked": False, "cols": {}}
+        elif self._af is not None:
+            self._filter_part(ln, attrs)
         elif ln == "sheetView" and self._depth == 3:
             f.views += 1
             if f.views == 1:
@@ -77,7 +84,39 @@ class FeatureCollector:
         elif ln == "ext" and self._depth == 3 and "uri" in attrs and len(f.ext_uris) < 50:
             f.ext_uris.append(attrs["uri"])
 
+    def _filter_part(self, ln: str, attrs: dict[str, str]) -> None:
+        """Inside <autoFilter>: value filters are kept, any other kind marks the filter as not editable here."""
+        af, d = self._af, self._depth
+        assert af is not None
+        if d == 3 and ln == "filterColumn":
+            self._col = {"keys": {}, "dates": [], "locked": False}
+            af["cols"][_int(attrs.get("colId", "0"))] = self._col
+        elif d == 3:
+            af["locked"] = True  # a sort state or an extension inside the filter
+        elif self._col is None:
+            af["locked"] = True
+        elif d == 4:
+            if ln != "filters" or attrs.get("calendarType", "gregorian") not in ("", "gregorian"):
+                self._col["locked"] = True  # custom, top 10, colour, icon or dynamic filter
+            elif attrs.get("blank", "0") in ("1", "true"):
+                self._col["keys"]["b"] = ""
+        elif d == 5 and not self._col["locked"]:
+            if ln == "filter" and "val" in attrs:
+                v = attrs["val"]
+                self._col["keys"]["b" if v == "" else "t:" + v.casefold()] = v
+            elif ln == "dateGroupItem" and attrs.get("dateTimeGrouping") == "day":
+                y, m, dd = (_int(attrs.get(k, "0")) for k in ("year", "month", "day"))
+                self._col["dates"].append((y, m, dd))
+            else:
+                self._col["locked"] = True
+        elif d > 5:
+            self._col["locked"] = True
+
     def end(self, _name: str) -> None:
+        if self._depth == 3:
+            self._col = None
+        elif self._depth == 2:
+            self._af = None
         self._depth -= 1
 
 
