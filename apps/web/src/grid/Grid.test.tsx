@@ -84,6 +84,23 @@ describe("Grid rendering", () => {
     reloadPrefs();
   });
 
+  it("a real date follows the chosen calendar, and changes when it changes", async () => {
+    usePrefs.setState({ digits: "latin", calendar: "jalali", locale: "fa" });
+    const { src } = source(2, 3, {
+      async fetchBlock() {
+        return [{ r: 0, c: 2, v: { k: "date", iso: "2026-11-14" } }];
+      },
+    });
+    render(<Grid source={src} rtl={false} viewport={VIEW} />);
+    const dateCell = () => cellEls().find((e) => e.dataset.c === "2" && e.dataset.r === "0")?.textContent;
+    await waitFor(() => expect(dateCell()).toBe("1405/08/23"));
+    act(() => usePrefs.setState({ calendar: "gregorian" }));
+    await waitFor(() => expect(dateCell()).toBe("2026-11-14"));
+    act(() => usePrefs.setState({ calendar: "hijri" }));
+    await waitFor(() => expect(dateCell()).toBe("1448/06/03"));
+    reloadPrefs();
+  });
+
   it("marks cells of blocks that failed, and of blocks that are still loading", async () => {
     // 60 columns -> two column-blocks are in view: the first fails, the second never answers
     const { src } = source(300, 60, {
@@ -484,5 +501,60 @@ describe("Grid header selection", () => {
     expect(seen.at(-1)).toMatchObject({ anchor: { r: 0, c: 2 }, focus: { r: 49, c: 2 } });
     fireEvent.pointerDown(document.querySelector('[data-hdr-r="3"]')!);
     expect(seen.at(-1)).toMatchObject({ anchor: { r: 3, c: 0 }, focus: { r: 3, c: 4 } });
+  });
+});
+
+describe("Grid with rows hidden by a filter", () => {
+  const HIDDEN: [number, number][] = [[2, 3], [6, 6]];
+  async function setup(over: Partial<React.ComponentProps<typeof Grid>> = {}) {
+    const { src } = source(1000, 10);
+    const onSel = vi.fn();
+    render(<Grid source={src} rtl={false} viewport={VIEW} hidden={HIDDEN} onSelectionChange={onSel} {...over} />);
+    await waitFor(() => expect(cellEls().length).toBeGreaterThan(0));
+    scroller().focus();
+    return { user: userEvent.setup(), onSel };
+  }
+  const pos = () => {
+    const a = document.querySelector<HTMLElement>(".gv-active")!;
+    return [a.dataset.r, a.dataset.c];
+  };
+
+  it("draws no cells for hidden rows and packs the rest together", async () => {
+    await setup();
+    const rs = rowsRendered();
+    expect([2, 3, 6].some((r) => rs.has(r))).toBe(false);
+    expect(rs.has(4) && rs.has(5) && rs.has(7)).toBe(true);
+    const top = (r: number) => parseFloat(document.getElementById(`gv-${r}-0`)!.style.top);
+    expect(top(4) - top(1)).toBe(ROW_H); // 2 and 3 take no room
+  });
+
+  it("arrow keys jump over hidden rows, both ways", async () => {
+    const { user } = await setup();
+    await user.keyboard("{ArrowDown}");
+    expect(pos()).toEqual(["1", "0"]);
+    await user.keyboard("{ArrowDown}");
+    expect(pos()).toEqual(["4", "0"]);
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(pos()).toEqual(["7", "0"]);
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(pos()).toEqual(["4", "0"]);
+  });
+
+  it("copy leaves hidden rows out", async () => {
+    const { user } = await setup();
+    await user.keyboard("{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}"); // rows 0, 1, 4, 5
+    let text = "";
+    fireEvent.copy(scroller(), { clipboardData: { setData: (_t: string, v: string) => (text = v) } });
+    expect(text.split("\n").map((l) => l.split("\t")[0])).toEqual(["0", "1000", "4000", "5000"]);
+  });
+
+  it("shows an arrow over each filtered column and opens the menu from it", async () => {
+    const onOpen = vi.fn();
+    await setup({ filter: { row: 0, c0: 0, c1: 2, active: new Set([1]) }, onFilterOpen: onOpen });
+    const btns = screen.getAllByRole("button", { name: /Filter column|فیلتر ستون/ });
+    expect(btns).toHaveLength(3);
+    expect(btns[1]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(btns[0]!);
+    expect(onOpen).toHaveBeenCalledWith(0, expect.anything());
   });
 });
