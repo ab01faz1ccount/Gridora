@@ -201,6 +201,53 @@ def test_chart_over_a_data_table(tuser: Session) -> None:
     assert data.json()["data"]["series"][0]["values"] == [3, 1, 2]
 
 
+_EVERY_TYPE = {
+    "bar": ({"value_col": 1, "category_col": 0, "aggregate": "sum"}, None, None),
+    "line": ({"value_col": 1, "category_col": 0, "aggregate": "sum"}, None, None),
+    "area": ({"value_col": 1, "category_col": 0, "aggregate": "sum"}, None, None),
+    "pie": ({"value_col": 1, "category_col": 0, "aggregate": "sum"}, None, None),
+    "scatter": ({"value_col": 1, "category_col": 1}, None, None),
+    "histogram": ({"value_col": 1}, None, "histogram"),
+    "boxplot": ({"value_col": 1, "category_col": 2}, None, "boxplot"),
+    "heatmap": ({"value_col": 1, "category_col": 0, "aggregate": "sum"}, 2, "heatmap"),
+    "treemap": ({"value_col": 1, "category_col": 0, "aggregate": "sum"}, None, "treemap"),
+    "waterfall": ({"value_col": 1, "category_col": 0}, None, "waterfall"),
+}
+
+
+@pytest.mark.parametrize("kind", list(_EVERY_TYPE))
+def test_every_chart_type_can_be_saved_listed_computed_edited_and_deleted(
+    tuser: Session, kind: str
+) -> None:
+    d = Doc(tuser, "real")
+    series, split, meta_kind = _EVERY_TYPE[kind]
+    spec = {
+        **_sheet_chart(d),
+        "type": kind,
+        "series": [series],
+        **({"series_by": split} if split is not None else {}),
+    }
+    made = tuser.post(f"/api/v1/documents/{d.wb}/charts", json=spec)
+    assert made.status_code == 201, made.text
+    cid = made.json()["data"]["id"]
+    assert [c["type"] for c in tuser.get(f"/api/v1/documents/{d.wb}/charts").json()["data"]] == [
+        kind
+    ]
+    data = tuser.get(f"/api/v1/charts/{cid}/data")
+    assert data.status_code == 200, data.text
+    body = data.json()["data"]
+    assert body["categories_kind"] is not None or kind == "scatter" or body["categories"] == []
+    if meta_kind:
+        assert body["meta"]["kind"] == meta_kind
+    edited = tuser.put(f"/api/v1/charts/{cid}", json={**made.json()["data"], "title": "edited"})
+    assert (
+        edited.status_code == 200
+        and edited.json()["data"]["title"] == "edited"
+        and edited.json()["data"]["type"] == kind
+    )
+    assert tuser.delete(f"/api/v1/charts/{cid}").status_code in (200, 204)
+
+
 def test_chart_preview_returns_data_and_stores_nothing(tuser: Session) -> None:
     d = Doc(tuser, "real")
     spec = {

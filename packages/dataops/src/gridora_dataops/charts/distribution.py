@@ -153,14 +153,13 @@ def build_boxplot(spec: ChartSpec, frame: pl.DataFrame) -> ChartData:
             boxes.append(_box(name, v, spec.options.outliers, state))
     else:
         work = frame.select(pl.col(ccol).alias("__g"), raw.alias("__v")).filter(keep)
-        keys = category_values(work["__g"])
-        order = list(dict.fromkeys(keys))
-        if len(order) > MAX_BOX_GROUPS:
-            raise DataOpsError("chart_too_many_categories", f"{len(order)} groups (limit {MAX_BOX_GROUPS})",
+        per_group = work.group_by("__g", maintain_order=True).agg(pl.col("__v"))  # one list of values per group
+        if per_group.height > MAX_BOX_GROUPS:
+            raise DataOpsError("chart_too_many_categories", f"{per_group.height} groups (limit {MAX_BOX_GROUPS})",
                                path=pointer("series", 0, "category_col"), hint="filter the data, or choose a column with fewer groups")
-        by_key = pl.DataFrame({"k": [str(k) for k in keys], "v": work["__v"]})
-        for key in order:
-            boxes.append(_box(str(key) if not isinstance(key, float) else f"{key:g}", by_key.filter(pl.col("k") == str(key))["v"],
+        labels = category_values(per_group["__g"])  # only the few group keys become Python values
+        for key, values in zip(labels, per_group["__v"].to_list(), strict=True):
+            boxes.append(_box(str(key) if not isinstance(key, float) else f"{key:g}", pl.Series(values, dtype=pl.Float64),
                               spec.options.outliers, state))
     cats: list[str | float] = [b["category"] for b in boxes]
     meds: list[Optional[float]] = [b["median"] for b in boxes]

@@ -60,9 +60,11 @@ Each flow is also a Playwright test once its pieces exist.
 
 **F4. Too big for the sheet.** When an operation on a big sheet range returns `operation_conflict` with detail `too_large_for_history`, the message is: "این کار روی کل برگه خیلی بزرگ است و واگرد ندارد. می‌توانید آن را به «جدول داده» تبدیل کنید و آنجا انجام دهید." with a primary button **Convert to Data Table** (calls `from-range`), then the operation is offered again on the table. Never show the code.
 
-**F5. Total per group, then chart.** Group-and-total panel → result opens as a new Data Table (or new sheet area, per operation) → "Make a chart" chip → chart spec form (type, category, value) with live preview → chart appears in a panel/sheet. Digits and axis follow the display preference (Persian digits by default).
+**F5. Total per group, then chart.** Group-and-total panel → result opens as a new Data Table (or new sheet area, per operation) → "Make a chart" chip → **Chart Builder**: the selected cells (or the whole sheet / the Data Table) are the data; the column profile fills the obvious choices; a chart type is picked from a gallery (recommended ones first, every type always reachable); columns are assigned; the preview updates live; optional settings sit in one collapsed section that shows only what the chosen type can use; Save. Saved charts can be edited. When a chart cannot be drawn the message is plain words next to the field it is about, and anything left out (empty values, unreadable dates, Top N, sampling) is said under the chart, never dropped silently. Digits and axis follow the display preference (Persian digits by default).
 
 **F6. Save/export.** "Export as .xlsx" runs as a job, then offers the download plus the **export report** (what could not be written, and the line "formula results were not recalculated" when it applies). Gridora autosaves its own working copy; "export" is explicit.
+
+**Chart types (F5).** Compare: bar. Trend: line, area. Distribution: histogram, box plot. Relationship: scatter, heatmap. Parts of a whole: pie, treemap. Specialized: waterfall. Each reads the table in its own way (details and rules: `docs/DATA_MODEL.md` section 8); empty is never zero; dates are real dates in the Gregorian or Jalali calendar; digits follow the display preference.
 
 **F7. Reuse (Tools).** After a sequence of operations: "Save these steps as a tool" → name, choose which values (column, text) become inputs → later "Run tool" asks only for those inputs, with preview. Phase-3 slice 8; not before F1–F6.
 
