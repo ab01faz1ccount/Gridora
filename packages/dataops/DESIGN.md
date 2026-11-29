@@ -175,6 +175,7 @@ Package `gridora_dataops/charts/`:
 - `adapters.py` — one function per chart type (`ADAPTERS`): bar/line/area share the category adapter, pie and scatter have their own; each decides its data shape, validation and defaults. A type without an adapter is a typed `not_implemented` error. New chart types add an adapter, not a branch.
 - `distribution.py` — histogram (vectorised binning with `search_sorted` on the displayed edges, so a count never disagrees with the axis) and box plot (per-group quartiles with polars, whiskers and outliers); both take exactly one numeric column and refuse aggregates, split series and Top N with a typed `invalid_param` at the offending path.
 - `matrix.py` — heatmap (reuses the grouped-series table of the category adapter, so row ordering, Top N and date rows behave exactly like a bar chart's) and treemap (own tree: one or two levels, positive values only).
+- `waterfall.py` — ordered running totals, marked totals and a final bar; keeps the order the person gave (or time order for dates).
 - `profile.py` — `profile_frame`: cheap column facts (type, nulls, distinct, min/max/mean, text that reads as Jalali or Gregorian dates) and up to 4 suggested charts with the mapping filled in (`chart_profile` on the executor, optional `ChartProfiler` protocol). Hints only: a plain 1, 2, 3 counter or an `id`/`کد` column is an identifier, other numbers are measures; the person can always pick another role.
 - `__init__.py` — `build_chart_data`, the only entry point: filters, then the adapter.
 

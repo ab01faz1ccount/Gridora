@@ -259,3 +259,30 @@ export function inset(r: Rect, by: number): Rect {
   const dy = Math.min(by, r.h / 2);
   return { x: r.x + dx, y: r.y + dy, w: r.w - 2 * dx, h: r.h - 2 * dy };
 }
+
+// ---- waterfall payload
+export type StepKind = "increase" | "decrease" | "zero" | "total" | "final";
+export interface WaterfallStep { name: string; delta: number; start: number; end: number; type: StepKind }
+export interface WaterfallMeta { kind: "waterfall"; steps: WaterfallStep[]; total: number; final: boolean }
+const STEP_KINDS: string[] = ["increase", "decrease", "zero", "total", "final"];
+
+export function asWaterfall(meta: Record<string, unknown> | null | undefined): WaterfallMeta | null {
+  if (!meta || meta.kind !== "waterfall" || !Array.isArray(meta.steps)) return null;
+  const ok = (meta.steps as Record<string, unknown>[]).every((x) =>
+    typeof x.name === "string" && typeof x.delta === "number" && typeof x.start === "number" && typeof x.end === "number"
+    && typeof x.type === "string" && STEP_KINDS.includes(x.type));
+  return ok ? { kind: "waterfall", steps: meta.steps as WaterfallStep[], total: Number(meta.total ?? 0), final: meta.final === true } : null;
+}
+
+/** The value range a waterfall has to show: every bar's ends and the zero line. */
+export function waterfallExtent(steps: WaterfallStep[]): { lo: number; hi: number } {
+  let lo = 0;
+  let hi = 0;
+  for (const st of steps) { lo = Math.min(lo, st.start, st.end); hi = Math.max(hi, st.start, st.end); }
+  return { lo, hi };
+}
+
+/** "+12", "−3.5" (a real minus sign), "0": the change as people write it. */
+export function signed(v: number, format: (n: number) => string): string {
+  return v > 0 ? `+${format(v)}` : v < 0 ? `\u2212${format(Math.abs(v))}` : format(0);
+}

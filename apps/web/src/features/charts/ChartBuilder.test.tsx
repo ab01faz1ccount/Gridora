@@ -131,6 +131,29 @@ describe("ChartBuilder", () => {
     expect([...agg.querySelectorAll("option")].map((o) => o.getAttribute("value"))).toEqual(["sum", "count"]);
   });
 
+  it("a waterfall shows rows in order, offers a final total and lets steps be marked as totals", async () => {
+    const steps = ["Start", "Sales", "Costs"];
+    const api = mockApi({
+      "POST /documents/w1/charts/profile": () => ok(PROFILE),
+      "POST /documents/w1/charts/preview": () => ok({ categories: steps, series: [{ name: "sales", values: [1, 2, 3] }], categories_kind: "category", notes: [],
+        meta: { kind: "waterfall", steps: steps.map((n, i) => ({ name: n, delta: 1, start: i, end: i + 1, type: "increase" })), total: 3, final: false } }),
+    });
+    wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
+    await screen.findByRole("img", { name: "bar" });
+    await userEvent.click(screen.getAllByRole("radio", { name: /Waterfall/ })[0]!);
+    await waitFor(() => expect(lastPreview(api).type).toBe("waterfall"));
+    expect(lastPreview(api).series[0]).toEqual({ name: "sales", value_col: 1, category_col: 0 }); // each row is a step
+    expect(screen.getByLabelText("Steps (in order)")).toHaveValue("0");
+    const agg = screen.getByRole("combobox", { name: "Combine rows with" });
+    expect([...agg.querySelectorAll("option")].map((o) => o.getAttribute("value"))).toEqual(["sum", "count", "none"]);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Add a final bar with the total" }));
+    await waitFor(() => expect(lastPreview(api).options.show_total).toBe(true));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Sales" }));
+    await waitFor(() => expect(lastPreview(api).options.totals).toEqual(["Sales"]));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Sales" }));
+    await waitFor(() => expect(lastPreview(api).options).not.toHaveProperty("totals"));
+  });
+
   it("lists recommended types first but keeps every type reachable", async () => {
     routes();
     wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);

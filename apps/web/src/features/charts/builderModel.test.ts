@@ -318,3 +318,43 @@ describe("heatmap and treemap in the builder", () => {
     expect(problemOf(err("invalid_param", "/series_limit/other"), heat, CATS)).toMatchObject({ field: "limit", key: "charts.problem.otherNeedsSum" });
   });
 });
+
+describe("waterfall in the builder", () => {
+  const STEPS = [col(0, "step", { kind: "text", looks_like: "category", distinct: 5 }), col(1, "change", { looks_like: "measure", default_aggregate: "sum", min: -30, max: 100 })];
+  it("needs ordered steps and one number; rows are shown as they are unless the person combines them", () => {
+    expect(capabilities("waterfall")).toMatchObject({ categoryRole: "category", aggregate: true, waterfall: true, multiValues: false, limit: false });
+    const d = newDraft("waterfall", STEPS);
+    expect([d.category, d.values, d.aggregate, d.aggregates]).toEqual([0, [1], "none", { 1: "none" }]);
+    expect(missing(newDraft("waterfall", []))).toEqual(["category", "values"]);
+  });
+  it("writes the final total and the marked steps only for a waterfall", () => {
+    const w = { ...newDraft("waterfall", STEPS), showTotal: true, totals: ["Q1"] };
+    const spec = draftToSpec(w, { ...CTX, columns: STEPS });
+    expect(spec.options).toMatchObject({ show_total: true, totals: ["Q1"] });
+    expect(spec.series).toEqual([{ name: "change", value_col: 1, category_col: 0 }]); // raw: no aggregate
+    expect(draftToSpec({ ...w, aggregates: { 1: "sum" }, aggregate: "sum" }, { ...CTX, columns: STEPS }).series[0]!.aggregate).toBe("sum");
+    expect(draftToSpec({ ...newDraft("bar", COLS), showTotal: true, totals: ["x"] }, CTX).options).not.toHaveProperty("show_total");
+    expect(draftToSpec({ ...newDraft("bar", COLS), totals: ["x"] }, CTX).options).not.toHaveProperty("totals");
+  });
+  it("round-trips and opens with its settings", () => {
+    const w = { ...newDraft("waterfall", STEPS), showTotal: true, totals: ["a", "b"], sortBy: "value" as const };
+    expect(specToDraft(draftToSpec(w, { ...CTX, columns: STEPS }, "w"), STEPS)).toMatchObject({ type: "waterfall", showTotal: true, totals: ["a", "b"], sortBy: "value", aggregate: "none" });
+  });
+  it("moving to a waterfall from a chart that combines rows starts from showing rows as they are", () => {
+    const bar = { ...newDraft("bar", COLS), title: "T" };
+    const w = switchType(bar, "waterfall", COLS, []);
+    expect([w.type, w.title, w.aggregate]).toEqual(["waterfall", "T", "none"]);
+  });
+  it("a suggestion for a waterfall carries its columns and no aggregate", () => {
+    const s: ChartSuggestion = { type: "waterfall", reason: "changes_to_total", series: [{ name: "change", value_col: 1, category_col: 0 }] };
+    const d = draftFromSuggestion(s, STEPS);
+    expect([d.type, d.category, d.values, d.aggregate]).toEqual(["waterfall", 0, [1], "none"]);
+  });
+  it("explains the refusals in plain words", () => {
+    const err = (code: string, path: string) => new ApiError({ code: "validation_failed", message: "x", status: 400, details: [{ code, path, message: "m" }] });
+    const w = newDraft("waterfall", STEPS);
+    expect(problemOf(err("invalid_param", "/series/0/aggregate"), w, STEPS)).toMatchObject({ field: "aggregate", key: "charts.problem.waterfallAggregate" });
+    expect(problemOf(err("invalid_param", "/sort"), w, STEPS)).toMatchObject({ key: "charts.problem.waterfallSortTotals" });
+    expect(problemOf(err("chart_too_many_categories", "/series/0/category_col"), w, STEPS)).toMatchObject({ key: "charts.problem.tooManySteps" });
+  });
+});

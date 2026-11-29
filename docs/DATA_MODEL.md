@@ -121,14 +121,15 @@ A Tool is a saved, parameterized Pipeline. Running a Tool binds its inputs to a 
 
 ```ts
 ChartSpec {
-  id, document_id, type: "bar"|"line"|"pie"|"scatter"|"area"|"histogram"|"boxplot"|"heatmap"|"treemap",
+  id, document_id, type: "bar"|"line"|"pie"|"scatter"|"area"|"histogram"|"boxplot"|"heatmap"|"treemap"|"waterfall",
   title?, source: Target,
   series: { name?, value_col, category_col?,
             aggregate?: "sum"|"avg"|"count"|"min"|"max"|"count_distinct"|"median" }[],
   options: { stacked?, legend?, axis_titles?: {x?,y?},                       // legacy
              stack?: "none"|"stacked"|"percent", orientation?: "vertical"|"horizontal",
              labels?: "none"|"value"|"percent", nulls?: "gap"|"zero", donut?,   // v0.7.0
-             bins?: 2..200, bin_width?: >0, as_percent?, outliers? },           // histogram / boxplot
+             bins?: 2..200, bin_width?: >0, as_percent?, outliers?,             // histogram / boxplot
+             show_total?, totals?: string[] },                                  // waterfall
   // v0.7.0, all optional:
   series_by?: column,                      // one series per value of this column (one `series` entry);
                                            // heatmap: its columns (required); treemap: second level (optional)
@@ -156,6 +157,7 @@ Rules the engine follows (tested in `packages/dataops/tests/test_charts_engine.p
 - **Box plot** reads one numeric column, optionally by group (at most 50 groups, in source order or sorted by name/median). Quartiles use linear interpolation (Excel `QUARTILE.INC`); whiskers reach the furthest value within 1.5 x IQR of the box; points beyond are outliers (at most 300 per group are sent, the rest counted). Groups with fewer than 5 values are computed but flagged (`small_sample`). `meta = {kind:"boxplot", boxes:[{category, n, min, q1, median, q3, max, whisker_low, whisker_high, outliers, outlier_count}], whisker, quartiles}`.
 - **Heatmap**: rows = `category_col`, columns = `series_by`, one value; rows are combined with the aggregate (sum when none is given). A pair with no rows is an empty cell (`null`), not zero, and is not a warning; a real zero is a value. Rows are ordered/limited with `sort`/`limit`, columns with `series_sort`/`series_limit` ("Other" only for sum/count); more than 200 rows or 30 columns is refused with a way out. `meta = {kind:"heatmap", rows, columns, cells, min, max, aggregate, empty_cells}`.
 - **Treemap**: area = value, boxes by `category_col`, optionally `series_by` inside each box. Zero, negative and empty values cannot have an area: they are left out and counted (`zero_values`, `negative_values`, `empty_values`); nothing positive is an error. With a second level the parts add up to the box, so only sum/count are accepted. Biggest first unless `sort` says otherwise; Top N + "Other" on the boxes (`limit`) and on the parts of each box (`series_limit`); more than 500 boxes is refused with a way out. `meta = {kind:"treemap", total, aggregate, levels, nodes:[{name, value, children:[{name, value}]}]}`; the browser lays the boxes out (squarified).
+- **Waterfall**: steps keep the order of the rows (dates are grouped by period and put in time order; `sort` by change is allowed unless totals are marked). Every step starts where the previous ended; running totals are rounded to 12 significant digits of the largest step so 0.1 + 0.2 − 0.3 is 0. Empty changes are left out and counted, never zero. A step named in `options.totals` becomes a total bar showing the running sum (its own value is ignored); `show_total` appends a final bar (`Σ`, which the browser names in the person's language). Aggregates: none (each row a step), sum or count. Top N, split series and averages are refused; at most 100 steps. `meta = {kind:"waterfall", steps:[{name, delta, start, end, type: increase|decrease|zero|total|final}], total, final}`.
 - **Scatter** shows rows as they are (no aggregate); above 5,000 points it keeps every k-th row (deterministic) and says so.
 
 ## 9. Validation errors and compatibility warnings

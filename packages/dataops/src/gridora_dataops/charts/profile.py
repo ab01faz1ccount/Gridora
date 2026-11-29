@@ -20,6 +20,7 @@ from gridora_contracts.models import (
 from ..persian.chars import variant_fold
 
 MAX_SUGGESTIONS = 5
+MAX_WATERFALL_SUGGESTED = 40
 MAX_PIE_PARTS = 8
 MAX_TREEMAP_PARTS = 60
 MAX_SERIES_SUGGESTED_COLUMNS = 30
@@ -135,6 +136,11 @@ def _suggestions(cols: list[ChartColumnProfile], rows: int) -> list[ChartSuggest
         x, y = meas[0], meas[1]
         out.append(ChartSuggestion(type="scatter", reason="two_numbers",
                                    series=[ChartSeries(name=y.name, value_col=y.index, category_col=x.index)]))
+    if cats and meas and meas[0].min is not None and meas[0].max is not None and float(meas[0].min) < 0 < float(meas[0].max):
+        c, m = cats[0], meas[0]  # gains and losses with one row per step: how do they add up?
+        if c.distinct == rows and 3 <= rows <= MAX_WATERFALL_SUGGESTED:
+            out.append(ChartSuggestion(type="waterfall", reason="changes_to_total",
+                                       series=[ChartSeries(name=m.name, value_col=m.index, category_col=c.index)]))
     if meas:  # one number: how are its values spread?
         m = meas[0]
         out.append(ChartSuggestion(type="histogram", reason="one_number", series=[ChartSeries(name=m.name, value_col=m.index)]))

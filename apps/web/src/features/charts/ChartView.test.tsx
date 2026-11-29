@@ -229,6 +229,60 @@ describe("heatmap and treemap", () => {
   });
 });
 
+describe("waterfall", () => {
+  const st = (name: string, start: number, end: number, type: string) => ({ name, delta: end - start, start, end, type });
+  const wf = (steps: unknown[], extra = {}): ChartData => ({ categories: (steps as { name: string }[]).map((x) => x.name), series: [{ name: "v", values: [] }],
+    meta: { kind: "waterfall", steps, total: 0, final: false, ...extra } });
+  const STEPS = [st("Start", 0, 100, "increase"), st("Costs", 100, 70, "decrease"), st("Σ", 0, 70, "final")];
+
+  it("draws a bar per step floating between where it starts and ends, joined by connectors", () => {
+    const { container } = render(<ChartView spec={spec("waterfall")} data={wf(STEPS)} />);
+    const bars = [...container.querySelectorAll("rect")];
+    expect(bars).toHaveLength(3);
+    const top = (r: Element) => Number(r.getAttribute("y"));
+    const bottom = (r: Element) => top(r) + Number(r.getAttribute("height"));
+    expect(top(bars[1]!)).toBeCloseTo(top(bars[0]!), 1); // the decrease hangs from where the increase ended
+    expect(bottom(bars[0]!)).toBeCloseTo(bottom(bars[2]!), 1); // the total stands on the same zero line
+    expect(container.querySelectorAll("line[stroke-dasharray]")).toHaveLength(2);
+  });
+
+  it("increases, decreases and totals are told apart by colour and by words in the tooltip", () => {
+    const { container } = render(<ChartView spec={spec("waterfall")} data={wf(STEPS)} />);
+    const fills = [...container.querySelectorAll("rect")].map((r) => r.getAttribute("fill"));
+    expect(new Set(fills).size).toBe(3);
+    const tips = [...container.querySelectorAll("rect title")].map((x) => x.textContent);
+    expect(tips).toEqual(["Start: +100 → 100", "Costs: \u221230 → 70", "Total: 70"]);
+    expect(screen.getAllByText(/Increase|Decrease|Total/).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("goes below zero without breaking, and a zero change is still a visible mark", () => {
+    const { container } = render(<ChartView spec={spec("waterfall")} data={wf([st("a", 0, -5, "decrease"), st("b", -5, -5, "zero"), st("c", -5, 2, "increase")])} />);
+    const bars = [...container.querySelectorAll("rect")];
+    expect(bars).toHaveLength(3);
+    expect(Number(bars[1]!.getAttribute("height"))).toBeGreaterThanOrEqual(1.5);
+    for (const b of bars) expect(Number.isFinite(Number(b.getAttribute("y")))).toBe(true);
+  });
+
+  it("values are written on the bars only when asked, with signs", () => {
+    expect(render(<ChartView spec={spec("waterfall")} data={wf(STEPS)} />).container.querySelectorAll(".chart-value")).toHaveLength(0);
+    const { container } = render(<ChartView spec={spec("waterfall", { labels: "value" })} data={wf(STEPS)} />);
+    expect([...container.querySelectorAll(".chart-value")].map((x) => x.textContent)).toEqual(["+100", "\u221230", "70"]);
+  });
+
+  it("an empty or malformed payload draws nothing; the final bar is named in the person's language", () => {
+    expect(render(<ChartView spec={spec("waterfall")} data={wf([])} />).container.querySelector("svg")).toBeNull();
+    expect(render(<ChartView spec={spec("waterfall")} data={wf([{ name: "x" }])} />).container.querySelector("svg")).toBeNull();
+    const { container } = render(<ChartView spec={spec("waterfall")} data={wf(STEPS)} />);
+    expect(container.textContent).toContain("Total");
+    expect(container.textContent).not.toContain("Σ");
+  });
+
+  it("says when a step marked as a total is no longer in the data", () => {
+    render(<ChartView spec={spec("waterfall")} data={{ ...wf(STEPS), notes: [{ code: "totals_unmatched", params: { count: 1 } }] }} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent("1 step(s) marked as a total are not in the data any more.");
+  });
+});
+
 describe("notes", () => {
   const data: ChartData = {
     categories: ["a"], series: [{ name: "s", values: [1] }],
@@ -248,7 +302,7 @@ describe("notes", () => {
   it("every note code the server can send has a message", () => {
     const codes = [["rows_excluded", { reason: "empty_date" }], ["rows_excluded", { reason: "empty_value" }], ["dates_unreadable", {}],
       ["empty_values", {}], ["negative_values", {}], ["categories_limited", {}], ["other_merged", {}], ["sampled", {}], ["extra_series_ignored", {}],
-      ["small_sample", {}], ["outliers_limited", {}], ["zero_values", {}]] as const;
+      ["small_sample", {}], ["outliers_limited", {}], ["zero_values", {}], ["totals_unmatched", {}]] as const;
     for (const [code, params] of codes) expect(noteKey({ code, params: { ...params } }), code).toBeDefined();
   });
 });

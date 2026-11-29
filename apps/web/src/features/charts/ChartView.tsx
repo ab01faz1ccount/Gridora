@@ -7,7 +7,7 @@ import { formatNumber } from "@/i18n/format";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs, type Digits } from "@/state/prefs";
 import {
-  asBoxes, asHeatmap, asHistogram, asTreemap, buildSegments, compact, heatFill, inset, squarify, linePieces, localizeDigits, niceTicks, pickLabelIndexes, pieSlices, shorten, stackMode,
+  asBoxes, asHeatmap, asHistogram, asTreemap, asWaterfall, signed, waterfallExtent, buildSegments, compact, heatFill, inset, squarify, linePieces, localizeDigits, niceTicks, pickLabelIndexes, pieSlices, shorten, stackMode,
   ticksWithin, valueRange, type Seg,
 } from "./chartLayout";
 
@@ -19,7 +19,8 @@ export function ChartView({ spec, data }: { spec: ChartSpec; data: ChartData }) 
   const digits = usePrefs((s) => s.digits);
   const label = spec.title ?? spec.type;
   const empty = data.categories.length === 0 || data.series.length === 0;
-  const body = spec.type === "heatmap" ? <Heatmap spec={spec} data={data} label={label} digits={digits} />
+  const body = spec.type === "waterfall" ? <Waterfall spec={spec} data={data} label={label} digits={digits} />
+    : spec.type === "heatmap" ? <Heatmap spec={spec} data={data} label={label} digits={digits} />
     : spec.type === "treemap" ? <Treemap spec={spec} data={data} label={label} digits={digits} />
     : spec.type === "histogram" ? <Histogram spec={spec} data={data} label={label} digits={digits} />
     : spec.type === "boxplot" ? <BoxPlot spec={spec} data={data} label={label} digits={digits} />
@@ -46,6 +47,73 @@ const num = (v: number, digits: Digits): string => formatNumber(v, digits, 2);
 function AxisTitle({ text, x, y, rotate }: { text?: string; x: number; y: number; rotate?: boolean }) {
   if (!text) return null;
   return <text x={x} y={y} textAnchor="middle" className="chart-text chart-axis-title" transform={rotate ? `rotate(-90 ${x} ${y})` : undefined}>{text}</text>;
+}
+
+const STEP_COLOR = { increase: "#15803d", decrease: "#b91c1c", zero: "#6b7280", total: "var(--accent)", final: "var(--accent)" } as const;
+
+function Waterfall({ spec, data, label, digits }: Props) {
+  const t = useT();
+  const meta = asWaterfall(data.meta);
+  if (!meta || meta.steps.length === 0) return null;
+  const steps = meta.steps;
+  const titles = spec.options.axis_titles ?? {};
+  const H = 220;
+  const pad = { l: 44 + (titles.y ? 14 : 0), r: 12, t: 16, b: 32 + (titles.x ? 14 : 0) };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+  const { lo, hi } = waterfallExtent(steps);
+  const ya = niceTicks(lo, hi);
+  const py = (y: number) => pad.t + (1 - (y - ya.lo) / (ya.hi - ya.lo || 1)) * plotH;
+  const band = plotW / steps.length;
+  const bw = Math.min(40, band * 0.7);
+  const cx = (i: number) => pad.l + (i + 0.5) * band;
+  const name = (st: (typeof steps)[number]) => (st.type === "final" ? t("charts.waterfall.total") : st.name);
+  const fmt = (n: number) => num(n, digits);
+  const labels = spec.options.labels === "value" && steps.length <= 14;
+  const names = pickLabelIndexes(steps.length, Math.max(1, Math.floor(plotW / 46)));
+  const present = new Set(steps.map((st) => (st.type === "final" ? "total" : st.type)));
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ direction: "ltr" }} className="chart-svg">
+        {ya.ticks.map((tk) => (
+          <g key={`y${tk}`}>
+            <line x1={pad.l} x2={W - pad.r} y1={py(tk)} y2={py(tk)} className="chart-grid" />
+            <text x={pad.l - 4} y={py(tk) + 3} textAnchor="end" className="chart-text">{localizeDigits(compact(tk), digits)}</text>
+          </g>
+        ))}
+        {ya.lo < 0 && ya.hi > 0 ? <line x1={pad.l} x2={W - pad.r} y1={py(0)} y2={py(0)} className="chart-axis" /> : null}
+        {steps.slice(0, -1).map((st, i) => (
+          <line key={`k${i}`} x1={cx(i) + bw / 2} x2={cx(i + 1) - bw / 2} y1={py(st.end)} y2={py(st.end)} stroke="currentColor" strokeOpacity={0.5} strokeDasharray="2 2" />
+        ))}
+        {steps.map((st, i) => {
+          const top = py(Math.max(st.start, st.end));
+          const h = Math.max(1.5, Math.abs(py(st.start) - py(st.end)));
+          const isTotal = st.type === "total" || st.type === "final";
+          const text = isTotal ? fmt(st.end) : `${signed(st.delta, fmt)} → ${fmt(st.end)}`;
+          return (
+            <g key={i}>
+              <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} fill={STEP_COLOR[st.type]}><title>{`${name(st)}: ${text}`}</title></rect>
+              {labels ? (
+                <text x={cx(i)} y={st.delta < 0 && !isTotal ? top + h + 10 : top - 3} textAnchor="middle" className="chart-text chart-value">
+                  {isTotal ? localizeDigits(compact(st.end), digits) : localizeDigits(signed(st.delta, compact), digits)}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+        {names.map((i) => (
+          <text key={i} x={cx(i)} y={H - pad.b + 12} textAnchor="middle" className="chart-text">{shorten(localizeDigits(name(steps[i]!), digits), 10)}</text>
+        ))}
+        <AxisTitle text={titles.x} x={pad.l + plotW / 2} y={H - 4} />
+        <AxisTitle text={titles.y} x={11} y={pad.t + plotH / 2} rotate />
+      </svg>
+      <figcaption className="chart-legend">
+        {(["increase", "decrease", "total"] as const).filter((k) => present.has(k)).map((k) => (
+          <span key={k}><i style={{ background: STEP_COLOR[k] }} />{t(`charts.waterfall.${k}` as MessageKey)}</span>
+        ))}
+      </figcaption>
+    </>
+  );
 }
 
 function Heatmap({ spec, data, label, digits }: Props) {
@@ -438,6 +506,7 @@ const NOTE_KEYS: Record<string, MessageKey> = {
   extra_series_ignored: "charts.note.extraSeries",
   small_sample: "charts.note.smallSample",
   zero_values: "charts.note.zeroValues",
+  totals_unmatched: "charts.note.totalsUnmatched",
   categories_limited_columns: "charts.note.columnsLimited",
   categories_limited_children: "charts.note.childrenLimited",
   other_merged_columns: "charts.note.otherColumns",

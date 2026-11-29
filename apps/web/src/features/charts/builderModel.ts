@@ -22,6 +22,7 @@ export const KINDS: { type: Kind; group: Group }[] = [
   { type: "heatmap", group: "relationship" },
   { type: "pie", group: "composition" },
   { type: "treemap", group: "composition" },
+  { type: "waterfall", group: "specialized" },
 ];
 
 export type AggregateChoice = ChartAggregate | "none";
@@ -43,6 +44,7 @@ export interface Draft {
   axisX: string; axisY: string; filters: DraftFilter[];
   binMode: "auto" | "count" | "width"; bins: number; binWidth: number; asPercent: boolean; outliers: boolean;
   // order and Top N of the second dimension (heatmap columns; treemap: the parts inside each box)
+  showTotal: boolean; totals: string[]; // waterfall: a final total bar; steps that are totals
   colSortBy: "source" | "category" | "value"; colSortDir: "asc" | "desc"; colTopN: number | null; colTopEnd: "top" | "bottom"; colOther: boolean;
 }
 
@@ -54,6 +56,7 @@ export interface Capabilities {
   /** series: one series per value (advanced); color: colour points; columns: heatmap columns (required); level2: treemap second level */
   splitRole: "none" | "series" | "color" | "columns" | "level2";
   seriesAxis: boolean; // order / Top N of that second dimension
+  waterfall: boolean; // final total bar and steps marked as totals
   /** category: labels axis; x: numeric x axis; group: optional groups to compare; none: no such column */
   categoryRole: "category" | "x" | "group" | "none";
 }
@@ -62,7 +65,7 @@ export function capabilities(type: Kind): Capabilities {
   const none: Capabilities = {
     multiValues: false, splitBy: false, aggregate: false, sort: false, limit: false, time: false, stack: false,
     orientation: false, labels: false, donut: false, nulls: false, axisTitles: false, categoryRole: "category",
-    bins: false, percent: false, outliers: false, splitRole: "none", seriesAxis: false,
+    bins: false, percent: false, outliers: false, splitRole: "none", seriesAxis: false, waterfall: false,
   };
   switch (type) {
     case "bar":
@@ -78,6 +81,8 @@ export function capabilities(type: Kind): Capabilities {
       return { ...none, multiValues: true, splitBy: true, splitRole: "color", axisTitles: true, categoryRole: "x" };
     case "heatmap":
       return { ...none, splitBy: true, splitRole: "columns", aggregate: true, sort: true, limit: true, time: true, labels: true, seriesAxis: true };
+    case "waterfall":
+      return { ...none, aggregate: true, sort: true, time: true, labels: true, axisTitles: true, waterfall: true };
     case "treemap":
       return { ...none, splitBy: true, splitRole: "level2", aggregate: true, sort: true, limit: true, seriesAxis: true };
     case "histogram":
@@ -113,11 +118,11 @@ export function newDraft(type: Kind, cols: ChartColumnProfile[]): Draft {
     : (time ?? cat)?.index ?? null;
   const values = pickValues(type, cols, category);
   const first = cols.find((c) => c.index === values[0]);
-  const aggOf = (i: number): AggregateChoice => (raw ? "none" : (cols.find((c) => c.index === i)?.default_aggregate ?? "sum"));
+  const aggOf = (i: number): AggregateChoice => (raw || type === "waterfall" ? "none" : (cols.find((c) => c.index === i)?.default_aggregate ?? "sum"));
   const timeCol = cols.find((c) => c.index === category && c.looks_like === "time");
   return {
     type, title: "", category, values,
-    aggregate: raw ? "none" : (first?.default_aggregate ?? "sum"),
+    aggregate: raw || type === "waterfall" ? "none" : (first?.default_aggregate ?? "sum"),
     aggregates: Object.fromEntries(values.map((v) => [v, aggOf(v)])),
     sortBy: "source", sortDir: "asc", topN: null, topEnd: "top", other: false,
     granularity: timeCol && timeCol.distinct > 60 ? "month" : null,
@@ -126,6 +131,7 @@ export function newDraft(type: Kind, cols: ChartColumnProfile[]): Draft {
     stack: "none", orientation: "vertical", labels: "none", nulls: "gap", donut: false, legend: true,
     axisX: "", axisY: "", filters: [],
     binMode: "auto", bins: 10, binWidth: 1, asPercent: false, outliers: true,
+    showTotal: false, totals: [],
     colSortBy: "source", colSortDir: "asc", colTopN: null, colTopEnd: "top", colOther: false,
   };
 }
@@ -153,7 +159,7 @@ export function switchType(d: Draft, type: Kind, cols: ChartColumnProfile[], sug
     const s = suggestions.find((x) => x.type === type);
     return s ? draftFromSuggestion(s, cols) : newDraft(type, cols);
   })();
-  const shape = (k: Kind) => (k === "scatter" ? "xy" : k === "histogram" || k === "boxplot" ? "distribution" : k === "heatmap" || k === "treemap" ? "matrix" : "categories");
+  const shape = (k: Kind) => (k === "scatter" ? "xy" : k === "histogram" || k === "boxplot" ? "distribution" : k === "heatmap" || k === "treemap" ? "matrix" : k === "waterfall" ? "steps" : "categories");
   const roleChange = shape(type) !== shape(d.type);
   const keep: Partial<Draft> = { title: d.title, filters: d.filters, legend: d.legend };
   if (!roleChange) {
@@ -189,6 +195,7 @@ export function draftToSpec(d: Draft, ctx: Ctx, id?: string): ChartSpec {
       ...(cap.labels ? { labels: d.labels } : {}), ...(cap.nulls ? { nulls: d.nulls } : {}),
       ...(cap.donut && d.donut ? { donut: true } : {}),
       ...(cap.bins && d.binMode === "count" ? { bins: d.bins } : {}), ...(cap.bins && d.binMode === "width" ? { bin_width: d.binWidth } : {}),
+      ...(cap.waterfall && d.showTotal ? { show_total: true } : {}), ...(cap.waterfall && d.totals.length ? { totals: d.totals } : {}),
       ...(cap.percent && d.asPercent ? { as_percent: true } : {}), ...(cap.outliers && !d.outliers ? { outliers: false } : {}),
       ...(cap.axisTitles && (d.axisX || d.axisY) ? { axis_titles: { ...(d.axisX ? { x: d.axisX } : {}), ...(d.axisY ? { y: d.axisY } : {}) } } : {}),
     },
@@ -249,7 +256,7 @@ export function specToDraft(spec: ChartSpec, cols: ChartColumnProfile[]): Draft 
   d.labels = o.labels ?? "none"; d.nulls = o.nulls ?? "gap"; d.donut = o.donut ?? false; d.legend = o.legend;
   d.axisX = o.axis_titles?.x ?? ""; d.axisY = o.axis_titles?.y ?? "";
   d.binMode = o.bins ? "count" : o.bin_width ? "width" : "auto"; d.bins = o.bins ?? d.bins; d.binWidth = o.bin_width ?? d.binWidth;
-  d.asPercent = o.as_percent ?? false; d.outliers = o.outliers ?? true;
+  d.asPercent = o.as_percent ?? false; d.outliers = o.outliers ?? true; d.showTotal = o.show_total ?? false; d.totals = o.totals ?? [];
   d.filters = (spec.filters ?? []).map((f) => ({
     column: colIndex(cols, f.column), op: f.op, value: f.value === null || f.value === undefined ? "" : String(f.value),
   }));
@@ -279,6 +286,7 @@ function fieldOf(path: string | null | undefined): Field {
   if (path.startsWith("/time")) return "time";
   if (path.startsWith("/source")) return "source";
   if (path.startsWith("/options")) return "bins";
+  if (path.startsWith("/sort")) return "other";
   const m = /^\/series\/\d+\/(\w+)/.exec(path);
   if (m?.[1] === "value_col") return "values";
   if (m?.[1] === "category_col") return "category";
@@ -300,13 +308,16 @@ export function problemOf(e: unknown, d: Draft, cols: ChartColumnProfile[]): Pro
   if (code === "type_mismatch" && field === "category") return { ...p, key: "charts.problem.xNotNumber" };
   if (code === "chart_too_many_categories") {
     return { ...p, key: d.type === "boxplot" ? "charts.problem.tooManyGroups" : d.type === "heatmap" ? "charts.problem.tooManyRows"
-      : d.type === "treemap" ? "charts.problem.tooManyBoxes" : "charts.problem.tooManyCategories" };
+      : d.type === "treemap" ? "charts.problem.tooManyBoxes" : d.type === "waterfall" ? "charts.problem.tooManySteps" : "charts.problem.tooManyCategories" };
   }
   if (code === "chart_too_many_series") return { ...p, key: d.type === "heatmap" ? "charts.problem.tooManyColumns" : "charts.problem.tooManySeries" };
   if (code === "chart_series_mismatch") return { ...p, key: "charts.problem.seriesMismatch" };
   if (code === "unknown_column") return { ...p, key: "charts.problem.unknownColumn" };
   if (code === "invalid_param") {
     if (field === "bins") return { ...p, key: "charts.problem.bins" };
+    if (d.type === "waterfall" && field === "aggregate") return { ...p, key: "charts.problem.waterfallAggregate" };
+    if (d.type === "waterfall" && detail.path === "/sort") return { ...p, key: "charts.problem.waterfallSortTotals" };
+    if (d.type === "waterfall" && field === "category") return { ...p, key: "charts.problem.needsCategory" };
     if (d.type === "heatmap" && field === "splitBy") return { ...p, key: "charts.problem.heatmapColumns" };
     if (d.type === "treemap" && field === "aggregate") return { ...p, key: "charts.problem.treemapAdditive" };
     if (d.type === "treemap" && field === "values") return { ...p, key: "charts.problem.treemapPositive" };

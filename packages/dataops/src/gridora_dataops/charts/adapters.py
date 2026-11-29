@@ -264,5 +264,7 @@ ADAPTERS: dict[str, Callable[[ChartSpec, pl.DataFrame], ChartData]] = {
 
 def register_matrix() -> None:  # matrix.py imports this module, so it registers itself here at import time
     from .matrix import build_heatmap, build_treemap
+    from .waterfall import build_waterfall
     ADAPTERS["heatmap"] = build_heatmap
     ADAPTERS["treemap"] = build_treemap
+    ADAPTERS["waterfall"] = build_waterfall
