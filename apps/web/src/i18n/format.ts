@@ -1,6 +1,7 @@
 // Number/date display and numeric input normalization (docs/I18N_SPEC.md).
 // Stored and wire values are always Latin digits; digits and calendar are DISPLAY choices.
 import type { Calendar, Digits } from "@/state/prefs";
+import { formatIso } from "./calendars";
 
 const NUMBERING: Record<Digits, string> = { latin: "latn", persian: "arabext", arabic: "arab" };
 
@@ -18,16 +19,21 @@ export function formatNumber(
   }).format(n);
 }
 
+/**
+ * A date as 1405/08/23 (Jalali, Hijri) or 2026-11-14 (Gregorian) in the chosen digits. The calendar is only
+ * how the day is written: the stored date is the same. Dates are computed with the engine's own rules
+ * (./calendars.ts), so a cell and a formula such as YEAR() always agree. Anything that is not a date is
+ * returned as it is.
+ */
 export function formatDate(
   iso: string,
   opts: { calendar: Calendar; digits: Digits; locale: "fa" | "en" },
 ): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const base = opts.locale === "fa" ? "fa-IR" : "en";
-  const cal = opts.calendar === "jalali" ? "persian" : "gregory";
-  const tag = `${base}-u-ca-${cal}-nu-${NUMBERING[opts.digits]}`;
-  return new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeZone: "UTC" }).format(d);
+  const text = formatIso(iso, opts.calendar);
+  if (text === null) return iso;
+  if (opts.digits === "latin") return text;
+  const set = opts.digits === "persian" ? "۰۱۲۳۴۵۶۷۸۹" : "٠١٢٣٤٥٦٧٨٩";
+  return text.replace(/\d/g, (d) => set[Number(d)] ?? d);
 }
 
 const DIGIT_MAP: Record<string, string> = {};
