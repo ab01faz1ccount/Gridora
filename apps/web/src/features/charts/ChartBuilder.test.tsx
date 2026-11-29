@@ -154,6 +154,38 @@ describe("ChartBuilder", () => {
     await waitFor(() => expect(lastPreview(api).options).not.toHaveProperty("totals"));
   });
 
+  it("dates are grouped in the calendar the person reads, and Hijri is one of the three choices", async () => {
+    const dated: ChartProfile = { rows: 90, suggestions: [], columns: [
+      { index: 0, name: "when", kind: "date", nulls: 0, distinct: 90, looks_like: "time", min: "2025-01-01", max: "2025-03-31" },
+      { index: 1, name: "sales", kind: "number", nulls: 0, distinct: 80, looks_like: "measure", default_aggregate: "sum" }] };
+    usePrefs.setState({ calendar: "hijri" });
+    const api = mockApi({ "POST /documents/w1/charts/profile": () => ok(dated), "POST /documents/w1/charts/preview": () => ok(DATA) });
+    wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
+    await screen.findByRole("img", { name: "bar" });
+    await userEvent.click(screen.getAllByRole("radio", { name: /^Line$/ })[0]!);
+    await waitFor(() => expect(lastPreview(api).type).toBe("line"));
+    expect(lastPreview(api).time).toEqual({ calendar: "hijri", granularity: "month" }); // the display preference, monthly for 90 dates
+    const cal = screen.getByLabelText("Calendar");
+    expect([...cal.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Gregorian", "Jalali", "Hijri"]);
+    await userEvent.selectOptions(cal, "jalali");
+    await waitFor(() => expect(lastPreview(api).time?.calendar).toBe("jalali"));
+    usePrefs.setState({ calendar: "jalali" });
+  });
+
+  it("text written in Jalali keeps its calendar whatever the display preference is", async () => {
+    const text: ChartProfile = { rows: 10, suggestions: [], columns: [
+      { index: 0, name: "when", kind: "text", nulls: 0, distinct: 10, looks_like: "time", date_text: "jalali" },
+      { index: 1, name: "sales", kind: "number", nulls: 0, distinct: 8, looks_like: "measure", default_aggregate: "sum" }] };
+    usePrefs.setState({ calendar: "hijri" });
+    const api = mockApi({ "POST /documents/w1/charts/profile": () => ok(text), "POST /documents/w1/charts/preview": () => ok(DATA) });
+    wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
+    await screen.findByRole("img", { name: "bar" });
+    await userEvent.click(screen.getAllByRole("radio", { name: /^Line$/ })[0]!);
+    await waitFor(() => expect(lastPreview(api).type).toBe("line"));
+    expect(lastPreview(api).time?.calendar).toBe("jalali");
+    usePrefs.setState({ calendar: "jalali" });
+  });
+
   it("lists recommended types first but keeps every type reachable", async () => {
     routes();
     wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);

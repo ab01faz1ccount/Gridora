@@ -299,8 +299,6 @@
   "charts.time.quarter": "Quarter",
   "charts.time.year": "Year",
   "charts.time.calendar": "Calendar",
-  "charts.time.gregorian": "Gregorian",
-  "charts.time.jalali": "Jalali",
   "charts.stack.label": "Several values",
   "charts.stack.none": "Side by side",
   "charts.stack.stacked": "Stacked",

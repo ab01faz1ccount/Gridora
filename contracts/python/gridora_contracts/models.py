@@ -538,7 +538,7 @@ class ChartTime(_Base):
     """v0.7.0: how a date category is read and grouped. `granularity` None keeps every date as it is."""
 
     granularity: Optional[Literal["day", "month", "quarter", "year"]] = None
-    calendar: Literal["gregorian", "jalali"] = "gregorian"
+    calendar: Literal["gregorian", "jalali", "hijri"] = "gregorian"
 
 
 class ChartOptions(_Base):

@@ -36,6 +36,8 @@ CASES = {
     "bar": lambda: spec("bar", [ChartSeries(value_col="num", category_col="cat", aggregate="sum")], limit=ChartLimit(top_n=20)),
     "line over jalali months": lambda: spec("line", [ChartSeries(value_col="num", category_col="day", aggregate="avg")],
                                             time=ChartTime(granularity="month", calendar="jalali")),
+    "line over hijri months": lambda: spec("line", [ChartSeries(value_col="num", category_col="day", aggregate="avg")],
+                                           time=ChartTime(granularity="month", calendar="hijri")),
     "pie": lambda: spec("pie", [ChartSeries(value_col="num", category_col="cat2", aggregate="sum")]),
     "scatter": lambda: spec("scatter", [ChartSeries(value_col="num2", category_col="num")], series_by="cat2"),
     "histogram": lambda: spec("histogram", [ChartSeries(value_col="num")]),

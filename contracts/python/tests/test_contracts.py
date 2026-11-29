@@ -249,3 +249,10 @@ def test_waterfall_type_and_options():
     assert ChartOptions().show_total is False and ChartOptions().totals == []
     with pytest.raises(Exception):
         ChartOptions(totals=[str(i) for i in range(51)])
+
+
+def test_chart_time_calendars_include_hijri():
+    from gridora_contracts.models import ChartTime
+    assert [ChartTime(calendar=c).calendar for c in ("gregorian", "jalali", "hijri")] == ["gregorian", "jalali", "hijri"]
+    with pytest.raises(Exception):
+        ChartTime(calendar="julian")
