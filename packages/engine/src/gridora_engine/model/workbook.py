@@ -98,6 +98,14 @@ class SheetState:
     restructured: bool = False
     layout_ops: list[tuple[str, str, int, int]] = field(default_factory=list)
     base_hidden: set[int] | None = None  # hidden rows as imported (the live set is replayed from it)
+    # Header filter (model.autofilter): a view, so it is not part of the edit history. `filter_hidden` is what its
+    # criteria hide (None: not computed yet, e.g. right after import), `filter_released` the file's own hidden rows
+    # that a filter has since shown, `hidden_cache` their combination, `view_dirty` that export must write it.
+    autofilter: Any = None
+    filter_hidden: set[int] | None = None
+    filter_released: set[int] = field(default_factory=set)
+    hidden_cache: set[int] | None = None
+    view_dirty: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:

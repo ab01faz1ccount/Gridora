@@ -24,6 +24,92 @@ export function uniformAxis(count: number, size: number): Axis {
   };
 }
 
+/** Merges runs [a, b] (inclusive) of hidden rows into sorted, disjoint runs inside [0, count). */
+export function normalizeRuns(runs: ReadonlyArray<readonly [number, number]>, count: number): [number, number][] {
+  const sorted = runs
+    .map(([a, b]): [number, number] => [Math.max(0, a), Math.min(count - 1, b)])
+    .filter(([a, b]) => a <= b)
+    .sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  for (const [a, b] of sorted) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1] + 1) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
+export interface HiddenAxis extends Axis {
+  isHidden(i: number): boolean;
+  /** The nearest shown row at or after (dir 1) / before (dir -1) `i`; -1 when there is none. */
+  shown(i: number, dir: 1 | -1): number;
+}
+
+/** Uniform rows, some hidden (a filter hides rows): hidden ones take no height, and indexAt never returns one. */
+export function hiddenAxis(count: number, size: number, runs: ReadonlyArray<readonly [number, number]>): HiddenAxis {
+  const r = normalizeRuns(runs, count);
+  // hiddenBefore[k] = rows hidden before run k starts
+  const before: number[] = [];
+  let acc = 0;
+  for (const [a, b] of r) {
+    before.push(acc);
+    acc += b - a + 1;
+  }
+  const runAt = (i: number): number => {
+    let lo = 0;
+    let hi = r.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (r[mid]![0] <= i) {
+        found = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    return found;
+  };
+  const isHidden = (i: number): boolean => {
+    const k = runAt(i);
+    return k >= 0 && i <= r[k]![1];
+  };
+  /** Rows hidden strictly before row i (a hidden row counts those before its own run, plus itself up to i). */
+  const hiddenBefore = (i: number): number => {
+    const k = runAt(i);
+    if (k < 0) return 0;
+    const [a, b] = r[k]!;
+    return before[k]! + (i > b ? b - a + 1 : i - a);
+  };
+  const shownCount = count - acc;
+  const shown = (i: number, dir: 1 | -1): number => {
+    let x = Math.min(Math.max(i, 0), count - 1);
+    if (count === 0) return -1;
+    const k = runAt(x);
+    if (k >= 0 && x <= r[k]![1]) x = dir === 1 ? r[k]![1] + 1 : r[k]![0] - 1;
+    return x < 0 || x >= count ? -1 : x;
+  };
+  return {
+    count,
+    total: shownCount * size,
+    isHidden,
+    shown,
+    size: (i) => (isHidden(i) ? 0 : size),
+    offset: (i) => (Math.min(Math.max(i, 0), count) - hiddenBefore(Math.min(Math.max(i, 0), count))) * size,
+    indexAt: (o) => {
+      if (count === 0 || shownCount === 0) return 0;
+      // the n-th shown row: walk the runs
+      let n = Math.min(shownCount - 1, Math.max(0, Math.floor(o / size)));
+      let idx = n;
+      for (let k = 0; k < r.length; k++) {
+        const [a, b] = r[k]!;
+        if (idx >= a) idx += b - a + 1;
+        else break;
+      }
+      n = idx;
+      return Math.min(count - 1, n);
+    },
+  };
+}
+
 /** Variable sizes with prefix sums (columns: up to 16,384 items). */
 export function variableAxis(count: number, sizeOf: (i: number) => number): Axis {
   const prefix = new Float64Array(count + 1);

@@ -82,7 +82,7 @@ _XLSX = (
     _pres("xlsx.merged_cells", "{count} merged range(s) are kept but not shown or edited.", ("test_sheet_level_features_reported",)),
     _pres("xlsx.conditional_format", "{count} conditional-format rule block(s) are kept but not shown or edited.", ("test_sheet_level_features_reported",)),
     _pres("xlsx.data_validation", "{count} data-validation rule(s) are kept but not enforced.", ("test_sheet_level_features_reported",)),
-    _pres("xlsx.auto_filter", "{count} sheet auto-filter(s) are kept but not shown or applied.", ("test_sheet_level_features_reported",)),
+    _pres("xlsx.auto_filter", "{count} sheet auto-filter(s) are shown with their arrows and hidden rows; value filters can be changed here, other kinds (custom, top 10, colour) are kept as they are.", ("test_sheet_level_features_reported",)),
     _pres("xlsx.hyperlinks", "{count} sheet(s) contain hyperlinks; they are kept but not shown.", ("test_sheet_level_features_reported",)),
     _pres("xlsx.ext_list", "{count} extension block(s) of newer Excel features are kept unchanged.", ("test_sheet_level_features_reported",)),
     Feature("xlsx.defined_name", "partial", "read and kept; not editable",

@@ -1,7 +1,7 @@
 // Format toolbar: bold/italic/underline/strikethrough, font, size, colours, alignment, wrap and number format for the
 // selected cells. It shows the look of the active cell; every button sends one change (one undo step).
 import type { FormatChange, StyleInfo } from "@contracts";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
 
@@ -11,8 +11,11 @@ export const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 export const NUMBER_FORMATS = [
   ["", "format.nf.general"], ["0", "format.nf.integer"], ["0.00", "format.nf.decimal"], ["#,##0", "format.nf.thousands"],
   ["#,##0.00", "format.nf.thousandsDecimal"], ["0%", "format.nf.percent"], ["0.00%", "format.nf.percent2"],
-  ["0.00E+00", "format.nf.scientific"], ["yyyy-mm-dd", "format.nf.date"],
+  ["0.00E+00", "format.nf.scientific"], ["yyyy-mm-dd", "format.nf.date"], ["@", "format.nf.text"],
 ] as const;
+
+/** A number format made only of date letters and separators (yyyy-mm-dd, dd/mm/yyyy ...): applying it also turns date-like text into dates. */
+export const isDateCode = (code: string | null | undefined): boolean => Boolean(code) && /^[ymd][ymd/.\- ]*$/i.test(code ?? "") && /[ymd]{2}/i.test(code ?? "");
 
 const ALIGN_KEY = { left: "format.align.left", center: "format.align.center", right: "format.align.right" } as const;
 
@@ -43,6 +46,12 @@ export function FormatBar({ look, onChange, disabled }: {
   const font = look?.font_name ?? "";
   const nf = look?.number_format ?? "";
   const known = NUMBER_FORMATS.some(([c]) => (c as string) === nf);
+  const [customOpen, setCustomOpen] = useState(false);
+  const showCode = customOpen || !known;
+  const applyCode = (raw: string) => {
+    const code = raw.trim();
+    if (code && code !== nf) onChange({ number_format: code });
+  };
   return (
     <div className="wbs-format" role="toolbar" aria-label={t("format.label")}>
       <select aria-label={t("format.font")} value={font} disabled={disabled}
@@ -77,11 +86,26 @@ export function FormatBar({ look, onChange, disabled }: {
       ))}
       <Button onClick={() => onChange({ wrap: !look?.wrap })} aria-pressed={look?.wrap ?? false} aria-label={t("format.wrap")}
         title={t("format.wrap")} disabled={disabled}>↵</Button>
-      <select aria-label={t("format.numberFormat")} value={known ? nf : "custom"} disabled={disabled}
-        onChange={(e) => e.target.value !== "custom" && onChange({ number_format: e.target.value || null })}>
+      <select aria-label={t("format.numberFormat")} value={showCode ? "custom" : nf} disabled={disabled}
+        onChange={(e) => {
+          if (e.target.value === "custom") return setCustomOpen(true);
+          setCustomOpen(false);
+          onChange({ number_format: e.target.value || null });
+        }}>
         {NUMBER_FORMATS.map(([code, key]) => <option key={code} value={code}>{t(key)}</option>)}
-        {known ? null : <option value="custom">{t("format.nf.custom")}</option>}
+        <option value="custom">{t("format.nf.custom")}</option>
       </select>
+      {showCode ? (
+        <input key={nf} className="wbs-nfcode" dir="ltr" maxLength={200} disabled={disabled} defaultValue={known ? "" : nf}
+          aria-label={t("format.nf.customCode")} title={t("format.nf.customHelp")} placeholder={'0.00 "ریال"'}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              applyCode(e.currentTarget.value);
+            }
+          }}
+          onBlur={(e) => applyCode(e.currentTarget.value)} />
+      ) : null}
     </div>
   );
 }

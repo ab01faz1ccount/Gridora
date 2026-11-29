@@ -241,7 +241,9 @@ async def apply_edits(
     grow_dimensions(row, sheet_id, r_hi + 1, c_hi + 1)
     await commit_or_drop(db, copies, row.id)
     return CellsChangedResult(
-        history_entry=entry_out(h), sheet_id=sheet_id, cells=_cells_of(delta, after=True),
+        history_entry=entry_out(h),
+        sheet_id=sheet_id,
+        cells=_cells_of(delta, after=True),
         others=others_of(delta),
     )
 
@@ -351,8 +353,12 @@ async def apply_structure(
             ],
         )
     change = {
-        "type": "axis_shift", "sheet_id": entry.to_engine(sheet_id), "axis": req.axis, "op": req.op,
-        "at": req.at, "count": req.count,
+        "type": "axis_shift",
+        "sheet_id": entry.to_engine(sheet_id),
+        "axis": req.axis,
+        "op": req.op,
+        "at": req.at,
+        "count": req.count,
     }
     engine_delta = await copies.call(
         entry, cast(StructureEngine, services.engine).apply_structure_change, entry.handle, change
@@ -363,7 +369,8 @@ async def apply_structure(
     else:
         rng = Range(sheet_id=sheet_id, r0=0, c0=req.at, r1=0, c1=req.at + req.count - 1)
     op = Operation(
-        type="structure_change", target=SheetRangeTarget(range=rng),
+        type="structure_change",
+        target=SheetRangeTarget(range=rng),
         params={"axis": req.axis, "op": req.op, "at": req.at, "count": req.count},
     )
     h = await record_entry(db, copies, row, op, delta, f"history.{req.op}_{req.axis}s")
@@ -430,7 +437,9 @@ async def _step(
     await commit_or_drop(db, copies, row.id)
     sheet = _sheet_of(delta, next(iter(entry.sheet_map), ""))
     return CellsChangedResult(
-        history_entry=entry_out(h), sheet_id=sheet, cells=_cells_of(delta, after=not undo),
+        history_entry=entry_out(h),
+        sheet_id=sheet,
+        cells=_cells_of(delta, after=not undo),
         others=others_of(delta, after=not undo),
     )
 
@@ -471,7 +480,9 @@ async def list_entries(
 
 
 def meta_workbook(row: WorkbookRow) -> Workbook:
-    return Workbook.model_validate(row.meta_json)
+    return Workbook.model_validate(
+        {k: v for k, v in row.meta_json.items() if k != "filters"}
+    )  # "filters" is a view kept beside it
 
 
 _ = CellEdit  # (re-exported type used by routers)

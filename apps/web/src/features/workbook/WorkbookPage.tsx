@@ -1,5 +1,5 @@
 import type { CellEdit, FormatChange, SheetMeta, StyleInfo } from "@contracts";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
@@ -16,7 +16,8 @@ import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
 import { FindBar } from "./FindBar";
-import { FormatBar } from "./FormatBar";
+import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
+import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
 import { ChartsPanel } from "@/features/charts/ChartsPanel";
 import { ExportPanel } from "@/features/export/ExportPanel";
@@ -24,9 +25,15 @@ import { TablesPanel } from "@/features/tables/TablesPanel";
 import { ToolsPanel } from "@/features/tools/ToolsPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { useT } from "@/i18n";
+import { parseDateText } from "@/i18n/calendars";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
+
+interface FilterState {
+  filter: FilterSpec | null;
+  hidden: [number, number][];
+}
 
 export function WorkbookPage({ id }: { id: string }) {
   const t = useT();
@@ -45,6 +52,24 @@ export function WorkbookPage({ id }: { id: string }) {
     [id, qc],
   );
   useEffect(() => () => editor.dispose(), [editor]);
+  // The calendar chosen in the header is also the one date functions (YEAR, MONTH, TEXT ...) use in this
+  // workbook: keep the two the same, and reload the cells whose formulas depend on it.
+  const calendar = usePrefs((s) => s.calendar);
+  const workbookCalendar = wb.data?.calendar;
+  useEffect(() => {
+    if (!workbookCalendar || workbookCalendar === calendar) return;
+    let live = true;
+    api.put(`/workbooks/${id}/calendar`, { calendar })
+      .then(() => {
+        if (!live) return;
+        editor.caches.refreshAll();
+        void qc.invalidateQueries({ queryKey: ["workbook", id] });
+      })
+      .catch(() => undefined); // an engine without calendars: dates are still shown in the chosen calendar
+    return () => {
+      live = false;
+    };
+  }, [calendar, workbookCalendar, id, editor, qc]);
   const [sheetId, setSheetId] = useState<string | null>(null);
 
   const visible: SheetMeta[] = useMemo(
@@ -236,11 +261,27 @@ function WorkbookView({
       }))
       .catch(fail);
   };
+  // Text such as 1405/08/23 only changes with the calendar once it is a real date: giving cells a date format
+  // also turns the date-like text in them (that the grid has loaded) into dates, as typing it would have.
+  const convertTextDates = () => {
+    if ((b.r1 - b.r0 + 1) * (b.c1 - b.c0 + 1) > 20_000) return;
+    const edits: CellEdit[] = [];
+    for (let r = b.r0; r <= b.r1; r++) {
+      for (let c = b.c0; c <= b.c1; c++) {
+        const v = cache.getCell(r, c).cell?.v;
+        const iso = v?.k === "str" ? parseDateText(v.s, calendar) : null;
+        if (iso !== null) edits.push({ r, c, value: { k: "date", iso } });
+      }
+    }
+    if (edits.length === 0) return;
+    return editor.edit(sheet.id, edits).then(() => push("info", t("format.datesConverted", { n: formatNumber(edits.length, digits, 0) })));
+  };
   const format = (change: FormatChange) => {
     editor
       .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/format`, (base_seq) => ({
         base_seq, range: { sheet_id: sheet.id, r0: b.r0, c0: b.c0, r1: b.r1, c1: b.c1 }, change,
       }))
+      .then(() => (isDateCode(change.number_format) ? convertTextDates() : undefined))
       .catch(fail);
     gridRef.current?.focus(); // so the next shortcut and arrow key go to the grid
   };
@@ -250,11 +291,74 @@ function WorkbookView({
   const formatKey = (k: "bold" | "italic" | "underline" | "strike") => format({ [k]: !look?.[k] });
   const clipboardProblem = (reason: "notLoaded" | "tooLarge") =>
     push("error", t(reason === "notLoaded" ? "clipboard.notLoaded" : "clipboard.tooLarge"));
+  const calendar = usePrefs((s) => s.calendar);
+
+  // Header filter: a view kept by the server (rows it hides, the criteria); not an edit, so not in undo.
+  const filterKey = ["filter", editor.workbookId, sheet.id];
+  const filterQ = useQuery({
+    queryKey: filterKey,
+    queryFn: () => api.get<FilterState>(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/filter`),
+    retry: false,
+    staleTime: Infinity,
+  });
+  const fstate = filterQ.data;
+  const hiddenRows = useMemo(() => fstate?.hidden ?? [], [fstate]);
+  const isHiddenRow = (r: number) => hiddenRows.some(([a, z]) => r >= a && r <= z);
+  const filterSpec = fstate?.filter ?? null;
+  const [menu, setMenu] = useState<{ c: number; anchor: DOMRect } | null>(null);
+  const putFilter = (spec: FilterSpec | null) =>
+    api.put<FilterState>(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/filter`, { filter: spec })
+      .then((out) => {
+        qc.setQueryData(filterKey, out);
+        editor.caches.refreshAll(); // SUBTOTAL and friends depend on which rows are shown
+        setMenu(null);
+      })
+      .catch(fail);
+  const toggleFilter = async () => {
+    if (filterQ.isError) {
+      push("error", t("filter.unsupported"));
+      return;
+    }
+    if (filterSpec) {
+      void putFilter(null);
+      return;
+    }
+    try {
+      const rg = await api.get<{ r0: number; c0: number; r1: number; c1: number }>(
+        `/workbooks/${editor.workbookId}/sheets/${sheet.id}/current-region`, { query: { r: String(active.r), c: String(active.c) } });
+      await putFilter({ range: rg, columns: {} });
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const applyColumn = (c: number, crit: Criterion | null) => {
+    if (!filterSpec) return;
+    const columns = { ...filterSpec.columns };
+    if (crit) columns[String(c)] = crit;
+    else delete columns[String(c)];
+    void putFilter({ range: filterSpec.range, columns });
+  };
+  const filterRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    filterRef.current = () => void toggleFilter();
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === "KeyL") {
+        e.preventDefault();
+        filterRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const commit = (r: number, c: number, text: string) => {
-    editor.edit(sheet.id, [editFor(r, c, text)]).catch(fail);
+    const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
+    editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
   const clear = (rb: typeof b) => {
-    editor.clear(sheet.id, rb).catch(fail);
+    editor.clear(sheet.id, rb, hiddenRows.length ? (r) => isHiddenRow(r) : undefined).catch(fail);
   };
   const undo = () => {
     if (ed.canUndo) editor.undo().catch(fail);
@@ -280,6 +384,8 @@ function WorkbookView({
           {t("shell.history")}
         </Button>
         <Button onClick={() => setFinding(!finding)} aria-pressed={finding}>{t("shell.find")}</Button>
+        <Button onClick={() => void toggleFilter()} aria-pressed={Boolean(filterSpec)} disabled={filterQ.isError}
+          title={filterQ.isError ? t("filter.unsupported") : undefined}>{t("filter.toggle")}</Button>
         <select aria-label={t("freeze.label")} value={freezeValue} onChange={(e) => freeze(e.target.value)}>
           <option value="none">{t("freeze.none")}</option>
           <option value="row">{t("freeze.row")}</option>
@@ -367,7 +473,17 @@ function WorkbookView({
       <div className="wbs-grid gv-host">
         <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
-          onPaste={paste} onClipboardProblem={clipboardProblem} />
+          onPaste={paste} onClipboardProblem={clipboardProblem}
+          hidden={hiddenRows}
+          filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
+            active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
+          onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined} />
+        {filterSpec?.locked ? <p className="muted" role="note">{t("filter.locked")}</p> : null}
+        {menu && filterSpec ? (
+          <FilterMenu workbookId={editor.workbookId} sheetId={sheet.id} col={menu.c} anchor={menu.anchor}
+            filtered={String(menu.c) in filterSpec.columns} onApply={(crit) => applyColumn(menu.c, crit)}
+            onClose={() => setMenu(null)} />
+        ) : null}
       </div>
       <div className="wbs-status" role="status" aria-label={t("shell.statusBar")}>
         <span className="muted">
