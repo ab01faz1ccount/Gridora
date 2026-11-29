@@ -38,7 +38,7 @@ export interface Draft {
   aggregates: Record<number, AggregateChoice>; // per value column: sales are summed, ages averaged
   sortBy: "source" | "category" | "value"; sortDir: "asc" | "desc";
   topN: number | null; topEnd: "top" | "bottom"; other: boolean;
-  granularity: "day" | "month" | "quarter" | "year" | null; calendar: "gregorian" | "jalali";
+  granularity: "day" | "month" | "quarter" | "year" | null; calendar: "gregorian" | "jalali" | "hijri";
   stack: "none" | "stacked" | "percent"; orientation: "vertical" | "horizontal";
   labels: "none" | "value" | "percent"; nulls: "gap" | "zero"; donut: boolean; legend: boolean;
   axisX: string; axisY: string; filters: DraftFilter[];
@@ -165,7 +165,7 @@ export function switchType(d: Draft, type: Kind, cols: ChartColumnProfile[], sug
   if (!roleChange) {
     const cap = capabilities(type);
     const values = cap.multiValues ? d.values : d.values.slice(0, 1);
-    Object.assign(keep, { category: cap.categoryRole === "none" ? null : d.category, values, aggregate: d.aggregate, aggregates: d.aggregates, splitBy: cap.splitBy && values.length === 1 ? d.splitBy : null });
+    Object.assign(keep, { category: cap.categoryRole === "none" ? null : d.category, calendar: d.calendar, granularity: d.granularity, values, aggregate: d.aggregate, aggregates: d.aggregates, splitBy: cap.splitBy && values.length === 1 ? d.splitBy : null });
   }
   return { ...fresh, ...keep };
 }
@@ -219,6 +219,15 @@ export function draftToSpec(d: Draft, ctx: Ctx, id?: string): ChartSpec {
   });
   if (filters.length) spec.filters = filters;
   return spec;
+}
+
+/**
+ * A real date column has no calendar of its own, so it starts in the calendar the person reads dates in (their display
+ * preference); text that reads as dates keeps the calendar it was written in. Only touches a draft that is not yet edited.
+ */
+export function withDisplayCalendar(d: Draft, cols: ChartColumnProfile[], calendar: Draft["calendar"]): Draft {
+  const c = cols.find((x) => x.index === d.category);
+  return c?.kind === "date" ? { ...d, calendar } : d;
 }
 
 /** Is the chosen category column a date axis (a date column, or text that reads as dates)? */

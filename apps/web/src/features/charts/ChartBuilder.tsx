@@ -8,10 +8,11 @@ import { errorKey } from "@/api/errors";
 import { createChart, previewChart, profileChartSource, updateChart } from "@/api/panels";
 import { Button } from "@/components/Button";
 import { useT, type MessageKey } from "@/i18n";
+import { usePrefs } from "@/state/prefs";
 import { ChartView } from "./ChartView";
 import {
   AGGREGATES, FILTER_OPS, GROUPS, KINDS, capabilities, draftFromSuggestion, draftToSpec, isTime, missing, newDraft,
-  problemOf, specToDraft, switchType, type Draft, type DraftFilter, type Field, type Kind, type Problem,
+  problemOf, specToDraft, switchType, withDisplayCalendar, type Draft, type DraftFilter, type Field, type Kind, type Problem,
 } from "./builderModel";
 
 export interface SourceChoice { id: string; label: string; source: ChartSpec["source"] }
@@ -35,6 +36,7 @@ function useDebounced<T>(value: T, ms: number): T {
 
 export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }: Props) {
   const t = useT();
+  const displayCalendar = usePrefs((s) => s.calendar);
   const [sourceId, setSourceId] = useState(sources[0]?.id ?? "");
   const choice = sources.find((s) => s.id === sourceId) ?? sources[0];
   const source = initial?.source ?? choice?.source;
@@ -49,8 +51,8 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
   const base = useMemo<Draft | null>(() => {
     if (!profile.data) return null;
     if (initial) return specToDraft(initial, cols);
-    return suggestions[0] ? draftFromSuggestion(suggestions[0], cols) : newDraft("bar", cols);
-  }, [profile.data, initial, cols, suggestions]);
+    return withDisplayCalendar(suggestions[0] ? draftFromSuggestion(suggestions[0], cols) : newDraft("bar", cols), cols, displayCalendar);
+  }, [profile.data, initial, cols, suggestions, displayCalendar]);
   const [edited, setEdited] = useState<{ from: Draft | null; draft: Draft } | null>(null);
   const draft = edited && edited.from === base ? edited.draft : base;
   const setDraft = (d: Draft) => setEdited({ from: base, draft: d });
@@ -86,6 +88,11 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
   const aggChoices = draft.type === "treemap" && draft.splitBy !== null ? AGGREGATES.filter((a) => a === "sum" || a === "count")
     : draft.type === "waterfall" ? AGGREGATES.filter((a) => a === "none" || a === "sum" || a === "count") : AGGREGATES;
   const fieldProblem = (f: Field) => (problem?.field === f ? <ProblemText problem={problem} /> : null);
+  // a new chart type keeps the date settings while the axis column stays; a new axis column starts in the display calendar
+  const pickType = (k: Kind) => {
+    const next = switchType(draft, k, cols, suggestions);
+    setDraft(next.category !== draft.category ? withDisplayCalendar(next, cols, displayCalendar) : next);
+  };
   const save = () => {
     const run = initial?.id ? updateChart(initial.id, spec) : createChart(documentId, spec);
     run.then((c) => onSaved(c.id), (e: unknown) => {
@@ -113,13 +120,13 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
       <fieldset className="cb-section">
         <legend>{t("charts.step.type")}</legend>
         {recommended.length ? <p className="muted">{t("charts.recommended")}</p> : null}
-        {recommended.length ? <Gallery kinds={recommended} current={draft.type} onPick={(k) => setDraft(switchType(draft, k, cols, suggestions))} star /> : null}
+        {recommended.length ? <Gallery kinds={recommended} current={draft.type} onPick={pickType} star /> : null}
         {GROUPS.map((g) => {
           const kinds = KINDS.filter((k) => k.group === g).map((k) => k.type);
           return kinds.length ? (
             <div key={g}>
               <p className="muted cb-group">{t(`charts.group.${g}` as MessageKey)}</p>
-              <Gallery kinds={kinds} current={draft.type} onPick={(k) => setDraft(switchType(draft, k, cols, suggestions))} />
+              <Gallery kinds={kinds} current={draft.type} onPick={pickType} />
             </div>
           ) : null;
         })}
@@ -203,7 +210,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
             <Select label={t("charts.time.step")} value={draft.granularity ?? ""} onChange={(v) => set({ granularity: (v || null) as Draft["granularity"] })}
               options={[["", t("charts.time.asIs")], ...(["day", "month", "quarter", "year"] as const).map((g): [string, string] => [g, t(`charts.time.${g}` as MessageKey)])]} />
             <Select label={t("charts.time.calendar")} value={draft.calendar} onChange={(v) => set({ calendar: v as Draft["calendar"] })}
-              options={[["gregorian", t("charts.time.gregorian")], ["jalali", t("charts.time.jalali")]]} />
+              options={(["gregorian", "jalali", "hijri"] as const).map((c): [string, string] => [c, t(`calendar.${c}` as MessageKey)])} />
             {fieldProblem("time")}
           </>
         ) : null}

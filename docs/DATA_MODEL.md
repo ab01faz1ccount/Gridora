@@ -137,7 +137,7 @@ ChartSpec {
   filters?: { column, op, value?, value2? }[],   // AND-ed; same operators as the `filter` operation
   sort?: { by: "source"|"category"|"value", direction, order?: [..] },
   limit?: { top_n, end: "top"|"bottom", other?: boolean },
-  time?: { granularity?: "day"|"month"|"quarter"|"year", calendar: "gregorian"|"jalali" }
+  time?: { granularity?: "day"|"month"|"quarter"|"year", calendar: "gregorian"|"jalali"|"hijri" }
 }
 ChartData { categories, series: {name, values: (number|null)[]}[],
             categories_kind?: "category"|"time"|"number", labels?: string[],   // v0.7.0
@@ -150,7 +150,7 @@ A spec stores references and settings, never data. A spec saved before 0.7.0 loa
 Rules the engine follows (tested in `packages/dataops/tests/test_charts_engine.py`):
 - **Empty is not zero.** A group whose values are all empty is empty (a gap), not 0; `nulls: "zero"` is an explicit user choice. Counts are real zeros.
 - **Nothing disappears silently.** Rows or values a chart cannot draw (empty/unreadable dates, scatter points missing x or y, negative pie values, sampled points, Top N) are reported in `ChartData.notes`. Note codes: `rows_excluded {count, reason}`, `dates_unreadable {count, examples}`, `empty_values {count}`, `negative_values {count}`, `categories_limited {shown, total}`, `other_merged {count}`, `sampled {kept, total}`, `extra_series_ignored {count}`, `small_sample {count, minimum}`, `outliers_limited {shown, total}`.
-- **Time is time.** A date column (or a text column with `time` set) becomes a chronological axis in the chosen calendar; Jalali text dates in any digit script are read as dates. `labels` carry the display text (`1404/01`), `categories` the bucket start date (ISO).
+- **Time is time.** A date column (or a text column with `time` set) becomes a chronological axis in the chosen calendar; Jalali and Hijri text dates (`1404/01/05`, `1446/09/30`) in any digit script are read as dates when `time.calendar` says which. Hijri is the tabular civil calendar, the same rule the grid uses (`persian/hijri.py`, checked against the engine over 500 years); it can differ by a day from the observed calendar, and dates before 1 Muharram 1 AH are reported as unreadable. In the Chart Builder a real date column starts in the person's display calendar. `labels` carry the display text (`1404/01`), `categories` the bucket start date (ISO).
 - **Filters never touch the source**, they only change what the chart reads.
 - **Top N** ranks categories by the sum of their series values; "Other" is only allowed for sums and counts and always comes last; it is refused on a time axis.
 - **Histogram** reads one numeric column: automatic bins use the Freedman–Diaconis width (Sturges when the spread is zero) rounded to 1/2/5 x 10^k and kept between 5 and 50 bins; `bins` gives exactly that many equal bins, `bin_width` bins that start on a multiple of the width (at most 200). A value on an edge belongs to the bin on its right; the maximum closes the last bin. `meta = {kind:"histogram", edges, counts, total, percent}`.

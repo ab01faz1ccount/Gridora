@@ -139,7 +139,7 @@ export interface ChartSort { by: "source" | "category" | "value"; direction: "as
 /** v0.7.0: keep the top/bottom N categories; `other` merges the rest into one category. */
 export interface ChartLimit { top_n: number; end: "top" | "bottom"; other: boolean }
 /** v0.7.0: how a date category is read and grouped (`granularity` null keeps every date). */
-export interface ChartTime { granularity?: "day" | "month" | "quarter" | "year" | null; calendar: "gregorian" | "jalali" }
+export interface ChartTime { granularity?: "day" | "month" | "quarter" | "year" | null; calendar: "gregorian" | "jalali" | "hijri" }
 export interface ChartOptions {
   stacked: boolean; legend: boolean; axis_titles?: Record<string, string> | null;
   stack?: "none" | "stacked" | "percent" | null; orientation?: "vertical" | "horizontal";

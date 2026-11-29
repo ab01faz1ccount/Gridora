@@ -2,7 +2,7 @@ import type { ChartColumnProfile, ChartSpec, ChartSuggestion } from "@contracts"
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api/client";
 import {
-  KINDS, capabilities, draftFromSuggestion, draftToSpec, isTime, missing, newDraft, problemOf, specToDraft, switchType, type Ctx,
+  KINDS, capabilities, withDisplayCalendar, draftFromSuggestion, draftToSpec, isTime, missing, newDraft, problemOf, specToDraft, switchType, type Ctx,
 } from "./builderModel";
 
 const col = (index: number, name: string, extra: Partial<ChartColumnProfile> = {}): ChartColumnProfile =>
@@ -356,5 +356,28 @@ describe("waterfall in the builder", () => {
     expect(problemOf(err("invalid_param", "/series/0/aggregate"), w, STEPS)).toMatchObject({ field: "aggregate", key: "charts.problem.waterfallAggregate" });
     expect(problemOf(err("invalid_param", "/sort"), w, STEPS)).toMatchObject({ key: "charts.problem.waterfallSortTotals" });
     expect(problemOf(err("chart_too_many_categories", "/series/0/category_col"), w, STEPS)).toMatchObject({ key: "charts.problem.tooManySteps" });
+  });
+});
+
+describe("calendar of a date axis", () => {
+  const REAL: ChartColumnProfile[] = [col(0, "when", { kind: "date", looks_like: "time", distinct: 90 }), col(1, "v", { looks_like: "measure" })];
+  it("a real date column starts in the calendar the person reads dates in; text dates keep their own", () => {
+    expect(withDisplayCalendar(newDraft("line", REAL), REAL, "hijri").calendar).toBe("hijri");
+    expect(withDisplayCalendar(newDraft("line", REAL), REAL, "jalali").calendar).toBe("jalali");
+    expect(withDisplayCalendar(newDraft("line", DATE_COLS), DATE_COLS, "hijri").calendar).toBe("jalali"); // text written in Jalali
+    const bar = newDraft("bar", COLS);
+    expect(withDisplayCalendar(bar, COLS, "hijri")).toBe(bar); // no date axis: untouched
+  });
+  it("changing the chart type keeps the calendar and step the person chose while the axis column stays", () => {
+    const d = { ...newDraft("bar", REAL), calendar: "hijri" as const, granularity: "quarter" as const };
+    const line = switchType(d, "line", REAL, []);
+    expect([line.calendar, line.granularity]).toEqual(["hijri", "quarter"]);
+    expect([switchType(d, "area", REAL, []).calendar]).toEqual(["hijri"]);
+  });
+  it("Hijri is written to the spec and read back when a chart is edited", () => {
+    const d = { ...withDisplayCalendar(newDraft("line", REAL), REAL, "hijri"), granularity: "quarter" as const };
+    const spec = draftToSpec(d, { ...CTX, columns: REAL });
+    expect(spec.time).toEqual({ calendar: "hijri", granularity: "quarter" });
+    expect(specToDraft(spec, REAL)).toMatchObject({ calendar: "hijri", granularity: "quarter" });
   });
 });
