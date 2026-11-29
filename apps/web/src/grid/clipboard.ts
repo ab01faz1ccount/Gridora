@@ -3,7 +3,7 @@
 import type { Cell, CellEdit } from "@contracts";
 import type { BlockCache } from "./block-cache";
 import { MAX_EDITS } from "./editing";
-import { parseCellInput } from "./parseInput";
+import { parseCellInput, type ParseOptions } from "./parseInput";
 import type { RangeBounds } from "./selection";
 
 /** A cell as plain text for another program: the VALUE (a formula's result), numbers with Latin digits. */
@@ -28,10 +28,11 @@ const EXCEL_MAX_COLS = 16_384;
 export type CopyResult = { ok: true; text: string } | { ok: false; reason: "notLoaded" | "tooLarge" };
 
 /** Selection -> text. Refuses (instead of copying blanks that are not really blank) when cells are not loaded. */
-export function toTsv(cache: BlockCache, b: RangeBounds): CopyResult {
+export function toTsv(cache: BlockCache, b: RangeBounds, skipRow?: (r: number) => boolean): CopyResult {
   if ((b.r1 - b.r0 + 1) * (b.c1 - b.c0 + 1) > MAX_EDITS) return { ok: false, reason: "tooLarge" };
   const lines: string[] = [];
   for (let r = b.r0; r <= b.r1; r++) {
+    if (skipRow?.(r)) continue; // rows a filter hides are not copied
     const cells: string[] = [];
     for (let c = b.c0; c <= b.c1; c++) {
       const look = cache.getCell(r, c);
@@ -94,7 +95,7 @@ export type PasteResult =
  * Where pasted text lands. It starts at the top-left of the selection. One value pasted into a
  * bigger selection fills the whole selection, like Excel. Empty pasted cells clear their target.
  */
-export function pasteEdits(text: string, sel: RangeBounds): PasteResult {
+export function pasteEdits(text: string, sel: RangeBounds, options?: (r: number, c: number) => ParseOptions): PasteResult {
   const grid = parseTsv(text);
   const width = Math.max(0, ...grid.map((r) => r.length));
   if (grid.length === 0 || width === 0) return { ok: false, reason: "empty" };
@@ -112,7 +113,7 @@ export function pasteEdits(text: string, sel: RangeBounds): PasteResult {
       const c = sel.c0 + j;
       if (r >= EXCEL_MAX_ROWS || c >= EXCEL_MAX_COLS) continue; // past the end of any sheet: dropped
       const src = fill ? grid[0]![0]! : (grid[i]?.[j] ?? "");
-      edits.push({ r, c, ...parseCellInput(src) });
+      edits.push({ r, c, ...parseCellInput(src, options?.(r, c)) });
     }
   }
   return { ok: true, edits, range: { r0: sel.r0, r1: sel.r0 + rows - 1, c0: sel.c0, c1: sel.c0 + cols - 1 } };

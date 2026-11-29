@@ -6,11 +6,13 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from ..errors import validation_failed
+from ..model.autofilter import effective_hidden
 from ..model.sheet import CHUNK_ROWS
 from ..model.values import STR
 from ..model.workbook import SheetState, WorkbookState
 from ..package.parts import Part
 from ..package.zipout import write_parts
+from .afxml import autofilter_xml
 from .rowpatch import cell_xml
 from .styles import BASE_STYLES, patch_styles
 from .textenc import col_letters, xml_escape
@@ -26,6 +28,7 @@ def _sheet_chunks(sheet: SheetState, state: WorkbookState) -> Iterator[bytes]:
     dim = f"A1:{col_letters(cols - 1)}{rows}" if rows and cols else "A1"
     views = '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>' if sheet.rtl else ""
     yield f'{HDR}<worksheet {NS}><dimension ref="{dim}"/>{views}<sheetData>'.encode()
+    hidden = effective_hidden(state, sheet)  # rows a header filter hides
     for first, chunks in sheet.store.row_blocks(cols):
         out: list[bytes] = []
         for r in range(first, min(first + CHUNK_ROWS, rows)):
@@ -37,10 +40,11 @@ def _sheet_chunks(sheet: SheetState, state: WorkbookState) -> Iterator[bytes]:
                 x = cell_xml(r, c, ch.tags[i], ch.vals[i], ch.styles[i], sheet.formulas.get((r << 14) | c), state.strings)
                 if x is not None:
                     cells.append(x)
-            if cells:
-                out.append(f'<row r="{r + 1}">'.encode() + b"".join(cells) + b"</row>")
+            if cells or r in hidden:
+                tag = f'<row r="{r + 1}" hidden="1">' if r in hidden else f'<row r="{r + 1}">'
+                out.append(tag.encode() + b"".join(cells) + b"</row>")
         yield b"".join(out)
-    yield b"</sheetData></worksheet>"
+    yield b"</sheetData>" + autofilter_xml(state, sheet) + b"</worksheet>"
 
 
 def write_new_package(state: WorkbookState, path: Path) -> int:

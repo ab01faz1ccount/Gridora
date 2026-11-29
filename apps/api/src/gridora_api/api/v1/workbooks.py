@@ -26,6 +26,7 @@ from gridora_contracts.models import (
     Window,
     Workbook,
 )
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.envelope import Envelope, ok
@@ -242,7 +243,10 @@ def _need_formatting(st: Any) -> None:
 
 @router.get("/workbooks/{id}/styles", response_model=Envelope[list[StyleInfo]])
 async def get_styles(
-    id: str, request: Request, ctx: Ctx, db: Db,
+    id: str,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
     ids: Annotated[str, Query(max_length=2000, description="comma separated format ids (Cell.s)")],
 ) -> Envelope[list[StyleInfo]]:
     """The look (font, colours, number format ...) behind the format ids that cells carry."""
@@ -388,6 +392,121 @@ async def set_calendar(
     row.meta_json = meta  # reassign: SQLAlchemy does not see in-place JSON mutation
     await history_service.commit_or_drop(db, st.copies, row.id)
     return ok(request, wb_service.workbook_meta(row))
+
+
+class FilterBody(BaseModel):
+    """The header filter of a sheet (null clears it): see the engine's `set_autofilter`."""
+
+    filter: dict[str, Any] | None = None
+
+
+def _need_filter(st: Any) -> None:
+    if not st.services.filter_available:
+        raise DomainError(
+            "operation_conflict",
+            "This engine version does not support filters.",
+            details=[ErrorDetail(code="engine.not_implemented", message="set_autofilter")],
+        )
+
+
+async def _filter_entry(
+    db: Any, st: Any, ctx: Any, id: str, sheet_id: str, *, lock: bool = False
+) -> tuple[Any, Any]:
+    if lock:
+        row = await history_service.lock_workbook(db, ctx.user.id, id)
+    else:
+        row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    _need_filter(st)  # after the ownership check: another user's workbook is a 404 either way
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    return row, entry
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/filter")
+async def get_filter(
+    id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
+) -> Envelope[dict[str, Any]]:
+    """The sheet's header filter and the row runs it hides ({filter: null, hidden: []} if none)."""
+    st = request.app.state
+    _row, entry = await _filter_entry(db, st, ctx, id, sheet_id)
+    out = await st.copies.call(
+        entry, st.services.engine.get_autofilter, entry.handle, entry.to_engine(sheet_id)
+    )
+    return ok(request, out)
+
+
+@router.put("/workbooks/{id}/sheets/{sheet_id}/filter")
+async def put_filter(
+    id: str, sheet_id: str, body: FilterBody, request: Request, ctx: Ctx, db: Db
+) -> Envelope[dict[str, Any]]:
+    """Sets or clears the filter: a view option, not an edit (no history entry)."""
+    st = request.app.state
+    row, entry = await _filter_entry(db, st, ctx, id, sheet_id, lock=True)
+    out = await st.copies.call(
+        entry,
+        st.services.engine.set_autofilter,
+        entry.handle,
+        entry.to_engine(sheet_id),
+        body.filter,
+    )
+    meta = dict(row.meta_json)
+    filters = dict(meta.get("filters") or {})
+    spec = out["filter"]
+    filters[sheet_id] = (
+        None if spec is None or spec.get("locked") else spec
+    )  # a locked one comes from the file
+    meta["filters"] = filters
+    row.meta_json = meta  # reassign: SQLAlchemy does not see in-place JSON mutation
+    await history_service.commit_or_drop(db, st.copies, row.id)
+    return ok(request, out)
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/filter/values")
+async def get_filter_values(
+    id: str,
+    sheet_id: str,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+    col: Annotated[int, Query(ge=0)],
+    q: Annotated[str, Query(max_length=200)] = "",
+    limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+) -> Envelope[dict[str, Any]]:
+    """The distinct values of a filtered column for its menu (rows that pass the other columns)."""
+    st = request.app.state
+    _row, entry = await _filter_entry(db, st, ctx, id, sheet_id)
+    out = await st.copies.call(
+        entry,
+        st.services.engine.filter_values,
+        entry.handle,
+        entry.to_engine(sheet_id),
+        col,
+        q,
+        limit,
+    )
+    return ok(request, out)
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/current-region")
+async def get_current_region(
+    id: str,
+    sheet_id: str,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+    r: Annotated[int, Query(ge=0)],
+    c: Annotated[int, Query(ge=0)],
+) -> Envelope[dict[str, Any]]:
+    """The block of filled cells around (r, c): the range a new filter covers."""
+    st = request.app.state
+    _row, entry = await _filter_entry(db, st, ctx, id, sheet_id)
+    out = await st.copies.call(
+        entry, st.services.engine.current_region, entry.handle, entry.to_engine(sheet_id), r, c
+    )
+    return ok(request, out)
 
 
 @router.post("/workbooks/{id}/save", response_model=Envelope[FileRecord])
