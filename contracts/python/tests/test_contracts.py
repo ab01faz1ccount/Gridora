@@ -239,3 +239,13 @@ def test_matrix_chart_types_and_second_dimension_controls():
     sug = ChartSuggestion(type="heatmap", series=[ChartSeries(value_col=2, category_col=0, aggregate="sum")], series_by=1,
                           reason="two_categories_and_number")
     assert ChartSuggestion.model_validate_json(sug.model_dump_json()).series_by == 1
+
+
+def test_waterfall_type_and_options():
+    from gridora_contracts.models import ChartOptions, ChartSeries
+    spec = ChartSpec(document_id="d", type="waterfall", source=DataTableTarget(table_id="t"),
+                     series=[ChartSeries(value_col="v", category_col="s")], options=ChartOptions(show_total=True, totals=["Q1"]))
+    assert ChartSpec.model_validate_json(spec.model_dump_json()) == spec
+    assert ChartOptions().show_total is False and ChartOptions().totals == []
+    with pytest.raises(Exception):
+        ChartOptions(totals=[str(i) for i in range(51)])

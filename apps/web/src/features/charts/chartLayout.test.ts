@@ -215,3 +215,25 @@ describe("heatFill", () => {
     expect(neg.opacity).toBeCloseTo(1);
   });
 });
+
+import { asWaterfall, signed, waterfallExtent, type StepKind } from "./chartLayout";
+
+describe("waterfall helpers", () => {
+  const step = (name: string, start: number, end: number, type = "increase") => ({ name, delta: end - start, start, end, type: type as StepKind });
+  it("reads a well-formed payload and refuses an unknown step kind or a missing number", () => {
+    expect(asWaterfall({ kind: "waterfall", steps: [step("a", 0, 5)], total: 5, final: false })?.steps).toHaveLength(1);
+    expect(asWaterfall({ kind: "waterfall", steps: [step("a", 0, 5, "sideways")] })).toBeNull();
+    expect(asWaterfall({ kind: "waterfall", steps: [{ name: "a", delta: 1, start: 0 }] })).toBeNull();
+    expect(asWaterfall({ kind: "histogram" })).toBeNull();
+    expect(asWaterfall({ kind: "waterfall", steps: [] })?.steps).toEqual([]);
+  });
+  it("the extent always includes zero and every bar end, also when the total goes negative", () => {
+    expect(waterfallExtent([step("a", 0, 100), step("b", 100, 60, "decrease")])).toEqual({ lo: 0, hi: 100 });
+    expect(waterfallExtent([step("a", 0, -5, "decrease"), step("b", -5, -8, "decrease")])).toEqual({ lo: -8, hi: 0 });
+    expect(waterfallExtent([])).toEqual({ lo: 0, hi: 0 });
+  });
+  it("writes changes with a sign and a real minus", () => {
+    const f = (n: number) => String(n);
+    expect([signed(12, f), signed(-3.5, f), signed(0, f)]).toEqual(["+12", "\u22123.5", "0"]);
+  });
+});

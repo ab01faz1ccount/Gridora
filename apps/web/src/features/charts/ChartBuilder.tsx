@@ -83,7 +83,8 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
   const cap = capabilities(draft.type);
   const timeAxis = isTime(draft, cols);
   // parts of a box are added up, so averages and the like make no sense once a treemap has a second level
-  const aggChoices = draft.type === "treemap" && draft.splitBy !== null ? AGGREGATES.filter((a) => a === "sum" || a === "count") : AGGREGATES;
+  const aggChoices = draft.type === "treemap" && draft.splitBy !== null ? AGGREGATES.filter((a) => a === "sum" || a === "count")
+    : draft.type === "waterfall" ? AGGREGATES.filter((a) => a === "none" || a === "sum" || a === "count") : AGGREGATES;
   const fieldProblem = (f: Field) => (problem?.field === f ? <ProblemText problem={problem} /> : null);
   const save = () => {
     const run = initial?.id ? updateChart(initial.id, spec) : createChart(documentId, spec);
@@ -127,7 +128,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
       <fieldset className="cb-section">
         <legend>{t("charts.step.fields")}</legend>
         {cap.categoryRole !== "none" ? (
-          <ColumnSelect label={t(cap.categoryRole === "x" ? "charts.role.x" : cap.categoryRole === "group" ? "charts.role.group" : draft.type === "heatmap" ? "charts.role.rows" : timeAxis ? "charts.role.time" : "charts.role.category")}
+          <ColumnSelect label={t(cap.categoryRole === "x" ? "charts.role.x" : cap.categoryRole === "group" ? "charts.role.group" : draft.type === "heatmap" ? "charts.role.rows" : draft.type === "waterfall" ? "charts.role.steps" : timeAxis ? "charts.role.time" : "charts.role.category")}
             cols={cols} value={draft.category} optional={cap.categoryRole === "group"}
             onChange={(v) => set({ category: v, values: draft.values.filter((x) => x !== v) })} />
         ) : null}
@@ -219,12 +220,28 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
             {fieldProblem("bins")}
           </fieldset>
         ) : null}
+        {cap.waterfall ? (
+          <fieldset className="field">
+            <label className="check"><input type="checkbox" checked={draft.showTotal} onChange={(e) => set({ showTotal: e.target.checked })} /> {t("charts.waterfall.showTotal")}</label>
+            {preview.data?.categories_kind === "category" && preview.data.categories.length <= 30 && draft.sortBy === "source" ? (
+              <fieldset className="field">
+                <legend>{t("charts.waterfall.totals")}</legend>
+                {preview.data.categories.filter((c) => !(draft.showTotal && c === "\u03A3" && preview.data?.categories.at(-1) === c)).map((c) => (
+                  <label key={String(c)} className="check">
+                    <input type="checkbox" checked={draft.totals.includes(String(c))}
+                      onChange={() => set({ totals: draft.totals.includes(String(c)) ? draft.totals.filter((x) => x !== String(c)) : [...draft.totals, String(c)] })} /> <bdi>{String(c)}</bdi>
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+          </fieldset>
+        ) : null}
         {cap.percent ? <label className="check"><input type="checkbox" checked={draft.asPercent} onChange={(e) => set({ asPercent: e.target.checked })} /> {t("charts.percent")}</label> : null}
         {cap.outliers ? <label className="check"><input type="checkbox" checked={draft.outliers} onChange={(e) => set({ outliers: e.target.checked })} /> {t("charts.outliers")}</label> : null}
         {cap.sort ? (
           <div className="cb-row">
             <Select label={t("charts.sort.by")} value={draft.sortBy} onChange={(v) => set({ sortBy: v as Draft["sortBy"] })}
-              options={[["source", t("charts.sort.source")], ["category", t("charts.sort.category")], ["value", t("charts.sort.value")]]} />
+              options={[["source", t("charts.sort.source")], ...(draft.type === "waterfall" ? [] : [["category", t("charts.sort.category")] as [string, string]]), ["value", t("charts.sort.value")]]} />
             {draft.sortBy !== "source" ? (
               <Select label={t("charts.sort.dir")} hideLabel value={draft.sortDir} onChange={(v) => set({ sortDir: v as Draft["sortDir"] })}
                 options={[["asc", t("charts.sort.asc")], ["desc", t("charts.sort.desc")]]} />
@@ -282,7 +299,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
         ) : null}
         {cap.labels ? (
           <Select label={t("charts.labels.label")} value={draft.labels} onChange={(v) => set({ labels: v as Draft["labels"] })}
-            options={[["none", t("charts.labels.none")], ["value", t("charts.labels.value")], ...(draft.type === "heatmap" ? [] : [["percent", t("charts.labels.percent")] as [string, string]])]} />
+            options={[["none", t("charts.labels.none")], ["value", t("charts.labels.value")], ...(draft.type === "heatmap" || draft.type === "waterfall" ? [] : [["percent", t("charts.labels.percent")] as [string, string]])]} />
         ) : null}
         {cap.nulls ? (
           <Select label={t("charts.nulls.label")} value={draft.nulls} onChange={(v) => set({ nulls: v as Draft["nulls"] })}

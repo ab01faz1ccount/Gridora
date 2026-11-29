@@ -158,3 +158,13 @@ def test_many_parts_of_a_positive_whole_suggest_a_treemap_instead_of_a_pie() -> 
     assert "pie" in [s.type for s in profile_frame(few).suggestions] and "treemap" not in [s.type for s in profile_frame(few).suggestions]
     negative = pl.DataFrame({"item": [f"i{k % 20}" for k in range(100)], "cost": [float(k) - 50.5 for k in range(100)]})
     assert "treemap" not in [s.type for s in profile_frame(negative).suggestions]
+
+
+def test_signed_steps_with_one_row_each_suggest_a_waterfall_and_nothing_else_does() -> None:
+    f = pl.DataFrame({"step": ["start", "sales", "costs", "tax", "refund"], "change": [100.5, 40.5, -30.5, -12.5, 5.5]})
+    wf = next(s for s in profile_frame(f).suggestions if s.type == "waterfall")
+    assert (wf.series[0].category_col, wf.series[0].value_col, wf.series[0].aggregate) == (0, 1, None)
+    repeated = pl.DataFrame({"step": ["a", "b"] * 4, "change": [1.5, -2.5] * 4})
+    assert all(s.type != "waterfall" for s in profile_frame(repeated).suggestions)  # not one row per step
+    all_positive = pl.DataFrame({"step": ["a", "b", "c"], "change": [1.5, 2.5, 3.5]})
+    assert all(s.type != "waterfall" for s in profile_frame(all_positive).suggestions)

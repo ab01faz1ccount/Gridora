@@ -498,7 +498,7 @@ ChartColumn = Union[str, int]
 ChartAggregate = Literal["sum", "avg", "count", "min", "max", "count_distinct", "median"]
 
 
-ChartType = Literal["bar", "line", "pie", "scatter", "area", "histogram", "boxplot", "heatmap", "treemap"]
+ChartType = Literal["bar", "line", "pie", "scatter", "area", "histogram", "boxplot", "heatmap", "treemap", "waterfall"]
 
 
 class ChartSeries(_Base):
@@ -554,6 +554,8 @@ class ChartOptions(_Base):
     bin_width: Optional[float] = Field(default=None, gt=0)  # v0.7.0 histogram: width of a bin (instead of `bins`)
     as_percent: bool = False  # v0.7.0 histogram: percent of values instead of counts
     outliers: bool = True  # v0.7.0 boxplot: draw the points beyond the whiskers
+    show_total: bool = False  # v0.7.0 waterfall: add a final bar with the running total
+    totals: list[str] = Field(default_factory=list, max_length=50)  # v0.7.0 waterfall: steps (by name) that are totals
 
 
 class ChartSpec(_Base):
@@ -579,7 +581,7 @@ class ChartNote(_Base):
     """v0.7.0: something the person should know about what the chart shows (never an error).
     `code` is a stable key the UI translates; `params` fills the text. Codes: rows_excluded, empty_values,
     negative_values, categories_limited, other_merged, sampled, dates_unreadable, extra_series_ignored,
-    small_sample, outliers_limited, zero_values."""
+    small_sample, outliers_limited, zero_values, totals_unmatched."""
 
     code: str
     params: dict[str, Any] = Field(default_factory=dict)
