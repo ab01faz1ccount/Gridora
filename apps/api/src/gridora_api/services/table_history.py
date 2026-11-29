@@ -111,8 +111,9 @@ def _meta_at(row: DataTableRow, dt: DataTable) -> dict[str, Any]:
     }
 
 
-async def run_operation(st: Any, owner_id: uuid.UUID, table_id: str, req: OperationRequest) -> int:
-    """Own session and transaction (a job body). Returns the history seq it created."""
+async def run_operation(st: Any, owner_id: uuid.UUID, table_id: str, req: OperationRequest) -> str:
+    """Own session and transaction (a job body). Returns the job's result_ref: the history seq it
+    created, or the id of the new table when the operation creates one (`creates_table`)."""
     async with st.sessionmaker() as db:
         row = await lock_table(db, owner_id, table_id)
         op = await _pinned(db, owner_id, row, req.operation)
@@ -126,6 +127,10 @@ async def run_operation(st: Any, owner_id: uuid.UUID, table_id: str, req: Operat
             raise DomainError("validation_failed", details=ops_service.details_of(errors))
         result = await _call(ex.apply, op, ctx)
         store = table_service.store_for(st, owner_id)
+        if (
+            desc.creates_table
+        ):  # the source stays as it is; the result is a new table of the workspace
+            return await _adopt_created_table(db, st, owner_id, row, result)
         delta = result.delta
         in_place = (
             result.status == "ok"
@@ -171,14 +176,16 @@ async def run_operation(st: Any, owner_id: uuid.UUID, table_id: str, req: Operat
             raise
         for v in stale:  # versions only a discarded redo tail referred to
             _quiet(store.discard_version, str(owner_id), str(row.id), v)
-        return h.seq
+        return str(h.seq)
 
 
 async def run_tool(
     st: Any, owner_id: uuid.UUID, table_id: str, tool_id: str, req: TableToolRunRequest
-) -> int:
+) -> str:
     """A saved `data_table` tool on this table (a job body). Every step is one table version and one
-    undoable history entry; if anything fails, none is kept. Returns the seq of the last entry."""
+    undoable history entry; if anything fails, none is kept. A last step that creates a table
+    (join, pivot, compare_tables ...) adds it to the workspace in the same transaction. Returns the
+    job's result_ref: the seq of the last history entry, or the id of the new table."""
     async with st.sessionmaker() as db:
         row = await lock_table(db, owner_id, table_id)
         trow = await get_owned(db, ToolRow, owner_id, tool_id)
@@ -188,7 +195,8 @@ async def run_tool(
             raise _mismatch("this tool works on a sheet range, not on a Data Table")
         descs = [ops_service.descriptor_for(st.services, s.type) for s in tool.pipeline.steps]
         for i, dsc in enumerate(descs):
-            if dsc.creates_table:
+            if dsc.creates_table and i != len(descs) - 1:
+                # later steps would run on the new table, which has its own history: not supported
                 raise DomainError(
                     "operation_conflict",
                     details=[
@@ -196,7 +204,7 @@ async def run_tool(
                             code="tool.unsupported_output",
                             path=f"/pipeline/steps/{i}/type",
                             message=(
-                                f"'{dsc.type}' produces a new table, not a new version of this one"
+                                f"'{dsc.type}' makes a new table, so it can only be the last step"
                             ),
                         )
                     ],
@@ -229,19 +237,26 @@ async def run_tool(
                 await ops_service.verify_one(db, owner_id, extra)
         results = await _call(ex.run_pipeline, pipeline, target, ctx)
         store = table_service.store_for(st, owner_id)
-        written = [
-            r.delta for r in results if isinstance(r.delta, TableVersionDelta)
-        ]  # versions this run created, in order
+        creating = bool(descs) and descs[-1].creates_table
+        deltas = [r.delta for r in results if isinstance(r.delta, TableVersionDelta)]
         failed = [r for r in results if r.status != "ok"]
-        chain_ok = not failed and len(written) == len(results)
+        written = deltas[:-1] if creating else deltas  # new versions of THIS table, in order
+        created = deltas[-1] if creating and deltas else None  # the new table of the last step
+        chain_ok = not failed and len(deltas) == len(results)
         prev = row.current_version
         for d in written if chain_ok else []:
             chain_ok = (
                 uuid.UUID(d.table_id) == row.id and d.from_version == prev and d.to_version != prev
             )
             prev = d.to_version
+        if chain_ok and creating:
+            chain_ok = (
+                created is not None
+                and created.from_version == 0
+                and uuid.UUID(created.table_id) != row.id
+            )
         if not chain_ok:
-            for d in reversed(written):
+            for d in reversed(deltas):
                 if uuid.UUID(d.table_id) == row.id:
                     if d.to_version != row.current_version:
                         _quiet(store.discard_version, str(owner_id), str(row.id), d.to_version)
@@ -254,47 +269,81 @@ async def run_tool(
                 or [
                     ErrorDetail(
                         code="tool.unsupported_output",
-                        message="the tool did not produce new versions of this table",
+                        message="the tool did not produce the expected versions or table",
                     )
                 ],
             )
-        last = written[-1]
         try:
-            dt: DataTable = await _call(store.restore_version, str(row.id), last.to_version)
-            stale = await _drop_redo_tail(db, row)
+            stale: list[int] = []
             seq = 0
-            for step_, desc, delta in zip(pipeline.steps, descs, written, strict=True):
-                row.seq_counter += 1
-                seq = row.seq_counter
-                op = Operation(
-                    type=step_.type,
-                    schema_version=step_.schema_version,
-                    target=DataTableTarget(table_id=str(row.id), version=delta.from_version),
-                    params=step_.params,
-                    extra_targets=step_.extra_targets,
+            if written:
+                dt: DataTable = await _call(
+                    store.restore_version, str(row.id), written[-1].to_version
                 )
-                db.add(
-                    HistoryRow(
-                        document_id=row.id,
-                        owner_id=owner_id,
-                        seq=seq,
-                        operation_json=op.model_dump(mode="json"),
-                        delta_json=delta.model_dump(mode="json"),
-                        label=desc.label,
-                        undone=False,
+                stale = await _drop_redo_tail(db, row)
+                for step_, desc, delta in zip(pipeline.steps, descs, written, strict=False):
+                    row.seq_counter += 1
+                    seq = row.seq_counter
+                    op = Operation(
+                        type=step_.type,
+                        schema_version=step_.schema_version,
+                        target=DataTableTarget(table_id=str(row.id), version=delta.from_version),
+                        params=step_.params,
+                        extra_targets=step_.extra_targets,
                     )
+                    db.add(
+                        HistoryRow(
+                            document_id=row.id,
+                            owner_id=owner_id,
+                            seq=seq,
+                            operation_json=op.model_dump(mode="json"),
+                            delta_json=delta.model_dump(mode="json"),
+                            label=desc.label,
+                            undone=False,
+                        )
+                    )
+                row.current_version = written[-1].to_version
+                row.meta_json = _meta_at(row, dt)
+            result_ref = str(seq)
+            if created is not None:  # one transaction with the history entries above
+                new_dt: DataTable = await _call(
+                    store.restore_version, created.table_id, created.to_version
                 )
-            row.current_version = last.to_version
-            row.meta_json = _meta_at(row, dt)
+                new_dt = table_service._canonical(
+                    new_dt.model_copy(
+                        update={"name": table_service.derived_name(new_dt.name, row.name)}
+                    ),
+                    row.workspace_id,
+                    None,
+                )
+                await table_service._stage(db, owner_id, row.workspace_id, new_dt)
+                result_ref = str(uuid.UUID(created.table_id))
             await db.commit()
         except BaseException:
             await db.rollback()
             for d in reversed(written):
                 _quiet(store.discard_version, str(owner_id), str(row.id), d.to_version)
+            if created is not None:
+                _quiet(store.discard_table, str(owner_id), created.table_id)
             raise
         for v in stale:
             _quiet(store.discard_version, str(owner_id), str(row.id), v)
-        return seq
+        return result_ref
+
+
+async def _adopt_created_table(
+    db: AsyncSession, st: Any, owner_id: uuid.UUID, row: DataTableRow, result: Any
+) -> str:
+    return await table_service.adopt_created_table(
+        db,
+        st,
+        owner_id,
+        workspace_id=row.workspace_id,
+        source_name=row.name,
+        source=None,
+        result=result,
+        source_table_id=row.id,
+    )
 
 
 def _discard(store: Any, owner_id: uuid.UUID, row: DataTableRow, result: Any) -> None:

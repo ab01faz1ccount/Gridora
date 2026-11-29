@@ -479,6 +479,14 @@ class Tool(_Base):
     updated_at: Optional[datetime] = None
 
 
+class TableCreatedResult(_Base):
+    """v0.7.0: the 200 answer of POST /documents/{id}/operations when the operation makes a NEW table (join,
+    group_aggregate, pivot, unpivot, compare_tables, a sheet-range filter ...): the workbook did not change
+    and has no history entry; `table` is the table that was added to the workspace."""
+
+    table: DataTable
+
+
 class TableToolRunRequest(_Base):
     """v0.8.0: POST /tables/{id}/tools/{tool_id}/run (a job). Runs a `data_table` tool on that table: every step
     writes one table version and becomes its own undoable history entry; a failure keeps none of them."""
