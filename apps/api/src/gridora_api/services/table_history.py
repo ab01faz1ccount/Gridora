@@ -208,7 +208,20 @@ async def run_tool(
         errors = await _call(ex.validate_tool, tool, target, ctx)
         if errors:
             raise DomainError("validation_failed", details=ops_service.details_of(errors))
-        pipeline = ex.bind_tool(tool, req.inputs)
+        try:
+            pipeline = ex.bind_tool(
+                tool, req.inputs
+            )  # a missing or wrong input is a 400, not a crash
+        except Exception as exc:
+            errs = getattr(exc, "errors", None)  # a DataOpsError: keep the path of every problem
+            if errs:
+                raise DomainError(
+                    "validation_failed", details=ops_service.details_of(list(errs))
+                ) from None
+            mapped = table_service.translate(exc)
+            if mapped is None:
+                raise
+            raise mapped from None
         for bound in pipeline.steps:  # a table passed as an input must belong to the caller
             for extra in bound.extra_targets:
                 await ops_service.verify_one(db, owner_id, extra)

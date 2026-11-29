@@ -524,6 +524,19 @@ def test_a_failing_data_table_tool_run_keeps_nothing(tuser: Session) -> None:
     assert tuser.get(f"/api/v1/tables/{t.id}/history").json()["data"] == []
 
 
+def test_a_run_with_a_missing_or_wrong_input_is_a_validation_error_not_a_crash(
+    tuser: Session,
+) -> None:
+    t = _make(tuser, _ws(tuser))
+    tool_id = tuser.post("/api/v1/tools", json=TABLE_TOOL).json()["data"]["id"]
+    missing = _table_tool_run(tuser, t.id, tool_id, {"col": "qty"})  # the required 'min' is absent
+    assert missing["status"] == "failed" and missing["error"]["code"] == "validation_failed", (
+        missing
+    )
+    assert [d["path"] for d in missing["error"]["details"]] == ["/inputs/min"]
+    assert _qty(tuser, t.id) == [3, 1, 2]
+
+
 def test_a_data_table_tool_never_runs_on_the_wrong_kind_of_target(tuser: Session) -> None:
     t = _make(tuser, _ws(tuser))
     sheet_tool = tuser.post("/api/v1/tools", json=SORT_TOOL).json()["data"]["id"]
