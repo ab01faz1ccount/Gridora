@@ -184,3 +184,167 @@ def test_group_aggregate_counts_empty_groups_and_merges_letter_variants() -> Non
                   aggregations=[{"fn": "sum", "column": "amt"}, {"fn": "count", "column": "amt"}, {"fn": "count"}])
     assert rows == [{"city": "كرج", "sum_amt": 3.0, "count_amt": 2, "count": 2}, {"city": None, "sum_amt": 3.0, "count_amt": 1, "count": 2},
                     {"city": "تهران", "sum_amt": 0.0, "count_amt": 0, "count": 1}]
+
+
+# ------------------------------------------------------------------------------------------------ dedupe with a rule
+CUSTOMERS = pl.DataFrame({
+    "code": ["a", "A", "b", "b", "b", "c", None, None],
+    "city": ["تهران", None, "کرج", "کرج", None, "قم", "x", "y"],
+    "updated": [dt.date(2024, 1, 5), dt.date(2024, 3, 1), None, dt.date(2024, 2, 1), dt.date(2023, 12, 31), dt.date(2024, 1, 1),
+                dt.date(2024, 1, 1), dt.date(2024, 5, 5)],
+    "phone": ["۰۹۱", None, "", "0912", "  ", "0935", None, "0900"],
+})
+
+
+def test_keep_the_newest_or_the_oldest_row_of_each_group_in_the_original_order() -> None:
+    newest, _ = run("remove_duplicates", CUSTOMERS, columns=["code"], keep="max", by_column="updated")
+    # "a"/"A" are one customer (case-insensitive default); the empty date loses; the empty codes form one group
+    assert [(r["code"], r["updated"]) for r in newest] == [("A", dt.date(2024, 3, 1)), ("b", dt.date(2024, 2, 1)),
+                                                           ("c", dt.date(2024, 1, 1)), (None, dt.date(2024, 5, 5))]
+    oldest, _ = run("remove_duplicates", CUSTOMERS, columns=["code"], keep="min", by_column="updated")
+    assert [(r["code"], r["updated"]) for r in oldest] == [("a", dt.date(2024, 1, 5)), ("b", dt.date(2023, 12, 31)),
+                                                           ("c", dt.date(2024, 1, 1)), (None, dt.date(2024, 1, 1))]
+
+
+def test_keep_the_most_complete_row_counting_blank_text_as_empty_and_ties_to_the_first() -> None:
+    rows, _ = run("remove_duplicates", CUSTOMERS, columns=["code"], keep="most_filled")
+    assert [(r["code"], r["city"], r["phone"]) for r in rows] == [
+        ("a", "تهران", "۰۹۱"), ("b", "کرج", "0912"), ("c", "قم", "0935"), (None, "y", "0900")]
+    tie, _ = run("remove_duplicates", pl.DataFrame({"k": [1, 1], "v": ["x", "y"]}), columns=["k"], keep="most_filled")
+    assert tie == [{"k": 1, "v": "x"}]
+
+
+def test_a_rule_needs_its_column_and_a_column_needs_a_rule() -> None:
+    spec = REG.get("remove_duplicates")
+    assert spec is not None
+    errs = spec.validate_static(spec.Params.model_validate({"keep": "max"}))
+    assert [(e.code, e.path) for e in errs] == [("invalid_param", "/params/by_column")]
+    assert spec.validate_static(spec.Params.model_validate({"keep": "last", "by_column": "x"}))[0].path == "/params/by_column"
+    assert spec.validate_static(spec.Params.model_validate({"keep": "min", "by_column": "x"})) == []
+
+
+def test_the_first_and_last_rules_are_unchanged() -> None:
+    df = pl.DataFrame({"k": [1, 2, 1, 2], "v": list("abcd")})
+    assert [r["v"] for r in run("remove_duplicates", df, columns=["k"])[0]] == ["a", "b"]
+    assert [r["v"] for r in run("remove_duplicates", df, columns=["k"], keep="last")[0]] == ["c", "d"]
+
+
+# ------------------------------------------------------------------------------------------------ map_values
+CODES = pl.DataFrame({"code": ["THR", "krj", " THR", None, "XXX", "QOM", "۳"], "n": [1, 2, 3, 4, 5, 6, 7]})
+CITY_TABLE = pl.DataFrame({"k": ["THR", "KRJ", "QOM", None], "v": ["تهران", "کرج", "قم", "؟"]})
+MAP = {"column": "code", "lookup_key": "k", "lookup_value": "v"}
+
+
+def test_map_values_adds_the_translation_and_keeps_every_row_in_order() -> None:
+    rows, warns = run("map_values", CODES, CITY_TABLE, **MAP)
+    assert [r["mapped"] for r in rows] == ["تهران", "krj", " THR", None, "XXX", "قم", "۳"]  # unmatched keep the original
+    assert [r["n"] for r in rows] == [1, 2, 3, 4, 5, 6, 7] and warns == ["values_unmatched"]  # 'krj', ' THR', 'XXX', '۳'
+    assert len(rows) == CODES.height  # a join would have multiplied or dropped rows
+
+
+def test_map_values_can_ignore_spaces_and_case_and_replace_the_column_in_place() -> None:
+    rows, warns = run("map_values", CODES, CITY_TABLE, **MAP, trim=True, case_sensitive=False, output="replace")
+    assert list(rows[0]) == ["code", "n"]
+    assert [r["code"] for r in rows] == ["تهران", "کرج", "تهران", None, "XXX", "قم", "۳"]
+    assert warns == ["values_unmatched"]  # XXX and ۳; the empty code is not an unmatched value
+
+
+def test_map_values_unmatched_can_become_empty_or_a_constant() -> None:
+    empty, _ = run("map_values", CODES, CITY_TABLE, **MAP, trim=True, case_sensitive=False, unmatched="empty", output_name="city")
+    assert [r["city"] for r in empty] == ["تهران", "کرج", "تهران", None, None, "قم", None]
+    const, _ = run("map_values", CODES, CITY_TABLE, **MAP, trim=True, case_sensitive=False, unmatched="constant", unmatched_value="نامشخص")
+    assert [r["mapped"] for r in const] == ["تهران", "کرج", "تهران", None, "نامشخص", "قم", "نامشخص"]  # an empty code stays empty
+
+
+def test_map_values_a_mapping_key_that_repeats_is_an_error_unless_you_choose() -> None:
+    table = pl.DataFrame({"k": ["THR", "THR", "KRJ"], "v": ["old", "new", "کرج"]})
+    e = fails("map_values", CODES, table, **MAP)
+    assert (e.code, e.errors[0].path) == ("invalid_param", "/params/lookup_key") and "1 key(s)" in e.message
+    first, warns = run("map_values", CODES, table, **MAP, duplicates="first")
+    last, _ = run("map_values", CODES, table, **MAP, duplicates="last")
+    assert (first[0]["mapped"], last[0]["mapped"]) == ("old", "new") and warns[0] == "mapping_duplicate_keys"
+
+
+def test_map_values_numbers_map_to_numbers_and_to_text_without_float_noise() -> None:
+    nums = pl.DataFrame({"id": [1, 2, 3, None], "x": list("abcd")})
+    prices = pl.DataFrame({"id": [1.0, 2.0], "price": [0.5, 1234.0]})
+    rows, _ = run("map_values", nums, prices, column="id", lookup_key="id", lookup_value="price", unmatched="empty")
+    assert [r["mapped"] for r in rows] == [0.5, 1234.0, None, None]
+    text, _ = run("map_values", pl.DataFrame({"s": ["a", "b", "c"]}), pl.DataFrame({"k": ["a", "b"], "v": [1.0, 2.5]}),
+                  column="s", lookup_key="k", lookup_value="v", output="replace")
+    assert [r["s"] for r in text] == ["1", "2.5", "c"]  # a text column stays text; the number is written the way people read it
+
+
+def test_map_values_refuses_what_it_cannot_do_instead_of_guessing() -> None:
+    e = fails("map_values", pl.DataFrame({"n": [1, 2]}), pl.DataFrame({"k": ["1", "2"], "v": ["a", "b"]}), column="n", lookup_key="k", lookup_value="v")
+    assert (e.code, e.errors[0].path) == ("type_mismatch", "/params/lookup_key")  # a number against text keys
+    e = fails("map_values", CODES, CITY_TABLE, **{**MAP, "lookup_value": "zzz"})
+    assert (e.code, e.errors[0].path) == ("unknown_column", "/params/lookup_value")
+    e = fails("map_values", pl.DataFrame({"s": ["a"]}), pl.DataFrame({"k": ["a"], "v": [1]}), column="s", lookup_key="k", lookup_value="v",
+              output="new_column", unmatched="constant", unmatched_value="x")
+    assert e.code == "type_mismatch"  # the constant "x" does not fit the numeric mapped column
+    spec = REG.get("map_values")
+    assert spec is not None
+    assert spec.validate_static(spec.Params.model_validate({**MAP, "unmatched": "constant"}))[0].path == "/params/unmatched_value"
+    assert spec.validate_static(spec.Params.model_validate({**MAP, "unmatched_value": 1}))[0].path == "/params/unmatched_value"
+
+
+# ------------------------------------------------------------------------------------------------ compare_tables
+OLD = pl.DataFrame({"id": [1, 2, 3, 4, None, 5], "name": ["علی", "سارا ", "Reza", "نیما", "x", "ب"],
+                    "city": ["تهران", "کرج", "قم", None, "a", "ری"], "amt": [10.0, 0.1 + 0.2, 5.0, 7.0, 1.0, 2.0]})
+NEW = pl.DataFrame({"id": [1, 2, 3, 6, None, 5], "name": ["علی", "سارا", "reza", "پ", "y", "ب"],
+                    "city": ["تهران", "کرج", "قم", "tab", "b", "ری"], "amt": [10.0, 0.3, 6.0, 9.0, 2.0, 2.0], "extra": [1] * 6})
+CMP = {"keys": ["id"], "other_keys": ["id"]}
+
+
+def test_compare_tables_reports_added_removed_and_changed_rows_with_the_changed_columns() -> None:
+    rows, warns = run("compare_tables", OLD, NEW, **CMP)
+    got = [(r["id"], r["status"], r["changed_columns"]) for r in rows]
+    assert got == [(2, "changed", "name"), (3, "changed", "name، amt"), (4, "removed", ""), (None, "removed", ""),
+                   (6, "added", ""), (None, "added", "")]  # same rows (1, 5) are left out; 0.1+0.2 equals 0.3
+    assert list(rows[0]) == ["id", "status", "changed_columns", "name", "name_other", "city", "city_other", "amt", "amt_other"]
+    assert (rows[1]["name"], rows[1]["name_other"], rows[1]["amt"], rows[1]["amt_other"]) == ("Reza", "reza", 5.0, 6.0)
+    assert (rows[4]["name"], rows[4]["name_other"], rows[4]["amt_other"]) == (None, "پ", 9.0)  # an added row has no first values
+    assert warns == ["columns_only_in_second", "comparison_summary"]
+
+
+def test_compare_tables_options_decide_what_counts_as_a_difference() -> None:
+    loose, warns = run("compare_tables", OLD, NEW, **CMP, trim=True, case_sensitive=False, include_unchanged=True)
+    assert [(r["id"], r["status"], r["changed_columns"]) for r in loose][:5] == [
+        (1, "same", ""), (2, "same", ""), (3, "changed", "amt"), (4, "removed", ""), (None, "removed", "")]
+    assert next(w for w in warns if w == "comparison_summary") == "comparison_summary"
+    only_amt, _ = run("compare_tables", OLD, NEW, **CMP, compare=["amt"])
+    assert [(r["id"], r["status"]) for r in only_amt] == [(3, "changed"), (4, "removed"), (None, "removed"), (6, "added"), (None, "added")]
+
+
+def test_compare_tables_keys_can_have_different_names_and_several_columns() -> None:
+    a = pl.DataFrame({"first": ["علی", "علی", "سارا"], "year": [1400, 1401, 1400], "v": [1, 2, 3]})
+    b = pl.DataFrame({"name": ["علی", "علی", "سارا"], "yr": [1400, 1401, 1401], "v": [1, 9, 3]})
+    rows, _ = run("compare_tables", a, b, keys=["first", "year"], other_keys=["name", "yr"])
+    assert [(r["first"], r["year"], r["status"]) for r in rows] == [("علی", 1401, "changed"), ("سارا", 1400, "removed"), ("سارا", 1401, "added")]
+
+
+def test_compare_tables_needs_one_row_per_key_and_tells_which_dataset_repeats() -> None:
+    dup = pl.DataFrame({"id": [1, 1, 2], "v": [1, 2, 3]})
+    e = fails("compare_tables", dup, NEW, **CMP)
+    assert (e.code, e.errors[0].path) == ("invalid_param", "/params/keys") and "first dataset" in e.message
+    e = fails("compare_tables", OLD, dup, **CMP)
+    assert e.errors[0].path == "/params/other_keys" and "second dataset" in e.message
+
+
+def test_compare_tables_refuses_incompatible_columns_and_checks_its_params() -> None:
+    e = fails("compare_tables", OLD, NEW.with_columns(pl.col("id").cast(pl.String)), **CMP)
+    assert (e.code, e.errors[0].path) == ("type_mismatch", "/params/other_keys/0")
+    e = fails("compare_tables", OLD, NEW.with_columns(pl.col("amt").cast(pl.String)), **CMP)
+    assert e.code == "type_mismatch" and "'amt'" in e.message
+    spec = REG.get("compare_tables")
+    assert spec is not None
+    for bad, path in (({"keys": ["a", "b"], "other_keys": ["a"]}, "/params/other_keys"),
+                      ({**CMP, "compare": ["x", "x"]}, "/params/compare"), ({**CMP, "compare": ["id"]}, "/params/compare")):
+        assert spec.validate_static(spec.Params.model_validate(bad))[0].path == path
+    assert fails("compare_tables", OLD, NEW, **CMP, compare=["nope"]).code == "unknown_column"
+
+
+def test_compare_tables_identical_datasets_give_an_empty_report_and_a_summary() -> None:
+    rows, warns = run("compare_tables", OLD.filter(pl.col("id").is_not_null()), OLD.filter(pl.col("id").is_not_null()), **CMP)
+    assert rows == [] and warns == ["comparison_summary"]

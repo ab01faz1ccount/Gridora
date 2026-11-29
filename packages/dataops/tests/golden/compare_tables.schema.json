@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "case_sensitive": {
+      "default": true,
+      "title": "ops.compare_tables.params.case_sensitive.title",
+      "type": "boolean"
+    },
+    "compare": {
+      "items": {
+        "title": "ops.compare_tables.params.compare.items.title",
+        "type": "string"
+      },
+      "title": "ops.compare_tables.params.compare.title",
+      "type": "array",
+      "x-gridora-column": true,
+      "x-gridora-order": 3,
+      "x-gridora-widget": "column-list"
+    },
+    "has_header": {
+      "default": true,
+      "title": "ops.compare_tables.params.has_header.title",
+      "type": "boolean",
+      "x-gridora-order": 0
+    },
+    "ignore_variants": {
+      "default": false,
+      "title": "ops.compare_tables.params.ignore_variants.title",
+      "type": "boolean",
+      "x-gridora-persian-option": true
+    },
+    "include_unchanged": {
+      "default": false,
+      "title": "ops.compare_tables.params.include_unchanged.title",
+      "type": "boolean"
+    },
+    "keys": {
+      "items": {
+        "title": "ops.compare_tables.params.keys.items.title",
+        "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "ops.compare_tables.params.keys.title",
+      "type": "array",
+      "x-gridora-column": true,
+      "x-gridora-order": 1,
+      "x-gridora-widget": "column-list"
+    },
+    "other_keys": {
+      "items": {
+        "title": "ops.compare_tables.params.other_keys.items.title",
+        "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "ops.compare_tables.params.other_keys.title",
+      "type": "array",
+      "x-gridora-column": true,
+      "x-gridora-column-of": "extra_targets/0",
+      "x-gridora-order": 2,
+      "x-gridora-widget": "column-list"
+    },
+    "trim": {
+      "default": false,
+      "title": "ops.compare_tables.params.trim.title",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "keys",
+    "other_keys"
+  ],
+  "type": "object",
+  "x-gridora-vocab": 1
+}
