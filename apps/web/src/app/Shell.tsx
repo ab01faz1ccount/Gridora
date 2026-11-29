@@ -38,6 +38,7 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
             onChange={(e) => prefs.set({ calendar: e.target.value as Calendar })}>
             <option value="gregorian">{t("calendar.gregorian")}</option>
             <option value="jalali">{t("calendar.jalali")}</option>
+            <option value="hijri">{t("calendar.hijri")}</option>
           </select>
         </label>
         <Button onClick={() => prefs.set({ locale: prefs.locale === "fa" ? "en" : "fa" })}

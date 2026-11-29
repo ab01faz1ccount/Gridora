@@ -50,7 +50,7 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
     assert isinstance(model, PackageModel)
     parts = [replace(p) for p in model.parts]
     by_name = {p.name: p for p in parts}
-    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured]
+    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured or s.view_dirty]
     inline = 0
     for sheet in edited:
         part = by_name[sheet.part_name]
@@ -122,9 +122,21 @@ def _source_of(sheet: SheetState) -> SheetSource:
 
 def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState) -> Callable[[], Iterator[bytes]]:
     if sheet.restructured:
+        if sheet.view_dirty:
+            raise unsupported_workbook(
+                "export.filter_after_structure", "A sheet whose rows or columns were inserted or deleted cannot also export a changed filter."
+            )
         return lambda: relaid_chunks(src, sheet, state.strings)
     new_dim = _new_dimension(src, sheet)
-    return lambda: sheet_chunks(src, sheet, state.strings, new_dim)
+    if not sheet.view_dirty:
+        return lambda: sheet_chunks(src, sheet, state.strings, new_dim)
+    from ..model.autofilter import effective_hidden
+    from .afxml import autofilter_xml
+
+    desired = effective_hidden(state, sheet)
+    changed = {r: r in desired for r in desired ^ set(src.hidden_rows)}  # rows whose hidden state differs from the file
+    element = autofilter_xml(state, sheet)
+    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element)
 
 
 def _new_dimension(src: SheetSource, sheet: SheetState) -> str | None:

@@ -4,8 +4,15 @@ import { readPrefs, reloadPrefs, usePrefs } from "./prefs";
 afterEach(() => vi.restoreAllMocks());
 
 describe("prefs", () => {
-  it("defaults to Persian, RTL-first, Persian digits, Gregorian", () => {
-    expect(readPrefs()).toEqual({ locale: "fa", digits: "persian", calendar: "gregorian" });
+  it("defaults to Persian, RTL-first, Persian digits, Jalali", () => {
+    expect(readPrefs()).toEqual({ locale: "fa", digits: "persian", calendar: "jalali" });
+  });
+
+  it("accepts the Hijri calendar and refuses unknown ones", () => {
+    localStorage.setItem("gridora.prefs", '{"calendar":"hijri"}');
+    expect(readPrefs().calendar).toBe("hijri");
+    localStorage.setItem("gridora.prefs", '{"calendar":"mayan"}');
+    expect(readPrefs().calendar).toBe("jalali");
   });
 
   it("persists a change and restores it", () => {
@@ -22,7 +29,7 @@ describe("prefs", () => {
     "falls back to defaults for corrupt storage %s",
     (raw) => {
       localStorage.setItem("gridora.prefs", raw);
-      expect(readPrefs()).toEqual({ locale: "fa", digits: "persian", calendar: "gregorian" });
+      expect(readPrefs()).toEqual({ locale: "fa", digits: "persian", calendar: "jalali" });
     },
   );
 

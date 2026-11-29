@@ -63,6 +63,8 @@ def _clean(change: dict[str, Any]) -> dict[str, Any]:
             v = bool(v)  # None puts the default (off) back
         elif k == "number_format" and v in ("", "General"):
             v = None
+        elif k == "number_format" and v is not None and (not isinstance(v, str) or len(v) > 255):
+            raise validation_failed("format.bad_number_format", "A number format is text of at most 255 characters.")
         elif k in ("font_color", "fill_color") and v is not None:
             v = str(v).upper()
         out[k] = v

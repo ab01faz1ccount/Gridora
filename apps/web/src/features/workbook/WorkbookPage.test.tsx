@@ -229,3 +229,55 @@ describe("WorkbookPage rows and columns", () => {
     await waitFor(() => expect(useUi.getState().toasts.map((t) => t.text)).toEqual([catalogs.en["error.reason.structure_unsupported"]]));
   });
 });
+
+describe("WorkbookPage header filter", () => {
+  const FILTER = { range: { r0: 0, c0: 0, r1: 4, c1: 1 }, columns: { "0": { keys: [["t:a", "a"]], exclude: false } } };
+  const base = {
+    "GET /workbooks/w1": () => ok(WORKBOOK),
+    "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () => ok({
+      sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26,
+      cells: [0, 1, 2, 3, 4].map((r) => ({ r, c: 0, v: { k: "num", n: r } })) }),
+    "GET /documents/w1/history?limit=100": () => ok([]),
+  };
+
+  it("hides the rows the server says are filtered and shows an arrow on each column", async () => {
+    mockApi({ ...base, "GET /workbooks/w1/sheets/s1/filter": () => ok({ filter: FILTER, hidden: [[1, 2]] }) });
+    page();
+    await ready();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Filter column/ })).toHaveLength(2));
+    expect(document.getElementById("gv-1-0")).toBeNull();
+    expect(document.getElementById("gv-2-0")).toBeNull();
+    expect(document.getElementById("gv-3-0")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("the Filter button turns a filter on over the region around the cursor, and off again", async () => {
+    let on = false;
+    const api = mockApi({
+      ...base,
+      "GET /workbooks/w1/sheets/s1/filter": () => ok(on ? { filter: FILTER, hidden: [] } : { filter: null, hidden: [] }),
+      "GET /workbooks/w1/sheets/s1/current-region?r=0&c=0": () => ok(FILTER.range),
+      "PUT /workbooks/w1/sheets/s1/filter": (call) => {
+        on = (call.body as { filter: unknown }).filter !== null;
+        return ok(on ? { filter: FILTER, hidden: [] } : { filter: null, hidden: [] });
+      },
+    });
+    const user = userEvent.setup();
+    page();
+    await ready();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Filter" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Filter column/ })).toHaveLength(2));
+    expect(api.calls.find((c) => c.method === "PUT")!.body).toEqual({ filter: { range: FILTER.range, columns: {} } });
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await waitFor(() => expect(screen.queryAllByRole("button", { name: /Filter column/ })).toHaveLength(0));
+    expect(api.calls.filter((c) => c.method === "PUT").at(-1)!.body).toEqual({ filter: null });
+  });
+
+  it("an engine without filters leaves the button disabled", async () => {
+    mockApi(base);
+    page();
+    await ready();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Filter" })).toBeDisabled());
+  });
+});

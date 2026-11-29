@@ -59,6 +59,13 @@ class Services:
         return isinstance(self.engine, CalendarEngine)
 
     @property
+    def filter_available(self) -> bool:
+        return all(
+            hasattr(self.engine, n)
+            for n in ("get_autofilter", "set_autofilter", "filter_values", "current_region")
+        )
+
+    @property
     def find_fill_available(self) -> bool:
         return isinstance(self.engine, FindFillEngine)
 

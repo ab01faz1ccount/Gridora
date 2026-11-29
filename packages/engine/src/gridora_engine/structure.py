@@ -52,6 +52,12 @@ def _check_request(eng: GridoraEngine, axis: str, op: str, at: int, count: int) 
 
 
 def _check_package(state: WorkbookState, sheet: SheetState) -> None:
+    if sheet.autofilter is not None or sheet.view_dirty:
+        raise _refuse(
+            "structure.unsupported_feature",
+            "This sheet has a filter (or its filter was just changed): rows and columns cannot be inserted or "
+            "deleted around it yet. Remove the filter, or save first.",
+        )
     model = state.package
     if model is None:  # CSV workbook: nothing but cells
         return
