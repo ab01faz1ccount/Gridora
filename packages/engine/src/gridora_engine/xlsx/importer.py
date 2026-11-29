@@ -14,6 +14,7 @@ from ..limits import Deadline, ResourceLimits
 from ..model.sheet import SheetStore, StoreBudget
 from ..model.workbook import SheetState, StyleInfo, WorkbookState, stable_sheet_id
 from ..package.parts import PackageModel, resolve_target
+from . import afxml
 from .cellparse import Findings, SheetCtx
 from .lazysheet import LazySheet
 from .sheetsource import SheetSource, spool_and_scan
@@ -176,6 +177,12 @@ def _load_sheet(
         _add(hits, "xlsx.frozen_panes", 1, ref.name)
     if f.rtl:
         _add(hits, "xlsx.rtl_view", 1, ref.name)
+    if f.autofilter is not None:
+        sheet.autofilter = afxml.from_features(f.autofilter, state.date_system)
+        if sheet.autofilter is not None:  # the rows the file hides are what its filter hides: kept as they are
+            lo, hi = sheet.autofilter.r0 + 1, sheet.autofilter.r1
+            sheet.filter_hidden = {r for r in src.hidden_rows if lo <= r <= hi}
+            sheet.filter_released = set(sheet.filter_hidden)
     for child, code in _SHEET_CHILD_FEATURES.items():
         n = f.children.get(child, 0)
         if not n:

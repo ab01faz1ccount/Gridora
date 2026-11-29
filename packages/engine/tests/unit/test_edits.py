@@ -87,7 +87,7 @@ def test_duplicate_coordinates_last_wins_and_before_is_the_original(tmp_path):
      (num(1_048_576, 0, 1), "edit.out_of_range"), (num(0, 16_384, 1), "edit.out_of_range"),
      (num(0, 0, float("nan")), "edit.invalid_number"), (num(0, 0, float("inf")), "edit.invalid_number"),
      (txt(0, 0, "x" * 40_000), "edit.string_too_long"),
-     (CellEdit(r=0, c=0, value=DateValue(iso="2024-01-01")), "edit.date_needs_format")],
+     (CellEdit(r=0, c=0, value=DateValue(iso="2024-02-30")), "edit.invalid_date")],
 )
 def test_invalid_edits_are_rejected_without_changing_anything(tmp_path, edit, why):
     eng, h, _wb, s = csv_wb(tmp_path)
@@ -238,3 +238,53 @@ def read_f(eng, h, s, r, c):
 
     w = eng.get_cells(h, s.id, Window(row0=r, col0=c, rows=1, cols=1))
     return w.cells[0].f if w.cells else None
+
+
+def test_typing_a_date_in_a_file_without_date_formats_makes_the_format(tmp_path):
+    """A CSV or new file has no date format: a typed date gets one (the cell's look + yyyy-mm-dd), and it survives undo/redo."""
+    eng, h, _wb, s = csv_wb(tmp_path)
+    original = snap(eng, h, s)
+    d = eng.apply_cell_edits(h, s.id, [CellEdit(r=1, c=0, value=DateValue(iso="2024-07-31")), num(2, 0, 5)])
+    assert d.after[0].v.k == "date" and d.after[0].v.iso == "2024-07-31" and d.after[0].s
+    assert [x.number_format for x in d.styles] == ["yyyy-mm-dd"] and d.styles[0].id == d.after[0].s
+    made = snap(eng, h, s)
+    eng.apply_delta(h, d, inverse=True)
+    assert snap(eng, h, s) == original
+    eng.apply_delta(h, d, inverse=False)
+    assert snap(eng, h, s) == made
+
+
+def test_typed_date_keeps_the_cells_own_look(tmp_path):
+    from gridora_contracts.models import Range
+
+    eng, h, _wb, s = csv_wb(tmp_path)
+    eng.format_cells(h, Range(sheet_id=s.id, r0=1, c0=0, r1=1, c1=0), {"bold": True})
+    d = eng.apply_cell_edits(h, s.id, [CellEdit(r=1, c=0, value=DateValue(iso="2025-03-20"))])
+    look = eng.get_styles(h, [d.after[0].s])[0]
+    assert look.bold is True and look.number_format == "yyyy-mm-dd"
+    assert d.after[0].v.k == "date" and d.after[0].v.iso == "2025-03-20"
+
+
+def test_a_text_format_keeps_leading_zeros_as_typed_text(tmp_path):
+    from gridora_contracts.models import Range
+
+    eng, h, _wb, s = csv_wb(tmp_path)
+    eng.format_cells(h, Range(sheet_id=s.id, r0=1, c0=0, r1=1, c1=0), {"number_format": "@"})
+    d = eng.apply_cell_edits(h, s.id, [txt(1, 0, "09121234567")])
+    assert d.after[0].v.k == "str" and d.after[0].v.s == "09121234567"
+    d2 = eng.apply_cell_edits(h, s.id, [num(2, 0, 42)])  # a number in a General cell is unchanged
+    assert d2.after[0].v.k == "num"
+    eng.format_cells(h, Range(sheet_id=s.id, r0=2, c0=0, r1=2, c1=0), {"number_format": "@"})
+    shown = read_window(eng, h, s)[2, 0]
+    assert shown.d == "42"  # a number under a text format shows as text
+
+
+def test_a_custom_number_format_is_limited_to_255_characters(tmp_path):
+    from gridora_contracts.models import Range
+
+    eng, h, _wb, s = csv_wb(tmp_path)
+    rng = Range(sheet_id=s.id, r0=1, c0=0, r1=1, c1=0)
+    assert reason(lambda: eng.format_cells(h, rng, {"number_format": "0" * 256})) == "format.bad_number_format"
+    assert reason(lambda: eng.format_cells(h, rng, {"number_format": 5})) == "format.bad_number_format"
+    d = eng.format_cells(h, rng, {"number_format": '#,##0 "ریال"'})
+    assert d.styles and d.styles[0].number_format == '#,##0 "ریال"'

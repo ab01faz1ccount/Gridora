@@ -223,7 +223,7 @@ class GridoraEngine:
             r, c = k >> 14, k & 0x3FFF
             before[(sheet.index, r, c)] = read_cell(state, sheet, r, c)
             _tag, _val, style = sheet.store.get(r, c)
-            tag, val, style = internal_value(state, e.value, style)
+            tag, val, style = internal_value(state, e.value, style, make_date_style=True)
             changes.append((r, c, (tag, val, style, ftext.get(k))))
         apply_all(sheet, changes)
         extra: list[tuple[int, int, int, Snap]] = []
@@ -238,7 +238,13 @@ class GridoraEngine:
                     _t, _v, st = sheet.store.get(r_, c_)
                     set_cell(sheet, r_, c_, (ERR, float(_ERR_NAME), st, sheet.formulas.get(fk & ((1 << 40) - 1))))
             extra = calc.recalc(seeds, fks)
-        return self._build_patch(state, sheet, before, extra)
+        patch = self._build_patch(state, sheet, before, extra)
+        table = state.styles
+        if table is not None:  # formats this edit made (a date format for a typed date) travel with it, for undo/redo
+            made = sorted({c.s for c in patch.after if c.s and c.s >= table.n_imported})
+            if made:
+                patch = patch.model_copy(update={"styles": [to_out(table, i) for i in made]})
+        return patch
 
     def _build_patch(
         self, state: WorkbookState, sheet: SheetState, before: dict[tuple[int, int, int], Cell],
@@ -373,6 +379,78 @@ class GridoraEngine:
         self._calc(state).env.calendar = cal
         state.calc.calendar = cal
         self.recalculate(wb)
+
+    # -- header filter (a view: not part of the edit history; not part of the contract yet) --------
+    def get_autofilter(self, wb: WorkbookHandle, sheet_id: str) -> dict[str, Any]:
+        """{"filter": spec or None, "hidden": [[first, last], ...]} - the sheet's header filter and every hidden row."""
+        state, sheet = self._sheet(wb, sheet_id)
+        return self._filter_view(state, sheet)
+
+    def set_autofilter(self, wb: WorkbookHandle, sheet_id: str, spec: dict[str, Any] | None) -> dict[str, Any]:
+        """Replace the sheet's header filter (None removes it) and hide the rows its criteria reject. Not an edit:
+        cells never change. Returns what get_autofilter returns."""
+        from .model import autofilter as af_mod
+
+        state, sheet = self._sheet(wb, sheet_id)
+        old = sheet.autofilter
+        src = getattr(sheet.lazy, "source", None)
+        file_hidden: set[int] = set(src.hidden_rows) if src is not None else set()
+        if spec is None:
+            if old is not None:
+                sheet.filter_released |= {r for r in file_hidden if old.r0 < r <= old.r1}
+                sheet.autofilter, sheet.filter_hidden = None, None
+                self._filter_changed(wb, state, sheet)
+            return self._filter_view(state, sheet)
+        af = af_mod.from_spec(spec, self.limits.max_rows, self.limits.max_cols)
+        if sheet.restructured:
+            raise GridoraEngineError("operation_conflict", "filter.after_structure_change",
+                                     "Rows or columns were inserted or deleted in this sheet: save first, then filter.")
+        if src is not None and src.features.children.get("tableParts"):
+            raise GridoraEngineError("operation_conflict", "filter.sheet_has_table",
+                                     "This sheet has an Excel table, which has its own filter arrows.")
+        if old is not None and old.locked:
+            raise GridoraEngineError("operation_conflict", "filter.locked",
+                                     "This filter uses conditions that can only be changed in Excel. Remove it first.")
+        if af.criteria:  # applying criteria decides every row of the range, including rows hidden by hand in the file
+            sheet.filter_released |= {r for r in file_hidden if af.r0 < r <= af.r1}
+        sheet.autofilter = af
+        sheet.filter_hidden = af_mod.compute_hidden(state, sheet, af)
+        self._filter_changed(wb, state, sheet)
+        return self._filter_view(state, sheet)
+
+    def filter_values(
+        self, wb: WorkbookHandle, sheet_id: str, col: int, search: str = "", limit: int = 500
+    ) -> dict[str, Any]:
+        """The values of one filtered column for its menu (see model.autofilter.distinct_values)."""
+        from .model.autofilter import distinct_values
+
+        state, sheet = self._sheet(wb, sheet_id)
+        af = sheet.autofilter
+        if af is None or not (af.c0 <= col <= af.c1):
+            raise bad_request("filter.no_such_column", "The sheet has no filter on that column.")
+        return distinct_values(state, sheet, af, col, search, max(1, min(int(limit), 5000)))
+
+    def current_region(self, wb: WorkbookHandle, sheet_id: str, r: int, c: int) -> dict[str, int]:
+        """The block of data around a cell (where a filter goes when nothing is selected)."""
+        from .model.autofilter import current_region
+
+        _state, sheet = self._sheet(wb, sheet_id)
+        r0, c0, r1, c1 = current_region(sheet, r, c, self.limits.max_rows)
+        return {"r0": r0, "c0": c0, "r1": r1, "c1": c1}
+
+    def _filter_view(self, state: WorkbookState, sheet: SheetState) -> dict[str, Any]:
+        from .model.autofilter import effective_hidden, hidden_runs, to_spec
+
+        af = sheet.autofilter
+        return {"filter": None if af is None else to_spec(af), "hidden": hidden_runs(effective_hidden(state, sheet))}
+
+    def _filter_changed(self, wb: WorkbookHandle, state: WorkbookState, sheet: SheetState) -> None:
+        from .model.autofilter import invalidate
+
+        invalidate(sheet)
+        sheet.view_dirty = True
+        if any("SUBTOTAL(" in f.upper() or "AGGREGATE(" in f.upper() for s in state.sheets for f in s.formulas.values()):
+            self.recalculate(wb)  # totals that skip hidden rows change with the filter
 
     # -- calculation helpers (E7) -------------------------------------------------------------
     def _calc(self, state: WorkbookState) -> Calculator:

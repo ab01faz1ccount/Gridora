@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from gridora_contracts.models import Cell, CellValue, DateValue
 
-from ..errors import validation_failed
+from ..errors import GridoraEngineError, validation_failed
 from .dates import iso_to_serial, serial_to_iso
 from .shared import child_text
 from .values import BOOL, ERR, ERR_CODES, NOVAL, NUM, STR, to_contract_value
@@ -53,10 +53,23 @@ def read_cell(state: WorkbookState, sheet: SheetState, r: int, c: int) -> Cell:
     return make_cell(state, sheet, r, c, tag, val, style)
 
 
+def _own_date_style(state: WorkbookState, style: int) -> int | None:
+    """The cell's own look with a date number format, made when the workbook has none yet (None: cannot)."""
+    from ..formatting import table_of
+    from ..xlsx import styles as xs
+
+    try:
+        return xs.derive(table_of(state), style, {"number_format": "yyyy-mm-dd"})
+    except GridoraEngineError:  # formats of this workbook cannot be read safely / too many formats
+        return None
+
+
 def internal_value(
-    state: WorkbookState, v: CellValue | None, style: int
+    state: WorkbookState, v: CellValue | None, style: int, *, make_date_style: bool = False
 ) -> tuple[int, float, int]:
-    """(tag, val, style) for a contract value. DateValue needs a date format (see errors)."""
+    """(tag, val, style) for a contract value. A DateValue needs a date format: with `make_date_style` a workbook
+    that has none yet gets one (the cell's own look plus yyyy-mm-dd, so typing a date works in a new file or a
+    CSV); without it the caller gets edit.date_needs_format. A workbook that has date formats uses its first."""
     if v is None:
         return 0, 0.0, style
     if v.k == "num":
@@ -69,6 +82,10 @@ def internal_value(
         return ERR, float(_ERR_INDEX[v.e]), style
     # date
     styles = state.styles
+    if make_date_style and (styles is None or not any(styles.xf_is_date)):
+        made = _own_date_style(state, style)
+        if made is not None:
+            style, styles = made, state.styles
     if styles is None or not any(styles.xf_is_date):
         raise validation_failed(
             "edit.date_needs_format", "This workbook has no date format to display a date with."
