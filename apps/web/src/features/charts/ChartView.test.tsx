@@ -154,6 +154,81 @@ describe("distribution charts", () => {
   });
 });
 
+describe("heatmap and treemap", () => {
+  const heat = (extra = {}): ChartData => ({
+    categories: ["a", "b"], series: [{ name: "x", values: [1, null] }, { name: "y", values: [2, 8] }],
+    meta: { kind: "heatmap", rows: ["a", "b"], columns: ["x", "y"], cells: [[1, 2], [null, 8]], min: 1, max: 8, aggregate: "sum", empty_cells: 1, ...extra },
+  });
+  const tree = (extra = {}): ChartData => ({
+    categories: ["big", "small"], series: [{ name: "v", values: [75, 25] }],
+    meta: { kind: "treemap", total: 100, levels: 2, nodes: [
+      { name: "big", value: 75, children: [{ name: "one", value: 50 }, { name: "two", value: 25 }] },
+      { name: "small", value: 25, children: [{ name: "only", value: 25 }] },
+    ], ...extra },
+  });
+
+  it("a heatmap draws one cell per pair; a missing pair is a quiet empty cell, not a zero", () => {
+    const { container } = render(<ChartView spec={spec("heatmap")} data={heat()} />);
+    const cells = [...container.querySelectorAll("rect")].filter((r) => r.querySelector("title"));
+    expect(cells).toHaveLength(4);
+    const titles = cells.map((c) => c.querySelector("title")!.textContent);
+    expect(titles).toEqual(["a × x: 1", "a × y: 2", "b × x: no data", "b × y: 8"]);
+    expect(Number(cells[2]!.getAttribute("fill-opacity"))).toBeLessThan(0.1);
+  });
+
+  it("bigger values are darker and the colour key shows the range", () => {
+    const { container } = render(<ChartView spec={spec("heatmap")} data={heat()} />);
+    const op = (i: number) => Number([...container.querySelectorAll("rect")].filter((r) => r.querySelector("title"))[i]!.getAttribute("fill-opacity"));
+    expect(op(3)).toBeGreaterThan(op(0));
+    expect(container.querySelector("linearGradient")).not.toBeNull();
+    expect(container.textContent).toContain("8");
+  });
+
+  it("values are written in the cells only when asked and when they fit", () => {
+    expect(render(<ChartView spec={spec("heatmap")} data={heat()} />).container.querySelectorAll(".chart-value")).toHaveLength(0);
+    const shown = render(<ChartView spec={spec("heatmap", { labels: "value" })} data={heat()} />).container;
+    expect(shown.querySelectorAll(".chart-value")).toHaveLength(3);
+  });
+
+  it("a heatmap with no rows or a malformed payload draws nothing", () => {
+    expect(render(<ChartView spec={spec("heatmap")} data={heat({ rows: [], cells: [] })} />).container.querySelector("svg")).toBeNull();
+    expect(render(<ChartView spec={spec("heatmap")} data={heat({ cells: [[1]] })} />).container.querySelector("svg")).toBeNull();
+  });
+
+  it("a treemap gives each box an area in proportion to its value, children inside their parent", () => {
+    const { container } = render(<ChartView spec={spec("treemap")} data={tree()} />);
+    const byTitle = (t: string) => [...container.querySelectorAll("rect")].find((r) => r.querySelector("title")?.textContent?.startsWith(t))!;
+    const area = (r: Element) => Number(r.getAttribute("width")) * Number(r.getAttribute("height"));
+    const big = byTitle("big:");
+    const small = byTitle("small:");
+    expect(area(big) / area(small)).toBeGreaterThan(2.5); // 75 : 25, less the margins
+    const one = byTitle("big / one:");
+    const bx = Number(big.getAttribute("x")); const by = Number(big.getAttribute("y"));
+    expect(Number(one.getAttribute("x"))).toBeGreaterThanOrEqual(bx);
+    expect(Number(one.getAttribute("y"))).toBeGreaterThanOrEqual(by);
+    expect(Number(one.getAttribute("x")) + Number(one.getAttribute("width"))).toBeLessThanOrEqual(bx + Number(big.getAttribute("width")) + 0.01);
+    expect(byTitle("big / one:").querySelector("title")!.textContent).toBe("big / one: 50 (50%)");
+  });
+
+  it("a one-level treemap and an empty or malformed one", () => {
+    const one: ChartData = { categories: ["a"], series: [{ name: "v", values: [4] }], meta: { kind: "treemap", total: 4, levels: 1, nodes: [{ name: "a", value: 4, children: [] }] } };
+    expect(render(<ChartView spec={spec("treemap")} data={one} />).container.querySelectorAll("rect")).toHaveLength(1);
+    expect(render(<ChartView spec={spec("treemap")} data={tree({ nodes: [] })} />).container.querySelector("svg")).toBeNull();
+    expect(render(<ChartView spec={spec("treemap")} data={tree({ nodes: [{ name: "x", value: -1 }] })} />).container.querySelector("svg")).toBeNull();
+  });
+
+  it("says what was left out in plain words, including per axis", () => {
+    const d: ChartData = { ...tree(), notes: [
+      { code: "zero_values", params: { count: 2 } }, { code: "categories_limited", params: { shown: 5, total: 40, axis: "columns" } },
+      { code: "other_merged", params: { count: 3, axis: "children" } }, { code: "categories_limited", params: { shown: 5, total: 40 } },
+    ] };
+    render(<ChartView spec={spec("treemap")} data={d} />);
+    expect(screen.getAllByRole("listitem").map((l) => l.textContent)).toEqual([
+      "2 values of zero have no area and were left out.", "Showing 5 of 40 columns.", "3 smaller parts are added together as “Other”.", "Showing 5 of 40 categories.",
+    ]);
+  });
+});
+
 describe("notes", () => {
   const data: ChartData = {
     categories: ["a"], series: [{ name: "s", values: [1] }],
@@ -173,7 +248,7 @@ describe("notes", () => {
   it("every note code the server can send has a message", () => {
     const codes = [["rows_excluded", { reason: "empty_date" }], ["rows_excluded", { reason: "empty_value" }], ["dates_unreadable", {}],
       ["empty_values", {}], ["negative_values", {}], ["categories_limited", {}], ["other_merged", {}], ["sampled", {}], ["extra_series_ignored", {}],
-      ["small_sample", {}], ["outliers_limited", {}]] as const;
+      ["small_sample", {}], ["outliers_limited", {}], ["zero_values", {}]] as const;
     for (const [code, params] of codes) expect(noteKey({ code, params: { ...params } }), code).toBeDefined();
   });
 });

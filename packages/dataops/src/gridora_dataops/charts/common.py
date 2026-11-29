@@ -18,6 +18,7 @@ from ..persian.jalali import format_jalali, from_jalali, to_jalali
 
 MAX_CATEGORIES = 5000
 MAX_SERIES = 30
+MAX_GROUPS_LIMITED = 500  # series that Top N may still cut down (more than this is refused)
 MAX_SCATTER_POINTS = 5000
 OTHER_CATEGORY = "سایر"
 COUNT_LIKE = ("count", "count_distinct")

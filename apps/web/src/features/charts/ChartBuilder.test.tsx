@@ -90,6 +90,47 @@ describe("ChartBuilder", () => {
     expect(screen.getByRole("button", { name: "Save the chart" })).toBeEnabled(); // no group chosen is fine
   });
 
+  it("a heatmap asks for rows and columns, waits for the second category, then previews", async () => {
+    const two: ChartProfile = { ...PROFILE, columns: [
+      { index: 0, name: "region", kind: "text", nulls: 0, distinct: 3, looks_like: "category" },
+      { index: 1, name: "month", kind: "text", nulls: 0, distinct: 4, looks_like: "category" },
+      { index: 2, name: "sales", kind: "number", nulls: 0, distinct: 4, looks_like: "measure", default_aggregate: "sum" }], suggestions: [] };
+    const api = mockApi({ "POST /documents/w1/charts/profile": () => ok(two), "POST /documents/w1/charts/preview": () => ok(DATA) });
+    wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
+    await screen.findByRole("img", { name: "bar" });
+    await userEvent.click(screen.getAllByRole("radio", { name: /Heatmap/ })[0]!);
+    await waitFor(() => expect(lastPreview(api).type).toBe("heatmap"));
+    expect(lastPreview(api)).toMatchObject({ series_by: 1, series: [{ value_col: 2, category_col: 0, aggregate: "sum" }] });
+    expect(screen.getByLabelText("Rows")).toHaveValue("0");
+    await userEvent.selectOptions(screen.getByLabelText("Columns"), "");
+    expect(await screen.findByText("Choose the column for the heatmap's columns.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save the chart" })).toBeDisabled();
+    const before = previews(api).length;
+    await userEvent.selectOptions(screen.getByLabelText("Columns"), "1");
+    await waitFor(() => expect(previews(api).length).toBeGreaterThan(before));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show only some of the columns" }));
+    await waitFor(() => expect(lastPreview(api).series_limit).toEqual({ top_n: 10, end: "top", other: false }));
+  });
+
+  it("a treemap's second level is optional and then limits only sums and counts", async () => {
+    const two: ChartProfile = { ...PROFILE, columns: [
+      { index: 0, name: "region", kind: "text", nulls: 0, distinct: 3, looks_like: "category" },
+      { index: 1, name: "month", kind: "text", nulls: 0, distinct: 4, looks_like: "category" },
+      { index: 2, name: "age", kind: "number", nulls: 0, distinct: 4, looks_like: "measure", default_aggregate: "avg" }], suggestions: [] };
+    const api = mockApi({ "POST /documents/w1/charts/profile": () => ok(two), "POST /documents/w1/charts/preview": () => ok(DATA) });
+    wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
+    await screen.findByRole("img", { name: "bar" });
+    await userEvent.click(screen.getAllByRole("radio", { name: /Treemap/ })[0]!);
+    await waitFor(() => expect(lastPreview(api).type).toBe("treemap"));
+    expect(lastPreview(api)).not.toHaveProperty("series_by");
+    expect(lastPreview(api).series[0]!.aggregate).toBe("avg"); // fine for one level
+    await userEvent.selectOptions(screen.getByLabelText(/Then split each box by/), "1");
+    await waitFor(() => expect(lastPreview(api).series_by).toBe(1));
+    expect(lastPreview(api).series[0]!.aggregate).toBe("sum"); // parts must add up, so it moved to Sum by itself
+    const agg = screen.getByRole("combobox", { name: "Combine rows with" });
+    expect([...agg.querySelectorAll("option")].map((o) => o.getAttribute("value"))).toEqual(["sum", "count"]);
+  });
+
   it("lists recommended types first but keeps every type reachable", async () => {
     routes();
     wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);

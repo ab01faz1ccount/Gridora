@@ -19,7 +19,9 @@ export const KINDS: { type: Kind; group: Group }[] = [
   { type: "histogram", group: "distribution" },
   { type: "boxplot", group: "distribution" },
   { type: "scatter", group: "relationship" },
+  { type: "heatmap", group: "relationship" },
   { type: "pie", group: "composition" },
+  { type: "treemap", group: "composition" },
 ];
 
 export type AggregateChoice = ChartAggregate | "none";
@@ -40,6 +42,8 @@ export interface Draft {
   labels: "none" | "value" | "percent"; nulls: "gap" | "zero"; donut: boolean; legend: boolean;
   axisX: string; axisY: string; filters: DraftFilter[];
   binMode: "auto" | "count" | "width"; bins: number; binWidth: number; asPercent: boolean; outliers: boolean;
+  // order and Top N of the second dimension (heatmap columns; treemap: the parts inside each box)
+  colSortBy: "source" | "category" | "value"; colSortDir: "asc" | "desc"; colTopN: number | null; colTopEnd: "top" | "bottom"; colOther: boolean;
 }
 
 /** Which controls a chart type has. The builder shows only these; everything else would be noise. */
@@ -47,6 +51,9 @@ export interface Capabilities {
   multiValues: boolean; splitBy: boolean; aggregate: boolean; sort: boolean; limit: boolean; time: boolean;
   stack: boolean; orientation: boolean; labels: boolean; donut: boolean; nulls: boolean; axisTitles: boolean;
   bins: boolean; percent: boolean; outliers: boolean;
+  /** series: one series per value (advanced); color: colour points; columns: heatmap columns (required); level2: treemap second level */
+  splitRole: "none" | "series" | "color" | "columns" | "level2";
+  seriesAxis: boolean; // order / Top N of that second dimension
   /** category: labels axis; x: numeric x axis; group: optional groups to compare; none: no such column */
   categoryRole: "category" | "x" | "group" | "none";
 }
@@ -55,20 +62,24 @@ export function capabilities(type: Kind): Capabilities {
   const none: Capabilities = {
     multiValues: false, splitBy: false, aggregate: false, sort: false, limit: false, time: false, stack: false,
     orientation: false, labels: false, donut: false, nulls: false, axisTitles: false, categoryRole: "category",
-    bins: false, percent: false, outliers: false,
+    bins: false, percent: false, outliers: false, splitRole: "none", seriesAxis: false,
   };
   switch (type) {
     case "bar":
-      return { ...none, multiValues: true, splitBy: true, aggregate: true, sort: true, limit: true, time: true, stack: true,
+      return { ...none, multiValues: true, splitBy: true, splitRole: "series", aggregate: true, sort: true, limit: true, time: true, stack: true,
         orientation: true, labels: true, nulls: true, axisTitles: true };
     case "line":
-      return { ...none, multiValues: true, splitBy: true, aggregate: true, sort: true, limit: true, time: true, nulls: true, axisTitles: true };
+      return { ...none, multiValues: true, splitBy: true, splitRole: "series", aggregate: true, sort: true, limit: true, time: true, nulls: true, axisTitles: true };
     case "area":
-      return { ...none, multiValues: true, splitBy: true, aggregate: true, sort: true, limit: true, time: true, stack: true, nulls: true, axisTitles: true };
+      return { ...none, multiValues: true, splitBy: true, splitRole: "series", aggregate: true, sort: true, limit: true, time: true, stack: true, nulls: true, axisTitles: true };
     case "pie":
       return { ...none, aggregate: true, sort: true, limit: true, labels: true, donut: true };
     case "scatter":
-      return { ...none, multiValues: true, splitBy: true, axisTitles: true, categoryRole: "x" };
+      return { ...none, multiValues: true, splitBy: true, splitRole: "color", axisTitles: true, categoryRole: "x" };
+    case "heatmap":
+      return { ...none, splitBy: true, splitRole: "columns", aggregate: true, sort: true, limit: true, time: true, labels: true, seriesAxis: true };
+    case "treemap":
+      return { ...none, splitBy: true, splitRole: "level2", aggregate: true, sort: true, limit: true, seriesAxis: true };
     case "histogram":
       return { ...none, axisTitles: true, bins: true, percent: true, categoryRole: "none" };
     case "boxplot":
@@ -93,26 +104,29 @@ export function newDraft(type: Kind, cols: ChartColumnProfile[]): Draft {
   const time = cols.find((c) => c.looks_like === "time");
   const cat = cols.find((c) => c.looks_like === "category");
   const fewGroups = cols.find((c) => c.looks_like === "category" && c.distinct <= 12);
+  const cats = cols.filter((c) => c.looks_like === "category");
   const measures = cols.filter(isMeasure);
   const category: number | null = scatter ? (measures[0]?.index ?? cols.find((c) => c.kind === "number")?.index ?? null)
     : type === "histogram" ? null
     : type === "boxplot" ? (fewGroups?.index ?? null)
-    : type === "pie" ? (cat?.index ?? null)
+    : type === "pie" || type === "treemap" || type === "heatmap" ? (cat?.index ?? null)
     : (time ?? cat)?.index ?? null;
   const values = pickValues(type, cols, category);
   const first = cols.find((c) => c.index === values[0]);
   const aggOf = (i: number): AggregateChoice => (raw ? "none" : (cols.find((c) => c.index === i)?.default_aggregate ?? "sum"));
   const timeCol = cols.find((c) => c.index === category && c.looks_like === "time");
   return {
-    type, title: "", category, values, splitBy: null,
+    type, title: "", category, values,
     aggregate: raw ? "none" : (first?.default_aggregate ?? "sum"),
     aggregates: Object.fromEntries(values.map((v) => [v, aggOf(v)])),
     sortBy: "source", sortDir: "asc", topN: null, topEnd: "top", other: false,
     granularity: timeCol && timeCol.distinct > 60 ? "month" : null,
     calendar: timeCol?.date_text === "jalali" ? "jalali" : "gregorian",
+    splitBy: type === "heatmap" ? (cats.find((c) => c.index !== (cat?.index ?? -1) && c.distinct <= 30)?.index ?? null) : null,
     stack: "none", orientation: "vertical", labels: "none", nulls: "gap", donut: false, legend: true,
     axisX: "", axisY: "", filters: [],
     binMode: "auto", bins: 10, binWidth: 1, asPercent: false, outliers: true,
+    colSortBy: "source", colSortDir: "asc", colTopN: null, colTopEnd: "top", colOther: false,
   };
 }
 
@@ -125,6 +139,7 @@ export function draftFromSuggestion(s: ChartSuggestion, cols: ChartColumnProfile
     d.aggregate = first.aggregate ?? (capabilities(s.type).aggregate ? d.aggregate : "none");
     d.aggregates = Object.fromEntries(s.series.flatMap((x) => (typeof x.value_col === "number" ? [[x.value_col, x.aggregate ?? "none"]] : [])));
   }
+  if (s.series_by !== undefined && s.series_by !== null && typeof s.series_by === "number") d.splitBy = s.series_by;
   if (s.time) { d.calendar = s.time.calendar; d.granularity = s.time.granularity ?? null; }
   if (s.limit) { d.topN = s.limit.top_n; d.topEnd = s.limit.end; d.other = s.limit.other; }
   return d;
@@ -138,7 +153,7 @@ export function switchType(d: Draft, type: Kind, cols: ChartColumnProfile[], sug
     const s = suggestions.find((x) => x.type === type);
     return s ? draftFromSuggestion(s, cols) : newDraft(type, cols);
   })();
-  const shape = (k: Kind) => (k === "scatter" ? "xy" : k === "histogram" || k === "boxplot" ? "distribution" : "categories");
+  const shape = (k: Kind) => (k === "scatter" ? "xy" : k === "histogram" || k === "boxplot" ? "distribution" : k === "heatmap" || k === "treemap" ? "matrix" : "categories");
   const roleChange = shape(type) !== shape(d.type);
   const keep: Partial<Draft> = { title: d.title, filters: d.filters, legend: d.legend };
   if (!roleChange) {
@@ -180,6 +195,10 @@ export function draftToSpec(d: Draft, ctx: Ctx, id?: string): ChartSpec {
   };
   if (id) spec.id = id;
   if (cap.splitBy && d.splitBy !== null && values.length === 1) spec.series_by = d.splitBy;
+  if (cap.seriesAxis && d.splitBy !== null) {
+    if (d.colSortBy !== "source") spec.series_sort = { by: d.colSortBy, direction: d.colSortDir };
+    if (d.colTopN) spec.series_limit = { top_n: d.colTopN, end: d.colTopEnd, other: d.colOther };
+  }
   if (cap.sort && d.sortBy !== "source") spec.sort = { by: d.sortBy, direction: d.sortDir };
   if (cap.limit && d.topN) spec.limit = { top_n: d.topN, end: d.topEnd, other: d.other };
   if (cap.time && isTime(d, ctx.columns)) spec.time = { calendar: d.calendar, granularity: d.granularity };
@@ -221,6 +240,8 @@ export function specToDraft(spec: ChartSpec, cols: ChartColumnProfile[]): Draft 
   }));
   d.splitBy = colIndex(cols, spec.series_by);
   d.sortBy = spec.sort?.by ?? "source"; d.sortDir = spec.sort?.direction ?? "asc";
+  d.colSortBy = spec.series_sort?.by ?? "source"; d.colSortDir = spec.series_sort?.direction ?? "asc";
+  d.colTopN = spec.series_limit?.top_n ?? null; d.colTopEnd = spec.series_limit?.end ?? "top"; d.colOther = spec.series_limit?.other ?? false;
   d.topN = spec.limit?.top_n ?? null; d.topEnd = spec.limit?.end ?? "top"; d.other = spec.limit?.other ?? false;
   d.granularity = spec.time?.granularity ?? null; d.calendar = spec.time?.calendar ?? d.calendar;
   const o = spec.options;
@@ -236,11 +257,12 @@ export function specToDraft(spec: ChartSpec, cols: ChartColumnProfile[]): Draft 
 }
 
 /** What is still missing before the chart can be drawn (shown quietly; the preview waits). */
-export type Missing = "category" | "values";
+export type Missing = "category" | "values" | "splitBy";
 export function missing(d: Draft): Missing[] {
   const out: Missing[] = [];
   const role = capabilities(d.type).categoryRole;
   if (d.category === null && (role === "category" || role === "x")) out.push("category");
+  if (capabilities(d.type).splitRole === "columns" && d.splitBy === null) out.push("splitBy");
   if (d.values.filter((v) => v !== d.category).length === 0) out.push("values");
   return out;
 }
@@ -252,7 +274,7 @@ export interface Problem { field: Field; key?: MessageKey; params?: Record<strin
 function fieldOf(path: string | null | undefined): Field {
   if (!path) return "other";
   if (path.startsWith("/series_by")) return "splitBy";
-  if (path.startsWith("/limit")) return "limit";
+  if (path.startsWith("/limit") || path.startsWith("/series_limit")) return "limit";
   if (path.startsWith("/filters")) return "filters";
   if (path.startsWith("/time")) return "time";
   if (path.startsWith("/source")) return "source";
@@ -276,12 +298,19 @@ export function problemOf(e: unknown, d: Draft, cols: ChartColumnProfile[]): Pro
   const code = detail.code;
   if (code === "type_mismatch" && field === "values") return { ...p, key: "charts.problem.valueNotNumber", params: { column: col } };
   if (code === "type_mismatch" && field === "category") return { ...p, key: "charts.problem.xNotNumber" };
-  if (code === "chart_too_many_categories") return { ...p, key: d.type === "boxplot" ? "charts.problem.tooManyGroups" : "charts.problem.tooManyCategories" };
-  if (code === "chart_too_many_series") return { ...p, key: "charts.problem.tooManySeries" };
+  if (code === "chart_too_many_categories") {
+    return { ...p, key: d.type === "boxplot" ? "charts.problem.tooManyGroups" : d.type === "heatmap" ? "charts.problem.tooManyRows"
+      : d.type === "treemap" ? "charts.problem.tooManyBoxes" : "charts.problem.tooManyCategories" };
+  }
+  if (code === "chart_too_many_series") return { ...p, key: d.type === "heatmap" ? "charts.problem.tooManyColumns" : "charts.problem.tooManySeries" };
   if (code === "chart_series_mismatch") return { ...p, key: "charts.problem.seriesMismatch" };
   if (code === "unknown_column") return { ...p, key: "charts.problem.unknownColumn" };
   if (code === "invalid_param") {
     if (field === "bins") return { ...p, key: "charts.problem.bins" };
+    if (d.type === "heatmap" && field === "splitBy") return { ...p, key: "charts.problem.heatmapColumns" };
+    if (d.type === "treemap" && field === "aggregate") return { ...p, key: "charts.problem.treemapAdditive" };
+    if (d.type === "treemap" && field === "values") return { ...p, key: "charts.problem.treemapPositive" };
+    if (detail.path === "/series_limit/other") return { ...p, key: "charts.problem.otherNeedsSum" };
     if (field === "category" && d.type === "histogram") return { ...p, key: "charts.problem.histogramOneColumn" };
     if (detail.path === "/limit/other") return { ...p, key: "charts.problem.otherNeedsSum" };
     if (field === "limit") return { ...p, key: "charts.problem.topNTime" };

@@ -139,3 +139,22 @@ def test_suggestions_never_exceed_five() -> None:
     f = pl.DataFrame({"day": [dt.date(2025, 1, 1) + dt.timedelta(days=i) for i in range(60)], "g": ["a", "b", "c"] * 20,
                       "x": [float(i % 7) + 0.25 for i in range(60)], "y": [float(i % 11) + 0.75 for i in range(60)]})
     assert len(profile_frame(f).suggestions) <= 5
+
+
+def test_two_categories_and_a_number_suggest_a_heatmap_with_both_axes_mapped() -> None:
+    f = pl.DataFrame({"region": ["n", "s", "e"] * 8, "month": ["j", "f", "m", "a"] * 6, "sales": [float(i) + 0.5 for i in range(24)]})
+    heat = next(s for s in profile_frame(f).suggestions if s.type == "heatmap")
+    assert (heat.series[0].category_col, heat.series_by, heat.series[0].value_col) == (0, 1, 2)
+    from gridora_contracts.models import ChartSpec, DataTableTarget
+    d = build_chart_data(ChartSpec(document_id="d", type="heatmap", source=DataTableTarget(table_id="t"), series=heat.series, series_by=heat.series_by), f)
+    assert d.meta["columns"] == ["j", "f", "m", "a"] and len(d.meta["rows"]) == 3
+
+
+def test_many_parts_of_a_positive_whole_suggest_a_treemap_instead_of_a_pie() -> None:
+    f = pl.DataFrame({"item": [f"i{k % 20}" for k in range(100)], "cost": [float(k) + 1.5 for k in range(100)]})
+    kinds = [s.type for s in profile_frame(f).suggestions]
+    assert "treemap" in kinds and "pie" not in kinds
+    few = pl.DataFrame({"item": [f"i{k % 4}" for k in range(40)], "cost": [float(k) + 1.5 for k in range(40)]})
+    assert "pie" in [s.type for s in profile_frame(few).suggestions] and "treemap" not in [s.type for s in profile_frame(few).suggestions]
+    negative = pl.DataFrame({"item": [f"i{k % 20}" for k in range(100)], "cost": [float(k) - 50.5 for k in range(100)]})
+    assert "treemap" not in [s.type for s in profile_frame(negative).suggestions]

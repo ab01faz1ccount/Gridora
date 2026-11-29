@@ -73,14 +73,15 @@ def apply_order(axis: Axis, values: list[list[Optional[float]]], order: list[int
 
 
 def apply_limit(axis: Axis, values: list[list[Optional[float]]], limit: ChartLimit, additive: bool, notes: Notes,
-                keep_order: bool) -> tuple[Axis, list[list[Optional[float]]]]:
+                keep_order: bool, *, field: str = "limit", axis_name: Optional[str] = None
+                ) -> tuple[Axis, list[list[Optional[float]]]]:
     """Keep the top/bottom N categories by value. `other` adds up the rest (only valid for sums and counts)."""
     n = len(axis.cats)
     if axis.kind == "time":
-        raise DataOpsError("invalid_param", "Top N does not apply to a time axis", path=pointer("limit"),
+        raise DataOpsError("invalid_param", "Top N does not apply to a time axis", path=pointer(field),
                            hint="use a date range filter or a larger time step instead")
     if limit.other and not additive:
-        raise DataOpsError("invalid_param", "\"Other\" can only add up sums and counts", path=pointer("limit", "other"),
+        raise DataOpsError("invalid_param", "\"Other\" can only add up sums and counts", path=pointer(field, "other"),
                            hint="turn off \"Other\" or aggregate with sum or count")
     if n <= limit.top_n:
         return axis, values
@@ -93,7 +94,7 @@ def apply_limit(axis: Axis, values: list[list[Optional[float]]], limit: ChartLim
     cats = [axis.cats[i] for i in kept]
     labels = [axis.labels[i] for i in kept] if axis.labels else None
     out = [[s[i] for i in kept] for s in values]
-    notes.add("categories_limited", shown=len(kept), total=n)
+    notes.add("categories_limited", shown=len(kept), total=n, **({"axis": axis_name} if axis_name else {}))
     if limit.other and rest:
         cats.append(OTHER_CATEGORY)
         if labels is not None:
@@ -101,5 +102,10 @@ def apply_limit(axis: Axis, values: list[list[Optional[float]]], limit: ChartLim
         for s_out, s_in in zip(out, values, strict=True):
             vals = [v for i in rest if (v := s_in[i]) is not None]
             s_out.append(sum(vals) if vals else None)
-        notes.add("other_merged", count=len(rest))
+        notes.add("other_merged", count=len(rest), **({"axis": axis_name} if axis_name else {}))
     return Axis(cats, axis.kind, labels), out
+
+
+def transpose(values: list[list[Optional[float]]], inner: int) -> list[list[Optional[float]]]:
+    """series x categories <-> categories x series, so the same order/limit code can work on either axis."""
+    return [[s[i] for s in values] for i in range(inner)]

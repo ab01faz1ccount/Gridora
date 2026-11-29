@@ -161,3 +161,101 @@ export function asBoxes(meta: Record<string, unknown> | null | undefined): BoxMe
 export function ticksWithin(lo: number, hi: number, count = 5): number[] {
   return niceTicks(lo, hi, count).ticks.filter((v) => v >= lo - 1e-12 && v <= hi + 1e-12);
 }
+
+// ---- heatmap and treemap payloads and arithmetic
+export interface HeatmapMeta {
+  kind: "heatmap"; rows: string[]; columns: string[]; cells: (number | null)[][];
+  min: number | null; max: number | null; aggregate: string; empty_cells: number;
+}
+export interface TreeNode { name: string; value: number; children: TreeNode[] }
+export interface TreemapMeta { kind: "treemap"; total: number; levels: 1 | 2; nodes: TreeNode[] }
+
+export function asHeatmap(meta: Record<string, unknown> | null | undefined): HeatmapMeta | null {
+  if (!meta || meta.kind !== "heatmap" || !Array.isArray(meta.rows) || !Array.isArray(meta.columns) || !Array.isArray(meta.cells)) return null;
+  const rows = meta.rows as unknown[];
+  const cols = meta.columns as unknown[];
+  const cells = meta.cells as unknown[];
+  const shaped = rows.every((r) => typeof r === "string") && cols.every((c) => typeof c === "string") && cells.length === rows.length
+    && cells.every((r) => Array.isArray(r) && r.length === cols.length && r.every((v) => v === null || typeof v === "number"));
+  if (!shaped) return null;
+  const num = (v: unknown) => (typeof v === "number" ? v : null);
+  return { kind: "heatmap", rows: rows as string[], columns: cols as string[], cells: cells as (number | null)[][], min: num(meta.min), max: num(meta.max),
+    aggregate: String(meta.aggregate ?? ""), empty_cells: Number(meta.empty_cells ?? 0) };
+}
+
+function asNodes(v: unknown, depth: number): TreeNode[] | null {
+  if (!Array.isArray(v) || depth > 2) return null;
+  const out: TreeNode[] = [];
+  for (const raw of v as Record<string, unknown>[]) {
+    if (typeof raw.name !== "string" || typeof raw.value !== "number" || !(raw.value > 0)) return null;
+    const kids = raw.children === undefined ? [] : asNodes(raw.children, depth + 1);
+    if (kids === null) return null;
+    out.push({ name: raw.name, value: raw.value, children: kids });
+  }
+  return out;
+}
+
+export function asTreemap(meta: Record<string, unknown> | null | undefined): TreemapMeta | null {
+  if (!meta || meta.kind !== "treemap") return null;
+  const nodes = asNodes(meta.nodes, 1);
+  return nodes ? { kind: "treemap", total: Number(meta.total ?? 0), levels: meta.levels === 2 ? 2 : 1, nodes } : null;
+}
+
+/** Cell colour as an accent fill with an opacity: one hue from low to high; two hues (blue-ish / orange) when values cross zero. */
+export function heatFill(v: number, min: number, max: number): { fill: string; opacity: number } {
+  if (min < 0 && max > 0) {
+    return v >= 0 ? { fill: "var(--accent)", opacity: 0.12 + 0.88 * Math.min(1, v / max) } : { fill: "#c2410c", opacity: 0.12 + 0.88 * Math.min(1, v / min) };
+  }
+  const span = max - min;
+  const t = span > 0 ? (v - min) / span : 1;
+  return { fill: "var(--accent)", opacity: 0.1 + 0.9 * Math.min(1, Math.max(0, t)) };
+}
+
+export interface Rect { x: number; y: number; w: number; h: number }
+
+/**
+ * Squarified treemap (Bruls, Huizing, van Wijk): rectangles whose areas are proportional to `values` and that tile
+ * `rect` exactly. Values must be positive; the result keeps the input order (bigger first gives the best shapes).
+ */
+export function squarify(values: number[], rect: Rect): Rect[] {
+  const total = values.reduce((a, v) => a + v, 0);
+  if (!values.length || !(total > 0) || !(rect.w > 0) || !(rect.h > 0)) return values.map(() => ({ x: rect.x, y: rect.y, w: 0, h: 0 }));
+  const scale = (rect.w * rect.h) / total;
+  const areas = values.map((v) => v * scale);
+  const out: Rect[] = new Array<Rect>(values.length);
+  let { x, y, w, h } = rect;
+  let i = 0;
+  const worst = (row: number[], side: number): number => {
+    const s = row.reduce((a, b) => a + b, 0);
+    const max = Math.max(...row);
+    const min = Math.min(...row);
+    return Math.max((side * side * max) / (s * s), (s * s) / (side * side * min));
+  };
+  while (i < areas.length) {
+    const side = Math.min(w, h);
+    const row = [areas[i]!];
+    let j = i + 1;
+    while (j < areas.length && worst([...row, areas[j]!], side) <= worst(row, side)) row.push(areas[j++]!);
+    const sum = row.reduce((a, b) => a + b, 0);
+    if (w >= h) { // lay the row as a column on the left
+      const cw = sum / h;
+      let cy = y;
+      row.forEach((a, k) => { const ch = a / cw; out[i + k] = { x, y: cy, w: cw, h: ch }; cy += ch; });
+      x += cw; w -= cw;
+    } else { // lay the row along the top
+      const rh = sum / w;
+      let cx = x;
+      row.forEach((a, k) => { const cw = a / rh; out[i + k] = { x: cx, y, w: cw, h: rh }; cx += cw; });
+      y += rh; h -= rh;
+    }
+    i = j;
+  }
+  return out;
+}
+
+/** Shrink a rectangle by `by` on every side (never below zero size). */
+export function inset(r: Rect, by: number): Rect {
+  const dx = Math.min(by, r.w / 2);
+  const dy = Math.min(by, r.h / 2);
+  return { x: r.x + dx, y: r.y + dy, w: r.w - 2 * dx, h: r.h - 2 * dy };
+}

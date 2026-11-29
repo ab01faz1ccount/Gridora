@@ -20,6 +20,9 @@ from gridora_contracts.models import (
 from ..persian.chars import variant_fold
 
 MAX_SUGGESTIONS = 5
+MAX_PIE_PARTS = 8
+MAX_TREEMAP_PARTS = 60
+MAX_SERIES_SUGGESTED_COLUMNS = 30
 MAX_SERIES_SUGGESTED = 3
 MANY_CATEGORIES = 30
 MAX_BOX_GROUPS_SUGGESTED = 12
@@ -120,8 +123,14 @@ def _suggestions(cols: list[ChartColumnProfile], rows: int) -> list[ChartSuggest
         limit = ChartLimit(top_n=15) if c.distinct > MANY_CATEGORIES else None
         out.append(ChartSuggestion(type="bar", series=series(c), reason="category_and_number", limit=limit))
         first = meas[0]
-        if 2 <= c.distinct <= 8 and first.min is not None and float(first.min) >= 0:
+        positive = first.min is not None and float(first.min) >= 0
+        if 2 <= c.distinct <= 8 and positive:
             out.append(ChartSuggestion(type="pie", reason="share_of_total", series=series(c)[:1]))
+        elif MAX_PIE_PARTS < c.distinct <= MAX_TREEMAP_PARTS and positive:  # too many parts for a pie
+            out.append(ChartSuggestion(type="treemap", reason="parts_of_whole", series=series(c)[:1],
+                                       limit=ChartLimit(top_n=30, other=True) if c.distinct > 30 and first.default_aggregate in (None, "sum") else None))
+        if len(cats) >= 2 and 2 <= cats[1].distinct <= MAX_SERIES_SUGGESTED_COLUMNS and c.distinct <= MAX_TREEMAP_PARTS:
+            out.append(ChartSuggestion(type="heatmap", reason="two_categories_and_number", series=series(c)[:1], series_by=cats[1].index))
     if len(meas) >= 2:
         x, y = meas[0], meas[1]
         out.append(ChartSuggestion(type="scatter", reason="two_numbers",

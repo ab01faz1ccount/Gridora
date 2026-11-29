@@ -14,6 +14,10 @@ const COLS: ChartColumnProfile[] = [
   col(3, "id", { looks_like: "identifier", default_aggregate: "count" }),
 ];
 const CTX: Ctx = { documentId: "w", source: { kind: "data_table", table_id: "t" }, columns: COLS };
+const CATS: ChartColumnProfile[] = [
+  col(0, "region", { kind: "text", looks_like: "category", distinct: 4 }), col(1, "month", { kind: "text", looks_like: "category", distinct: 12 }),
+  col(2, "sales", { looks_like: "measure", default_aggregate: "sum" }),
+];
 const DATE_COLS: ChartColumnProfile[] = [
   col(0, "when", { kind: "text", date_text: "jalali", looks_like: "time", distinct: 90 }), col(1, "v", { looks_like: "measure" }),
 ];
@@ -254,5 +258,63 @@ describe("distribution charts in the builder", () => {
     expect(problemOf(err("invalid_param", "/options/bin_width"), newDraft("histogram", COLS), COLS)).toMatchObject({ field: "bins", key: "charts.problem.bins" });
     expect(problemOf(err("chart_too_many_categories", "/series/0/category_col"), newDraft("boxplot", COLS), COLS)).toMatchObject({ key: "charts.problem.tooManyGroups" });
     expect(problemOf(err("invalid_param", "/series/0/category_col"), newDraft("histogram", COLS), COLS)).toMatchObject({ key: "charts.problem.histogramOneColumn" });
+  });
+});
+
+describe("heatmap and treemap in the builder", () => {
+  it("know their roles: a heatmap needs both categories, a treemap's second level is optional", () => {
+    expect(capabilities("heatmap")).toMatchObject({ splitRole: "columns", aggregate: true, seriesAxis: true, multiValues: false, labels: true });
+    expect(capabilities("treemap")).toMatchObject({ splitRole: "level2", aggregate: true, seriesAxis: true, orientation: false });
+  });
+  it("fill both axes of a heatmap from the two category columns, and one box level for a treemap", () => {
+    const h = newDraft("heatmap", CATS);
+    expect([h.category, h.splitBy, h.values, h.aggregate]).toEqual([0, 1, [2], "sum"]);
+    const t = newDraft("treemap", CATS);
+    expect([t.category, t.splitBy, t.values]).toEqual([0, null, [2]]);
+  });
+  it("a heatmap is not ready until its columns are chosen; a treemap is", () => {
+    expect(missing({ ...newDraft("heatmap", CATS), splitBy: null })).toEqual(["splitBy"]);
+    expect(missing(newDraft("heatmap", CATS))).toEqual([]);
+    expect(missing(newDraft("treemap", CATS))).toEqual([]);
+  });
+  it("writes the second dimension, its order and its Top N", () => {
+    const h = { ...newDraft("heatmap", CATS), colSortBy: "value" as const, colSortDir: "desc" as const, colTopN: 5, colOther: true, labels: "value" as const };
+    const spec = draftToSpec(h, { ...CTX, columns: CATS });
+    expect(spec).toMatchObject({ type: "heatmap", series_by: 1, series_sort: { by: "value", direction: "desc" }, series_limit: { top_n: 5, end: "top", other: true } });
+    expect(spec.series).toEqual([{ name: "sales", value_col: 2, category_col: 0, aggregate: "sum" }]);
+    expect(spec.options).toMatchObject({ labels: "value" });
+    const t = draftToSpec({ ...newDraft("treemap", CATS), splitBy: 1, colTopN: 3 }, { ...CTX, columns: CATS });
+    expect(t).toMatchObject({ series_by: 1, series_limit: { top_n: 3 } });
+    expect(draftToSpec(newDraft("treemap", CATS), { ...CTX, columns: CATS })).not.toHaveProperty("series_by");
+    expect(draftToSpec({ ...newDraft("treemap", CATS), colTopN: 3 }, { ...CTX, columns: CATS })).not.toHaveProperty("series_limit"); // nothing to limit without a second level
+  });
+  it("round-trips through a saved chart", () => {
+    const h = { ...newDraft("heatmap", CATS), colSortBy: "category" as const, colTopN: 4, sortBy: "value" as const, topN: 6 };
+    expect(specToDraft(draftToSpec(h, { ...CTX, columns: CATS }, "z"), CATS)).toMatchObject({
+      type: "heatmap", category: 0, splitBy: 1, colSortBy: "category", colTopN: 4, sortBy: "value", topN: 6,
+    });
+  });
+  it("a suggestion carries the column category", () => {
+    const s: ChartSuggestion = { type: "heatmap", reason: "two_categories_and_number", series: [{ name: "sales", value_col: 2, category_col: 0, aggregate: "sum" }], series_by: 1 };
+    const d = draftFromSuggestion(s, CATS);
+    expect([d.type, d.category, d.splitBy, d.values]).toEqual(["heatmap", 0, 1, [2]]);
+  });
+  it("switching between a bar chart and a heatmap starts from sensible roles", () => {
+    const bar = { ...newDraft("bar", CATS), title: "T" };
+    const h = switchType(bar, "heatmap", CATS, []);
+    expect([h.type, h.title, h.splitBy]).toEqual(["heatmap", "T", 1]);
+    expect(switchType(h, "treemap", CATS, []).splitBy).toBe(1); // the second category carries over to the second level
+  });
+  it("explains the refusals in plain words", () => {
+    const err = (code: string, path: string) => new ApiError({ code: "validation_failed", message: "x", status: 400, details: [{ code, path, message: "m" }] });
+    const heat = newDraft("heatmap", CATS);
+    const tm = newDraft("treemap", CATS);
+    expect(problemOf(err("invalid_param", "/series_by"), heat, CATS)).toMatchObject({ field: "splitBy", key: "charts.problem.heatmapColumns" });
+    expect(problemOf(err("chart_too_many_categories", "/series/0/category_col"), heat, CATS)).toMatchObject({ key: "charts.problem.tooManyRows" });
+    expect(problemOf(err("chart_too_many_series", "/series_by"), heat, CATS)).toMatchObject({ key: "charts.problem.tooManyColumns" });
+    expect(problemOf(err("chart_too_many_categories", "/series/0/category_col"), tm, CATS)).toMatchObject({ key: "charts.problem.tooManyBoxes" });
+    expect(problemOf(err("invalid_param", "/series/0/aggregate"), tm, CATS)).toMatchObject({ field: "aggregate", key: "charts.problem.treemapAdditive" });
+    expect(problemOf(err("invalid_param", "/series/0/value_col"), tm, CATS)).toMatchObject({ field: "values", key: "charts.problem.treemapPositive" });
+    expect(problemOf(err("invalid_param", "/series_limit/other"), heat, CATS)).toMatchObject({ field: "limit", key: "charts.problem.otherNeedsSum" });
   });
 });
