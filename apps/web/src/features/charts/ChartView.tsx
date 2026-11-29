@@ -2,12 +2,12 @@
 // No chart library: the data is small and the output must follow the page's colours, digits and direction.
 // All arithmetic lives in chartLayout.ts; this file only turns it into shapes, labels and notes.
 import type { ChartData, ChartNote, ChartSpec } from "@contracts";
-import type { ReactElement } from "react";
+import { useId, type ReactElement } from "react";
 import { formatNumber } from "@/i18n/format";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs, type Digits } from "@/state/prefs";
 import {
-  asBoxes, asHistogram, buildSegments, compact, linePieces, localizeDigits, niceTicks, pickLabelIndexes, pieSlices, shorten, stackMode,
+  asBoxes, asHeatmap, asHistogram, asTreemap, buildSegments, compact, heatFill, inset, squarify, linePieces, localizeDigits, niceTicks, pickLabelIndexes, pieSlices, shorten, stackMode,
   ticksWithin, valueRange, type Seg,
 } from "./chartLayout";
 
@@ -19,7 +19,9 @@ export function ChartView({ spec, data }: { spec: ChartSpec; data: ChartData }) 
   const digits = usePrefs((s) => s.digits);
   const label = spec.title ?? spec.type;
   const empty = data.categories.length === 0 || data.series.length === 0;
-  const body = spec.type === "histogram" ? <Histogram spec={spec} data={data} label={label} digits={digits} />
+  const body = spec.type === "heatmap" ? <Heatmap spec={spec} data={data} label={label} digits={digits} />
+    : spec.type === "treemap" ? <Treemap spec={spec} data={data} label={label} digits={digits} />
+    : spec.type === "histogram" ? <Histogram spec={spec} data={data} label={label} digits={digits} />
     : spec.type === "boxplot" ? <BoxPlot spec={spec} data={data} label={label} digits={digits} />
     : empty ? null : spec.type === "pie" ? <Pie spec={spec} data={data} label={label} digits={digits} />
     : spec.type === "scatter" ? <Scatter spec={spec} data={data} label={label} digits={digits} />
@@ -44,6 +46,112 @@ const num = (v: number, digits: Digits): string => formatNumber(v, digits, 2);
 function AxisTitle({ text, x, y, rotate }: { text?: string; x: number; y: number; rotate?: boolean }) {
   if (!text) return null;
   return <text x={x} y={y} textAnchor="middle" className="chart-text chart-axis-title" transform={rotate ? `rotate(-90 ${x} ${y})` : undefined}>{text}</text>;
+}
+
+function Heatmap({ spec, data, label, digits }: Props) {
+  const gradId = useId();
+  const t = useT();
+  const meta = asHeatmap(data.meta);
+  if (!meta || meta.rows.length === 0 || meta.columns.length === 0) return null;
+  const { rows, columns, cells, min, max } = meta;
+  const lo = min ?? 0;
+  const hi = max ?? 0;
+  const cellH = rows.length <= 12 ? 22 : 14;
+  const pad = { l: 72, r: 12, t: 22, b: 34 };
+  const H = Math.min(900, pad.t + pad.b + rows.length * cellH);
+  const plotW = W - pad.l - pad.r;
+  const cw = plotW / columns.length;
+  const ch = (H - pad.t - pad.b) / rows.length;
+  const showValues = spec.options.labels === "value" && cw >= 26 && ch >= 12;
+  const colLabels = pickLabelIndexes(columns.length, Math.max(1, Math.floor(plotW / 38)));
+  const rowLabels = pickLabelIndexes(rows.length, Math.max(1, Math.floor((H - pad.t - pad.b) / 11)));
+  const names = data.labels ?? rows;
+  const gradient = lo < 0 && hi > 0
+    ? [heatFill(lo, lo, hi), heatFill(0, lo, hi), heatFill(hi, lo, hi)]
+    : [heatFill(lo, lo, hi), heatFill(hi, lo, hi)];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ direction: "ltr" }} className="chart-svg">
+      <defs>
+        <linearGradient id={gradId} x1="0" x2="1" y1="0" y2="0">
+          {gradient.map((g, i) => <stop key={i} offset={`${(i / (gradient.length - 1)) * 100}%`} stopColor={g.fill} stopOpacity={g.opacity} />)}
+        </linearGradient>
+      </defs>
+      {cells.map((row, r) => row.map((v, c) => v === null ? (
+        <rect key={`${r}-${c}`} x={pad.l + c * cw + 0.5} y={pad.t + r * ch + 0.5} width={cw - 1} height={ch - 1} fill="currentColor" fillOpacity={0.05}>
+          <title>{`${names[r]} × ${columns[c]}: ${t("charts.heat.empty")}`}</title>
+        </rect>
+      ) : (
+        <g key={`${r}-${c}`}>
+          <rect x={pad.l + c * cw + 0.5} y={pad.t + r * ch + 0.5} width={cw - 1} height={ch - 1} {...heatAttrs(v, lo, hi)}>
+            <title>{`${names[r]} × ${columns[c]}: ${num(v, digits)}`}</title>
+          </rect>
+          {showValues ? (
+            <text x={pad.l + c * cw + cw / 2} y={pad.t + r * ch + ch / 2 + 3} textAnchor="middle" className="chart-text chart-value"
+              fill={heatFill(v, lo, hi).opacity > 0.6 ? "#fff" : "currentColor"}>{localizeDigits(compact(v), digits)}</text>
+          ) : null}
+        </g>
+      )))}
+      {colLabels.map((c) => (
+        <text key={`c${c}`} x={pad.l + c * cw + cw / 2} y={pad.t - 6} textAnchor="middle" className="chart-text">{shorten(localizeDigits(columns[c]!, digits), 7)}</text>
+      ))}
+      {rowLabels.map((r) => (
+        <text key={`r${r}`} x={pad.l - 4} y={pad.t + r * ch + ch / 2 + 3} textAnchor="end" className="chart-text">{shorten(localizeDigits(names[r]!, digits), 11)}</text>
+      ))}
+      <rect x={pad.l} y={H - pad.b + 12} width={plotW} height={7} fill={`url(#${gradId})`} />
+      <text x={pad.l} y={H - 2} textAnchor="start" className="chart-text">{localizeDigits(compact(lo), digits)}</text>
+      <text x={pad.l + plotW} y={H - 2} textAnchor="end" className="chart-text">{localizeDigits(compact(hi), digits)}</text>
+    </svg>
+  );
+}
+
+const heatAttrs = (v: number, lo: number, hi: number) => {
+  const f = heatFill(v, lo, hi);
+  return { fill: f.fill, fillOpacity: f.opacity };
+};
+
+function Treemap({ data, label, digits }: Props) {
+  const meta = asTreemap(data.meta);
+  if (!meta || meta.nodes.length === 0) return null;
+  const H = 260;
+  const area = { x: 0, y: 0, w: W, h: H };
+  const outer = squarify(meta.nodes.map((n) => n.value), area);
+  const total = meta.total || meta.nodes.reduce((a, n) => a + n.value, 0);
+  const pct = (v: number) => `${num((v / total) * 100, digits)}%`;
+  const fit = (text: string, w: number) => shorten(localizeDigits(text, digits), Math.max(1, Math.floor(w / 6)));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ direction: "ltr" }} className="chart-svg">
+      {meta.nodes.map((n, i) => {
+        const r = inset(outer[i]!, 0.75);
+        const head = n.children.length > 0 && r.h >= 40 ? 13 : 0;
+        const inner = n.children.length > 0 ? inset({ x: r.x, y: r.y + head, w: r.w, h: r.h - head }, 1.5) : r;
+        const kids = n.children.length > 0 ? squarify(n.children.map((c) => c.value), inner) : [];
+        return (
+          <g key={i}>
+            <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={color(i)} fillOpacity={n.children.length ? 0.28 : 0.85}>
+              <title>{`${n.name}: ${num(n.value, digits)} (${pct(n.value)})`}</title>
+            </rect>
+            {kids.map((k, j) => {
+              const kr = inset(k, 0.75);
+              return (
+                <g key={j}>
+                  <rect x={kr.x} y={kr.y} width={kr.w} height={kr.h} fill={color(i)} fillOpacity={0.55 + 0.35 * (1 - j / Math.max(1, kids.length))}>
+                    <title>{`${n.name} / ${n.children[j]!.name}: ${num(n.children[j]!.value, digits)} (${pct(n.children[j]!.value)})`}</title>
+                  </rect>
+                  {kr.w >= 36 && kr.h >= 16 ? <text x={kr.x + 3} y={kr.y + 11} className="chart-text chart-pie-label">{fit(n.children[j]!.name, kr.w - 6)}</text> : null}
+                </g>
+              );
+            })}
+            {r.w >= 34 && (head > 0 ? r.h >= 40 : r.h >= 16) ? (
+              <text x={r.x + 3} y={r.y + 11} className={head > 0 ? "chart-text chart-axis-title" : "chart-text chart-pie-label"}>{fit(n.name, r.w - 6)}</text>
+            ) : null}
+            {head === 0 && n.children.length === 0 && r.w >= 44 && r.h >= 30 ? (
+              <text x={r.x + 3} y={r.y + 23} className="chart-text chart-pie-label">{localizeDigits(compact(n.value), digits)}</text>
+            ) : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
 }
 
 function Histogram({ spec, data, label, digits }: Props) {
@@ -329,12 +437,18 @@ const NOTE_KEYS: Record<string, MessageKey> = {
   sampled: "charts.note.sampled",
   extra_series_ignored: "charts.note.extraSeries",
   small_sample: "charts.note.smallSample",
+  zero_values: "charts.note.zeroValues",
+  categories_limited_columns: "charts.note.columnsLimited",
+  categories_limited_children: "charts.note.childrenLimited",
+  other_merged_columns: "charts.note.otherColumns",
+  other_merged_children: "charts.note.otherChildren",
   outliers_limited: "charts.note.outliersLimited",
 };
 
 /** What the chart left out or summarised, in plain words. Unknown codes from a newer server are skipped. */
 export function noteKey(n: ChartNote): MessageKey | undefined {
-  return NOTE_KEYS[n.code === "rows_excluded" ? `rows_excluded_${String(n.params.reason)}` : n.code];
+  const suffix = n.code === "rows_excluded" ? String(n.params.reason) : n.params.axis ? String(n.params.axis) : "";
+  return NOTE_KEYS[suffix ? `${n.code}_${suffix}` : n.code] ?? NOTE_KEYS[n.code];
 }
 
 function Notes({ notes }: { notes: ChartNote[] }) {

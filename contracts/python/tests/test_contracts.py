@@ -225,3 +225,17 @@ def test_distribution_chart_types_and_options():
     for bad in ({"bins": 1}, {"bins": 201}, {"bin_width": 0}, {"bin_width": -1}):
         with pytest.raises(Exception):
             ChartOptions(**bad)
+
+
+def test_matrix_chart_types_and_second_dimension_controls():
+    from gridora_contracts.models import ChartLimit, ChartSeries, ChartSort, ChartSuggestion
+    for kind in ("heatmap", "treemap"):
+        spec = ChartSpec(document_id="d", type=kind, source=DataTableTarget(table_id="t"),
+                         series=[ChartSeries(value_col="v", category_col="r", aggregate="sum")], series_by="c",
+                         series_sort=ChartSort(by="value", direction="desc"), series_limit=ChartLimit(top_n=5, other=True))
+        assert ChartSpec.model_validate_json(spec.model_dump_json()) == spec
+    old = ChartSpec(document_id="d", type="bar", source=DataTableTarget(table_id="t"), series=[ChartSeries(value_col="v")])
+    assert old.series_sort is None and old.series_limit is None
+    sug = ChartSuggestion(type="heatmap", series=[ChartSeries(value_col=2, category_col=0, aggregate="sum")], series_by=1,
+                          reason="two_categories_and_number")
+    assert ChartSuggestion.model_validate_json(sug.model_dump_json()).series_by == 1

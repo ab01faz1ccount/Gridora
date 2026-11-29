@@ -121,7 +121,7 @@ A Tool is a saved, parameterized Pipeline. Running a Tool binds its inputs to a 
 
 ```ts
 ChartSpec {
-  id, document_id, type: "bar"|"line"|"pie"|"scatter"|"area"|"histogram"|"boxplot",
+  id, document_id, type: "bar"|"line"|"pie"|"scatter"|"area"|"histogram"|"boxplot"|"heatmap"|"treemap",
   title?, source: Target,
   series: { name?, value_col, category_col?,
             aggregate?: "sum"|"avg"|"count"|"min"|"max"|"count_distinct"|"median" }[],
@@ -130,7 +130,9 @@ ChartSpec {
              labels?: "none"|"value"|"percent", nulls?: "gap"|"zero", donut?,   // v0.7.0
              bins?: 2..200, bin_width?: >0, as_percent?, outliers? },           // histogram / boxplot
   // v0.7.0, all optional:
-  series_by?: column,                      // one series per value of this column (one `series` entry)
+  series_by?: column,                      // one series per value of this column (one `series` entry);
+                                           // heatmap: its columns (required); treemap: second level (optional)
+  series_sort?: ..., series_limit?: ...,   // order / Top N of that second dimension (heatmap columns; treemap parts per box)
   filters?: { column, op, value?, value2? }[],   // AND-ed; same operators as the `filter` operation
   sort?: { by: "source"|"category"|"value", direction, order?: [..] },
   limit?: { top_n, end: "top"|"bottom", other?: boolean },
@@ -152,6 +154,8 @@ Rules the engine follows (tested in `packages/dataops/tests/test_charts_engine.p
 - **Top N** ranks categories by the sum of their series values; "Other" is only allowed for sums and counts and always comes last; it is refused on a time axis.
 - **Histogram** reads one numeric column: automatic bins use the Freedman–Diaconis width (Sturges when the spread is zero) rounded to 1/2/5 x 10^k and kept between 5 and 50 bins; `bins` gives exactly that many equal bins, `bin_width` bins that start on a multiple of the width (at most 200). A value on an edge belongs to the bin on its right; the maximum closes the last bin. `meta = {kind:"histogram", edges, counts, total, percent}`.
 - **Box plot** reads one numeric column, optionally by group (at most 50 groups, in source order or sorted by name/median). Quartiles use linear interpolation (Excel `QUARTILE.INC`); whiskers reach the furthest value within 1.5 x IQR of the box; points beyond are outliers (at most 300 per group are sent, the rest counted). Groups with fewer than 5 values are computed but flagged (`small_sample`). `meta = {kind:"boxplot", boxes:[{category, n, min, q1, median, q3, max, whisker_low, whisker_high, outliers, outlier_count}], whisker, quartiles}`.
+- **Heatmap**: rows = `category_col`, columns = `series_by`, one value; rows are combined with the aggregate (sum when none is given). A pair with no rows is an empty cell (`null`), not zero, and is not a warning; a real zero is a value. Rows are ordered/limited with `sort`/`limit`, columns with `series_sort`/`series_limit` ("Other" only for sum/count); more than 200 rows or 30 columns is refused with a way out. `meta = {kind:"heatmap", rows, columns, cells, min, max, aggregate, empty_cells}`.
+- **Treemap**: area = value, boxes by `category_col`, optionally `series_by` inside each box. Zero, negative and empty values cannot have an area: they are left out and counted (`zero_values`, `negative_values`, `empty_values`); nothing positive is an error. With a second level the parts add up to the box, so only sum/count are accepted. Biggest first unless `sort` says otherwise; Top N + "Other" on the boxes (`limit`) and on the parts of each box (`series_limit`); more than 500 boxes is refused with a way out. `meta = {kind:"treemap", total, aggregate, levels, nodes:[{name, value, children:[{name, value}]}]}`; the browser lays the boxes out (squarified).
 - **Scatter** shows rows as they are (no aggregate); above 5,000 points it keeps every k-th row (deterministic) and says so.
 
 ## 9. Validation errors and compatibility warnings

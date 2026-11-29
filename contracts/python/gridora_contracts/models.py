@@ -498,7 +498,7 @@ ChartColumn = Union[str, int]
 ChartAggregate = Literal["sum", "avg", "count", "min", "max", "count_distinct", "median"]
 
 
-ChartType = Literal["bar", "line", "pie", "scatter", "area", "histogram", "boxplot"]
+ChartType = Literal["bar", "line", "pie", "scatter", "area", "histogram", "boxplot", "heatmap", "treemap"]
 
 
 class ChartSeries(_Base):
@@ -565,7 +565,10 @@ class ChartSpec(_Base):
     source: Target
     series: list[ChartSeries]
     options: ChartOptions = ChartOptions()
-    series_by: Optional[ChartColumn] = None  # v0.7.0: one series per value of this column (one `series` entry)
+    series_by: Optional[ChartColumn] = None  # v0.7.0: one series per value of this column (one `series` entry);
+    # heatmap: the column categories (required); treemap: the second level inside each first-level box (optional)
+    series_sort: Optional[ChartSort] = None  # v0.7.0: order of those series (heatmap columns)
+    series_limit: Optional[ChartLimit] = None  # v0.7.0: keep the top/bottom N of them (heatmap columns; treemap: per parent)
     filters: list[ChartFilter] = Field(default_factory=list, max_length=20)  # v0.7.0
     sort: Optional[ChartSort] = None  # v0.7.0
     limit: Optional[ChartLimit] = None  # v0.7.0
@@ -576,7 +579,7 @@ class ChartNote(_Base):
     """v0.7.0: something the person should know about what the chart shows (never an error).
     `code` is a stable key the UI translates; `params` fills the text. Codes: rows_excluded, empty_values,
     negative_values, categories_limited, other_merged, sampled, dates_unreadable, extra_series_ignored,
-    small_sample, outliers_limited."""
+    small_sample, outliers_limited, zero_values."""
 
     code: str
     params: dict[str, Any] = Field(default_factory=dict)
@@ -618,6 +621,7 @@ class ChartSuggestion(_Base):
     series: list[ChartSeries]
     time: Optional[ChartTime] = None
     limit: Optional[ChartLimit] = None  # set when the category column has many distinct values
+    series_by: Optional[ChartColumn] = None  # heatmap columns / treemap second level
     reason: str
 
 

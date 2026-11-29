@@ -126,7 +126,7 @@ export interface HistoryEntry {
 
 export type ChartColumn = string | number;
 export type ChartAggregate = "sum" | "avg" | "count" | "min" | "max" | "count_distinct" | "median";
-export type ChartType = "bar" | "line" | "pie" | "scatter" | "area" | "histogram" | "boxplot";
+export type ChartType = "bar" | "line" | "pie" | "scatter" | "area" | "histogram" | "boxplot" | "heatmap" | "treemap";
 export interface ChartSeries { name?: string; value_col: ChartColumn; category_col?: ChartColumn; aggregate?: ChartAggregate }
 /** v0.7.0: one row test; all filters of a chart are AND-ed (same operators as the `filter` operation). */
 export interface ChartFilter {
@@ -151,11 +151,13 @@ export interface ChartSpec {
   type: ChartType; title?: string; source: Target;
   series: ChartSeries[];
   options: ChartOptions;
-  series_by?: ChartColumn | null; filters?: ChartFilter[]; sort?: ChartSort | null; limit?: ChartLimit | null; time?: ChartTime | null;
+  series_by?: ChartColumn | null; // one series per value (heatmap: the columns; treemap: the second level)
+  series_sort?: ChartSort | null; series_limit?: ChartLimit | null; // order / Top N of those series (v0.7.0)
+  filters?: ChartFilter[]; sort?: ChartSort | null; limit?: ChartLimit | null; time?: ChartTime | null;
 }
 /** v0.7.0: something to tell the person about what the chart shows. Codes: rows_excluded, empty_values,
  *  negative_values, categories_limited, other_merged, sampled, dates_unreadable, extra_series_ignored,
- *  small_sample, outliers_limited. */
+ *  small_sample, outliers_limited, zero_values. */
 export interface ChartNote { code: string; params: Record<string, unknown> }
 export interface ChartData {
   categories: (string | number)[]; series: { name: string; values: (number | null)[] }[];
@@ -171,7 +173,7 @@ export interface ChartColumnProfile {
   default_aggregate?: ChartAggregate | null;
 }
 /** A chart that fits the columns, mapping filled in (column indexes). `reason` is a stable key to translate. */
-export interface ChartSuggestion { type: ChartSpec["type"]; series: ChartSeries[]; time?: ChartTime | null; limit?: ChartLimit | null; reason: string }
+export interface ChartSuggestion { type: ChartSpec["type"]; series: ChartSeries[]; time?: ChartTime | null; limit?: ChartLimit | null; series_by?: ChartColumn | null; reason: string }
 export interface ChartProfile { rows: number; columns: ChartColumnProfile[]; suggestions: ChartSuggestion[] }
 export interface ChartProfileRequest { source: Target }
 

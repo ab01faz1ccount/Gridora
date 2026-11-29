@@ -138,3 +138,80 @@ describe("distribution payloads", () => {
     expect(ticksWithin(3, 17, 5)).toEqual([5, 10, 15]);
   });
 });
+
+import { asHeatmap, asTreemap, heatFill, inset, squarify, type Rect } from "./chartLayout";
+
+describe("squarify", () => {
+  const area = (r: Rect) => r.w * r.h;
+  const overlap = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1e-6 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1e-6;
+  const box: Rect = { x: 10, y: 20, w: 360, h: 220 };
+  const sets = [[6, 6, 4, 3, 2, 2, 1], [100, 1, 1, 1], [5], [3, 3, 3, 3, 3, 3, 3, 3, 3], [1000, 400, 90, 40, 2, 1, 1, 1]];
+
+  it("tiles the rectangle exactly: areas add up and are proportional to the values", () => {
+    for (const vals of sets) {
+      const rects = squarify(vals, box);
+      expect(rects.reduce((a, r) => a + area(r), 0)).toBeCloseTo(area(box), 6);
+      const total = vals.reduce((a, v) => a + v, 0);
+      rects.forEach((r, i) => expect(area(r) / area(box)).toBeCloseTo(vals[i]! / total, 8));
+    }
+  });
+  it("keeps every box inside the rectangle and no two boxes overlap", () => {
+    for (const vals of sets) {
+      const rects = squarify(vals, box);
+      for (const r of rects) {
+        expect(r.x).toBeGreaterThanOrEqual(box.x - 1e-6); expect(r.y).toBeGreaterThanOrEqual(box.y - 1e-6);
+        expect(r.x + r.w).toBeLessThanOrEqual(box.x + box.w + 1e-6); expect(r.y + r.h).toBeLessThanOrEqual(box.y + box.h + 1e-6);
+      }
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(overlap(rects[i]!, rects[j]!)).toBe(false);
+    }
+  });
+  it("keeps the input order and makes reasonably square boxes for even values", () => {
+    const rects = squarify([3, 3, 3, 3], { x: 0, y: 0, w: 100, h: 100 });
+    expect(rects).toHaveLength(4);
+    for (const r of rects) expect(Math.max(r.w / r.h, r.h / r.w)).toBeLessThan(2.01);
+  });
+  it("a single value fills everything; nothing to place or no room gives empty boxes, not NaN", () => {
+    expect(squarify([5], box)).toEqual([box]);
+    expect(squarify([], box)).toEqual([]);
+    expect(squarify([1, 2], { x: 0, y: 0, w: 0, h: 10 })).toEqual([{ x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 }]);
+    expect(squarify([0, 0], box).every((r) => r.w === 0)).toBe(true);
+  });
+  it("inset shrinks evenly and never goes negative", () => {
+    expect(inset({ x: 0, y: 0, w: 10, h: 10 }, 2)).toEqual({ x: 2, y: 2, w: 6, h: 6 });
+    expect(inset({ x: 0, y: 0, w: 2, h: 10 }, 5)).toEqual({ x: 1, y: 5, w: 0, h: 0 });
+  });
+});
+
+describe("heatmap and treemap payloads", () => {
+  it("reads a well-formed heatmap and refuses a ragged one", () => {
+    const ok = { kind: "heatmap", rows: ["a", "b"], columns: ["x"], cells: [[1], [null]], min: 1, max: 1, aggregate: "sum", empty_cells: 1 };
+    expect(asHeatmap(ok)).toMatchObject({ rows: ["a", "b"], cells: [[1], [null]] });
+    expect(asHeatmap({ ...ok, cells: [[1, 2], [null, 1]] })).toBeNull();
+    expect(asHeatmap({ ...ok, cells: [[1]] })).toBeNull();
+    expect(asHeatmap({ ...ok, cells: [["x"], [1]] })).toBeNull();
+    expect(asHeatmap({ kind: "treemap" })).toBeNull();
+    expect(asHeatmap({ ...ok, min: null, max: null, rows: [], cells: [] })).toMatchObject({ min: null });
+  });
+  it("reads a treemap with one or two levels and refuses non-positive or deeper nodes", () => {
+    const nodes = [{ name: "a", value: 3, children: [{ name: "x", value: 3 }] }, { name: "b", value: 1, children: [] }];
+    expect(asTreemap({ kind: "treemap", total: 4, levels: 2, nodes })?.nodes[0]!.children).toHaveLength(1);
+    expect(asTreemap({ kind: "treemap", nodes: [{ name: "a", value: 0 }] })).toBeNull();
+    expect(asTreemap({ kind: "treemap", nodes: [{ name: "a", value: 1, children: [{ name: "x", value: 1, children: [{ name: "y", value: 1 }] }] }] })).toBeNull();
+    expect(asTreemap({ kind: "treemap" })).toBeNull();
+  });
+});
+
+describe("heatFill", () => {
+  it("is darker for bigger values on one hue", () => {
+    expect(heatFill(0, 0, 10).opacity).toBeLessThan(heatFill(10, 0, 10).opacity);
+    expect(heatFill(10, 0, 10).opacity).toBeCloseTo(1);
+    expect(heatFill(5, 5, 5).opacity).toBe(1); // a single value is not "low"
+  });
+  it("uses two hues when values cross zero, each darker away from zero", () => {
+    const pos = heatFill(8, -4, 8);
+    const neg = heatFill(-4, -4, 8);
+    expect(pos.fill).not.toBe(neg.fill);
+    expect(heatFill(1, -4, 8).opacity).toBeLessThan(pos.opacity);
+    expect(neg.opacity).toBeCloseTo(1);
+  });
+});
