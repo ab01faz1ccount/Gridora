@@ -96,7 +96,7 @@ export interface OperationDescriptor {
   type: string; label: string; category: string; description: string;
   params_schema: Record<string, unknown>; targets: ("sheet_range" | "data_table")[];
   destructive: boolean; supports_preview: boolean;
-  /** v0.7.0: extra targets the operation needs (join: 1), always a new table, and where a sheet-range run writes. */
+  /** v0.8.0: extra targets the operation needs (join: 1), always a new table, and where a sheet-range run writes. */
   extra_inputs?: number; creates_table?: boolean; sheet_output?: "in_place" | "new_table";
 }
 

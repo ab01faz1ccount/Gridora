@@ -382,7 +382,7 @@ def test_table_csv_export(tuser: Session) -> None:
     assert tuser.post(f"/api/v1/tables/{t.id}/export", json={"format": "xlsx"}).status_code == 400
 
 
-# ------------------------------------------------------- multi-input tools (contract 0.7.0)
+# ------------------------------------------------------- multi-input tools (contract 0.8.0)
 JOIN_TOOL: dict[str, Any] = {
     "name": "join with lookup",
     "pipeline": {

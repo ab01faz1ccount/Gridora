@@ -337,7 +337,7 @@ class OperationDescriptor(_Base):
     targets: list[Literal["sheet_range", "data_table"]]
     destructive: bool
     supports_preview: bool
-    # v0.7.0 (additive): how the operation fits pipelines and tools.
+    # v0.8.0 (additive): how the operation fits pipelines and tools.
     extra_inputs: int = 0  # extra targets it needs (join: 1); see PipelineStep.extra_targets
     creates_table: bool = False  # the result is always a NEW data table (the source is never changed)
     sheet_output: Literal["in_place", "new_table"] = "in_place"  # on a sheet range: write back, or a new table
@@ -441,7 +441,7 @@ class PipelineStep(_Base):
     schema_version: int = SCHEMA_VERSION
     params: dict[str, Any] = {}
     label: Optional[str] = None
-    # v0.7.0: extra inputs of a multi-input operation (e.g. the right-hand table of a join), like
+    # v0.8.0: extra inputs of a multi-input operation (e.g. the right-hand table of a join), like
     # Operation.extra_targets. `extra_target_inputs` names tool inputs of kind "table" that bind_tool
     # turns into `extra_targets` at run time (a saved tool cannot know the table in advance).
     extra_targets: list[Target] = []

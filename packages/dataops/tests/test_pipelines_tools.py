@@ -281,7 +281,7 @@ def test_a_saved_tool_runs_with_different_bindings(tctx: FakeExecContext) -> Non
     assert bad[1].errors[0].path == "/steps/1/params/keys/0/column" and tctx.store.for_owner("u1").versions("u1", "t1") == [1, 2, 3, 4, 5]
 
 
-# ------------------------------------------------------------ multi-input steps (contract 0.7.0)
+# ------------------------------------------------------------ multi-input steps (contract 0.8.0)
 def join_step(**extra: Any) -> PipelineStep:
     return PipelineStep(type="join", params={"how": "inner", "left_on": ["city"], "right_on": ["city"]}, **extra)
 
