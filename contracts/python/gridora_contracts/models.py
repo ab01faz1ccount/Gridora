@@ -480,7 +480,7 @@ class Tool(_Base):
 
 
 class TableCreatedResult(_Base):
-    """v0.7.0: the 200 answer of POST /documents/{id}/operations when the operation makes a NEW table (join,
+    """v0.8.0: the 200 answer of POST /documents/{id}/operations when the operation makes a NEW table (join,
     group_aggregate, pivot, unpivot, compare_tables, a sheet-range filter ...): the workbook did not change
     and has no history entry; `table` is the table that was added to the workspace."""
 
