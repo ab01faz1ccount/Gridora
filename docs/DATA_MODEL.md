@@ -92,8 +92,8 @@ OperationResult {
 
 Pipeline { id, name, steps: PipelineStep[], input_kind: "sheet_range"|"data_table" }
 PipelineStep { type: string, schema_version: number, params: object, label?: string,
-               extra_targets?: Target[],          // v0.7.0: e.g. the right-hand table of a join
-               extra_target_inputs?: string[] }   // v0.7.0: names of tool inputs of kind "table", bound to extra_targets at run time
+               extra_targets?: Target[],          // v0.8.0: e.g. the right-hand table of a join
+               extra_target_inputs?: string[] }   // v0.8.0: names of tool inputs of kind "table", bound to extra_targets at run time
 // flat; contracts/ is normative
 // Tool bindings: a param value {"$input": "<name>"} is replaced at run time (bind_tool).
 ```

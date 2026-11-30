@@ -473,7 +473,7 @@ class Tool(_Base):
 
 
 class TableToolRunRequest(_Base):
-    """v0.7.0: POST /tables/{id}/tools/{tool_id}/run (a job). Runs a `data_table` tool on that table: every step
+    """v0.8.0: POST /tables/{id}/tools/{tool_id}/run (a job). Runs a `data_table` tool on that table: every step
     writes one table version and becomes its own undoable history entry; a failure keeps none of them."""
 
     inputs: dict[str, Any] = {}
