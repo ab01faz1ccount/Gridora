@@ -148,3 +148,37 @@ So the dataops adapter costs about **7 microseconds per cell** (~1.35 s for 190k
 
 ## Known limits of this measurement
 Single machine, single core, small RAM; synthetic data (Persian-heavy text, 10% nulls, 10% duplicates); 5 runs per case; times can vary by a few tens of percent between runs (compare the worst column); the join benchmark uses ~10 matches per key; larger-than-memory data was not tested.
+
+
+## Large data: 1,000,000 and 3,000,000 rows (`benchmarks/big.py`)
+
+Same status as above: **measured on one small machine (1 core, 4 GB, polars 2.x), one timed call per case; expect ±30% noise.** Data is generated vectorised from a hash of the row number (7 columns: id, 7-digit text key with N/10 distinct values, city, month, amount, qty with 10% nulls, a name with Arabic-variant letters); joins use a lookup table of N/10 rows; `compare_tables` uses a second version with 1% of the amounts changed, 0.5% of the rows removed and 0.5% new. Every case runs in a fresh subprocess through the public executor and the real `ParquetTableStore`; "apply" includes reading the input, planning and writing the result. "+MB" is the growth of the process peak over its state after loading the three input tables (that is what the operation itself needs).
+
+| Operation | 1M s | 1M +MB | 3M s | 3M +MB |
+|---|---:|---:|---:|---:|
+| join (N x N/10 keys, left) | 0.75 | 94 | 2.7 | 119 |
+| join (inner, trim + case + Persian variants on the text key) | 1.31 | 92 | 4.7 | 195 |
+| group_aggregate (12 groups, 3 aggregates) | 0.10 | 0 | 0.26 | 0 |
+| group_aggregate (N/10 keys, 3 aggregates) | 0.30 | 24 | 0.86 | 40 |
+| group_aggregate (N/10 keys, variants, sorted) | 0.60 | 51 | 1.64 | 114 |
+| pivot (12 x 12) | 0.27 | 0 | 0.99 | 0 |
+| pivot (N/10 keys x 12 months) | 0.68 | 4 | 2.62 | 0 |
+| unpivot (3 value columns, 3M -> 9M rows) | 0.50 | 57 | 1.99 | 105 |
+| map_values (N values, N/10 mapping) | 0.60 | 85 | 1.81 | 199 |
+| compare_tables (N vs N, 1% changed) | 1.20 | 324 | 4.08 | 798 |
+| remove_duplicates (key, keep max amount) | 0.40 | 41 | 1.40 | 83 |
+| remove_duplicates (key, most_filled) | 0.48 | 34 | 1.35 | 89 |
+| remove_duplicates (key, first) | 0.35 | 55 | 1.00 | 147 |
+| sort (text + number) | 1.49 | 137 | 4.44 | 404 |
+| clean_text (Persian options, 1 column) | 0.58 | 0 | 1.84 | 0 |
+| 4-step pipeline (clean_text, dedupe keep max, computed_column, sort), in-memory hand-off | - | - | 3.4 | 0 |
+| the same pipeline without the hand-off (re-reads each step) | - | - | 6.5 | 0 |
+
+**Reading it:** everything scales linearly (3x the rows = 2.5-3.5x the time), nothing is quadratic, and the memory an operation adds is a small multiple of one table (the input itself is ~140 MB per million rows here). The in-memory hand-off between pipeline steps halves the pipeline time and adds no memory.
+
+**What this run found and changed (both with the numbers before / after, 1M rows):**
+- `compare_tables` first held four copies of every compared column and sorted the whole joined table before dropping unchanged rows: **+880 MB, 1.25 s -> +324 MB, 1.2 s** (one lazy streaming plan; the unchanged rows are dropped before the sort). At 3M rows the first version would have needed ~2.6 GB on top of the inputs.
+- `remove_duplicates` with a keep rule sorted the whole table: **+165 MB -> +41 MB** (it now ranks a narrow table of keys and the compared value, then keeps the winners with a semi-join, in the original order).
+- `unpivot` had no size guard: rows x value columns is now capped at 50,000,000 (`result_too_large`, `/params/value_columns`), before anything is computed. `join` (5,000,000 matched pairs, counted before it materialises) and `pivot` (200 columns) already had such guards; the new tests pin all three.
+
+**Not measured:** the HTTP/API layer, the real engine's sheet ranges (a sheet range is capped by cell count, not by this), and anything above 3M rows on this machine (the 4 GB limit is the reason).

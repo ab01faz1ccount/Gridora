@@ -50,24 +50,24 @@ class RemoveDuplicatesOp(OperationSpec):
                     e = e.str.to_lowercase()
             keys.append(e.alias(f"__d{i}"))
         names = [f"__d{i}" for i in range(len(keys))]
-        work = frame.with_columns(keys)
         if params.keep in ("first", "last"):
+            work = frame.with_columns(keys)
             out = work.unique(subset=names, keep=params.keep, maintain_order=True).select(frame.columns)
             return OpOutput(out)
-        # a rule picks the winner of each group; the winners stay in their original order
+        # a rule picks the winner of each group on a NARROW table (keys, the value to compare, a row number): sorting
+        # the whole table for this tripled the memory of a large one. The winners are then kept in their original order.
         row = "__row"
         if params.keep == "most_filled":
-            score = pl.sum_horizontal([self._filled(frame, c) for c in frame.columns]).alias("__score")
-            work = work.with_row_index(row).with_columns(score)
-            order, descending = ["__score", row], [True, False]
+            rank = pl.sum_horizontal([self._filled(frame, c) for c in frame.columns]).alias("__rank")
+            order, descending = ["__rank", row], [True, False]
         else:
             assert params.by_column is not None
-            work = work.with_row_index(row).with_columns(pl.col(params.by_column).alias("__by"))
-            big = params.keep == "max"
-            order, descending = ["__by", row], [big, False]
-        winners = (work.sort(order, descending=descending, nulls_last=True, maintain_order=True)
-                   .unique(subset=names, keep="first", maintain_order=True))
-        out = winners.sort(row).select(frame.columns)
+            rank = pl.col(params.by_column).alias("__rank")
+            order, descending = ["__rank", row], [params.keep == "max", False]
+        narrow = frame.select([*keys, rank]).with_row_index(row)
+        winners = (narrow.sort(order, descending=descending, nulls_last=True, maintain_order=True)
+                   .unique(subset=names, keep="first", maintain_order=True).select(row))
+        out = frame.with_row_index(row).join(winners, on=row, how="semi", maintain_order="left").drop(row)
         return OpOutput(out)
 
     @staticmethod
