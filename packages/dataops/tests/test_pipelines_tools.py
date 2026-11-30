@@ -366,7 +366,7 @@ def test_an_unbound_table_input_cannot_run_and_table_inputs_are_checked_at_desig
     assert any("table input" in e.message for e in EX.validate_tool(misplaced, tgt))
 
 
-# ------------------------------------------------------------ input defaults (contract 0.7.0)
+# ------------------------------------------------------------ input defaults (contract 0.8.0)
 def test_an_input_default_stands_in_for_a_missing_value_and_a_given_value_wins() -> None:
     t = tool(step("fill", mode="constant", value=ph("v")), inputs=[ToolInput(name="v", kind="value", label="v", required=False, default=0)])
     assert EX.bind_tool(t, {}).steps[0].params["value"] == 0
