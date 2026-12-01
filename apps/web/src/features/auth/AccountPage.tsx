@@ -31,10 +31,11 @@ export function AccountPage() {
   }
 
   return (
-    <section className="content" aria-labelledby="account-title">
-      <h1 id="account-title">{t("account.title")}</h1>
-      <p>{t("account.signedInAs")} <b dir="ltr">{session.data?.user.username}</b></p>
-      <form className="card" onSubmit={onSubmit} aria-labelledby="pw-title">
+    <section className="auth auth-inline" aria-labelledby="account-title">
+      <div className="auth-backdrop" aria-hidden="true" />
+      <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="pw-title">
+        <h1 id="account-title">{t("account.title")}</h1>
+        <p className="muted">{t("account.signedInAs")} <b dir="ltr">{session.data?.user.username}</b></p>
         <h2 id="pw-title">{t("account.changePassword")}</h2>
         <TextField label={t("account.current")} type="password" value={current} autoComplete="current-password" dir="ltr"
           required onChange={(e) => setCurrent(e.target.value)} />

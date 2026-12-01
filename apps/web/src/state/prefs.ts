@@ -60,3 +60,20 @@ export const usePrefs = create<PrefsState>((set, get) => ({
 export function reloadPrefs(): void {
   usePrefs.setState(readPrefs());
 }
+
+/** A remembered on/off choice of the interface (e.g. the feature row is open); guarded like the prefs. */
+export function readFlag(name: string): boolean {
+  try {
+    return localStorage.getItem(`gridora.${name}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeFlag(name: string, on: boolean): void {
+  try {
+    localStorage.setItem(`gridora.${name}`, on ? "1" : "0");
+  } catch {
+    /* storage blocked: the choice is simply not remembered */
+  }
+}

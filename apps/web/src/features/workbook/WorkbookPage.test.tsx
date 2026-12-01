@@ -50,7 +50,8 @@ function server() {
   });
 }
 
-function page() {
+function page(featuresOpen = true) {
+  localStorage.setItem("gridora.features", featuresOpen ? "1" : "0");
   usePrefs.setState({ digits: "latin", locale: "en" });
   useUi.setState({ toasts: [] });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -279,5 +280,36 @@ describe("WorkbookPage header filter", () => {
     page();
     await ready();
     await waitFor(() => expect(screen.getByRole("button", { name: "Filter" })).toBeDisabled());
+  });
+});
+
+describe("WorkbookPage feature row", () => {
+  it("starts closed behind one button, shows the features when it is pressed, and remembers the choice", async () => {
+    server();
+    const user = userEvent.setup();
+    const { unmount } = page(false);
+    await ready();
+    expect(screen.queryByRole("button", { name: "Find" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Features" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Find" })).toBeInTheDocument();
+    expect(localStorage.getItem("gridora.features")).toBe("1");
+    unmount();
+    vi.restoreAllMocks();
+  });
+
+  it("tools and charts open as a popup in the middle, not a side panel", async () => {
+    server();
+    const user = userEvent.setup();
+    page();
+    await ready();
+    await user.click(screen.getByRole("button", { name: "Tools" }));
+    const dialog = await screen.findByRole("dialog", { name: "Saved tools" });
+    expect(dialog).toBeInTheDocument();
+    expect(document.querySelector(".wbs-panel")).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -74,19 +74,20 @@ describe("signed out", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("90");
   });
 
-  it("login success shows the workspaces and keeps the CSRF token for later calls", async () => {
+  it("login success lands on the home page and keeps the CSRF token for later calls", async () => {
     const m = mockApi({
       ...signedOut,
       "POST /auth/login": () => ok(ME),
       "GET /workspaces": () => ok([WS("w1", "فروش ۱۴۰۵")]),
+      "GET /workspaces/w1/files": () => ok([]),
     });
     renderApp();
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(fa["auth.username"]), "alice");
     await user.type(screen.getByLabelText(fa["auth.password"]), "correct horse battery");
     await user.click(screen.getByRole("button", { name: fa["auth.submit"] }));
-    expect(await screen.findByText("فروش ۱۴۰۵")).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/workspaces");
+    expect(await screen.findByRole("heading", { name: fa["home.recent"] })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/home");
     expect(m.calls.find((c) => c.path === "/auth/login")?.body).toEqual({
       username: "alice",
       password: "correct horse battery",
@@ -94,7 +95,11 @@ describe("signed out", () => {
   });
 });
 
+const openSettings = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: fa["nav.settings"] }));
+
 describe("signed in", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/workspaces")); // the workspace screen still exists, just not on the way in
   function signedInApi(extra: Record<string, Handler> = {}, list = [WS("w1", "Alpha")]) {
     return mockApi({ "GET /auth/me": () => ok(ME), "GET /workspaces": () => ok(list), ...extra });
   }
@@ -103,7 +108,6 @@ describe("signed in", () => {
     signedInApi();
     renderApp();
     expect(await screen.findByText("Alpha")).toBeInTheDocument();
-    expect(screen.getByText("alice")).toBeInTheDocument();
     // Persian digits by default (display only)
     expect(screen.getByText(/[۰-۹]{4}/)).toBeInTheDocument();
   });
@@ -119,6 +123,7 @@ describe("signed in", () => {
     renderApp();
     const user = userEvent.setup();
     await screen.findByText("Alpha");
+    await openSettings(user);
     await user.click(screen.getByRole("button", { name: fa["nav.language"] }));
     expect(await screen.findByRole("heading", { name: en["workspaces.title"] })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe("ltr");
@@ -131,6 +136,7 @@ describe("signed in", () => {
     renderApp();
     const user = userEvent.setup();
     await screen.findByText("Alpha");
+    await openSettings(user);
     await user.selectOptions(screen.getByLabelText(fa["nav.digits"]), "latin");
     await user.selectOptions(screen.getByLabelText(fa["nav.calendar"]), "jalali");
     expect(screen.getByText(/1405/)).toBeInTheDocument();
@@ -253,9 +259,81 @@ describe("signed in", () => {
     renderApp();
     const user = userEvent.setup();
     await screen.findByText("Alpha");
+    await openSettings(user);
     await user.click(screen.getByRole("button", { name: fa["nav.logout"] }));
     expect(await screen.findByRole("heading", { name: fa["auth.title"] })).toBeInTheDocument();
     expect(m.calls.find((c) => c.path === "/auth/logout")?.headers["X-CSRF-Token"]).toBe("csrf-1");
     expect(screen.queryByText("Alpha")).toBeNull(); // no data of the previous user stays cached
+  });
+});
+
+describe("home", () => {
+  const FILE = (id: string, name: string, at: string, over: object = {}) => ({
+    id, workspace_id: "w1", owner_id: "u1", kind: "workbook", display_name: name, size_bytes: 2048, sha256: "", created_at: at, ...over,
+  });
+  const homeApi = (files: unknown[], extra: Record<string, Handler> = {}) =>
+    mockApi({ "GET /auth/me": () => ok(ME), "GET /workspaces": () => ok([WS("w1", "Alpha")]), "GET /workspaces/w1/files": () => ok(files), ...extra });
+
+  it("is where a signed-in user starts: two actions and the recent files as cards, newest first", async () => {
+    homeApi([FILE("f1", "Old", "2026-10-01T10:00:00Z"), FILE("f2", "Fresh", "2026-11-01T10:00:00Z"), FILE("t1", "tbl", "2026-11-02T10:00:00Z", { kind: "table" })]);
+    renderApp();
+    expect(await screen.findByRole("heading", { name: fa["home.recent"] })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/home");
+    expect(screen.getByRole("button", { name: new RegExp(fa["home.new"]) })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: new RegExp(fa["home.import"]) })).toBeInTheDocument();
+    const cards = await screen.findAllByRole("listitem");
+    expect(cards.map((c) => c.querySelector(".file-name")?.textContent)).toEqual(["Fresh", "Old"]);
+  });
+
+  it("with no files it says what to do", async () => {
+    homeApi([]);
+    renderApp();
+    expect(await screen.findByText(fa["home.empty"])).toBeInTheDocument();
+  });
+
+  it("a card opens its file as a workbook", async () => {
+    const m = homeApi([FILE("f1", "Sales", "2026-11-01T10:00:00Z")], {
+      "POST /files/f1/open": () => ok({ id: "11111111-1111-1111-1111-111111111111" }),
+    });
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: fa["home.cardOpen"].replace("{name}", "Sales") }));
+    await waitFor(() => expect(window.location.pathname).toBe("/workbooks/11111111-1111-1111-1111-111111111111"));
+    expect(m.calls.some((c) => c.path === "/files/f1/open")).toBe(true);
+  });
+
+  it("History shows the latest changes in a popup without leaving home", async () => {
+    homeApi([FILE("f1", "Sales", "2026-11-01T10:00:00Z")], {
+      "POST /files/f1/open": () => ok({ id: "wb1" }),
+      "GET /documents/wb1/history?limit=50": () => ok([
+        { id: "h1", document_id: "wb1", seq: 1, operation: { params: { count: 3 } }, delta: {}, label: "history.cell_edit", created_at: "2026-11-02T10:00:00Z", undone: false },
+      ]),
+    });
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: fa["home.historyOf"].replace("{name}", "Sales") }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(new RegExp(fa["history.cell_edit"]))).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/home");
+  });
+
+  it("New file asks for a name, makes the workspace if there is none, and creates the workbook", async () => {
+    const m = mockApi({
+      "GET /auth/me": () => ok(ME),
+      "GET /workspaces": () => ok([]),
+      "POST /workspaces": () => ({ status: 201, body: { data: WS("w9", "x") } }),
+      "POST /workspaces/w9/files/new": () => ok({ file: FILE("n1", "Budget", "2026-11-03T10:00:00Z"), job_id: "j1" }),
+      "GET /jobs/j1": () => ok({ id: "j1", status: "running" }),
+    });
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: new RegExp(fa["home.new"]) }));
+    const dialog = screen.getByRole("dialog");
+    const input = within(dialog).getByLabelText(fa["newFile.name"]);
+    await user.clear(input);
+    await user.type(input, " Budget ");
+    await user.click(within(dialog).getByRole("button", { name: fa["newFile.create"] }));
+    await waitFor(() => expect(m.calls.some((c) => c.path === "/workspaces/w9/files/new")).toBe(true));
+    expect(m.calls.find((c) => c.path === "/workspaces/w9/files/new")?.body).toEqual({ name: "Budget" });
   });
 });

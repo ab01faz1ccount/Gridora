@@ -6,6 +6,7 @@ import { keys } from "@/api/hooks";
 import { App } from "@/app/App";
 import { useUi } from "@/state/ui";
 import "@/styles/app.css";
+import "@/styles/brand.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {
