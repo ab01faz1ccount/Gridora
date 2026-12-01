@@ -705,3 +705,98 @@ def test_deleting_a_tool_takes_its_versions_with_it(tuser: Session) -> None:
     assert tuser.get(f"/api/v1/tools/{tid}").status_code == 404
     assert tuser.get(f"/api/v1/tools/{tid}/versions").status_code == 404
     assert tuser.get(f"/api/v1/tools/{tid}/versions/1").status_code == 404
+
+
+# ---------------------------------------------------- map_values through the API
+def _lookup_table(s: Session, ws: str) -> DataTable:
+    cols = [{"name": "name", "dtype": "string"}, {"name": "label", "dtype": "string"}]
+    rows = [["علی", "A"], ["رضا", "B"]]
+    r = s.post(f"/api/v1/workspaces/{ws}/tables", json={"name": "L", "columns": cols, "rows": rows})
+    assert r.status_code == 201, r.text
+    return DataTable.model_validate(r.json()["data"])
+
+
+def _names(s: Session, tid: str, col: int = 0) -> list[Any]:
+    return [r[col] for r in s.get(f"/api/v1/tables/{tid}/rows").json()["data"]["rows"]]
+
+
+def test_map_values_previews_runs_and_undoes_with_a_second_table(tuser: Session) -> None:
+    ws = _ws(tuser)
+    t, lk = _make(tuser, ws), _lookup_table(tuser, ws)
+    op = {
+        "type": "map_values",
+        "target": {"kind": "data_table", "table_id": t.id},
+        "params": {
+            "column": "name",
+            "lookup_key": "name",
+            "lookup_value": "label",
+            "output": "replace",
+        },
+        "extra_targets": [{"kind": "data_table", "table_id": lk.id}],
+    }
+    pv = tuser.post(f"/api/v1/tables/{t.id}/operations/preview", json=op)
+    assert pv.status_code == 200, pv.text
+    previewed = [r[0] for r in pv.json()["data"]["rows"]]
+    assert previewed == ["A", "B", "ب"] and _names(tuser, t.id) == [
+        "علی",
+        "رضا",
+        "ب",
+    ]  # a preview changes nothing
+
+    job = _table_job(tuser, t.id, {"operation": op, "base_seq": 0})
+    assert job["status"] == "succeeded", job
+    assert _names(tuser, t.id) == previewed  # the preview showed exactly what the run wrote
+    assert tuser.post(f"/api/v1/tables/{t.id}/undo").status_code == 200
+    assert _names(tuser, t.id) == ["علی", "رضا", "ب"]
+
+
+def test_a_saved_tool_with_a_table_input_translates_any_table_it_is_pointed_at(
+    tuser: Session,
+) -> None:
+    ws = _ws(tuser)
+    first, second, lk = _make(tuser, ws), _make(tuser, ws), _lookup_table(tuser, ws)
+    tool = {
+        "name": "translate names",
+        "pipeline": {
+            "name": "p",
+            "input_kind": "data_table",
+            "steps": [
+                {
+                    "type": "map_values",
+                    "params": {
+                        "column": {"$input": "col"},
+                        "lookup_key": "name",
+                        "lookup_value": "label",
+                        "output": "new_column",
+                        "output_name": "label",
+                        "unmatched": "constant",
+                        "unmatched_value": {"$input": "other"},
+                    },
+                    "extra_target_inputs": ["lookup"],
+                }
+            ],
+        },
+        "inputs": [
+            {"name": "col", "kind": "column", "label": "column"},
+            {
+                "name": "other",
+                "kind": "value",
+                "label": "for unknown names",
+                "required": False,
+                "default": "?",
+            },
+            {"name": "lookup", "kind": "table", "label": "lookup table"},
+        ],
+    }
+    saved = tuser.post("/api/v1/tools", json=tool)
+    assert saved.status_code == 201, saved.text
+    tid = saved.json()["data"]["id"]
+    table_ref = {"kind": "data_table", "table_id": lk.id}
+    for target in (first, second):  # the same saved tool, two different datasets
+        job = _table_tool_run(tuser, target.id, tid, {"col": "name", "lookup": table_ref})
+        assert job["status"] == "succeeded", job
+        assert _names(tuser, target.id, 2) == ["A", "B", "?"]  # the default fills the unknown "ب"
+    missing = _table_tool_run(tuser, first.id, tid, {"col": "name"}, base_seq=1)
+    assert missing["status"] == "failed" and missing["error"]["code"] == "validation_failed", (
+        missing
+    )

@@ -7,6 +7,7 @@ from typing import Any
 import polars as pl
 
 from .errors import DataOpsError, pointer
+from .persian.chars import variant_fold
 
 
 def is_text(dtype: pl.DataType) -> bool:
@@ -57,4 +58,16 @@ def coerce_scalar(value: Any, dtype: pl.DataType, ptr: str) -> Any:
     raise DataOpsError("type_mismatch", f"value does not fit a {dtype} column", path=ptr)
 
 
-__all__ = ["coerce_scalar", "is_text", "pointer", "text_columns", "unique_name"]
+def text_key(e: pl.Expr, *, trim: bool = False, case_sensitive: bool = True, ignore_variants: bool = False) -> pl.Expr:
+    """The form of a text value that decides whether two values are 'the same' in a key: spaces, Arabic/Persian letter
+    variants and English case can each be ignored. One definition for join, map_values and compare_tables."""
+    if trim:
+        e = e.str.strip_chars()
+    if ignore_variants:
+        e = variant_fold(e)
+    if not case_sensitive:
+        e = e.str.to_lowercase()
+    return e
+
+
+__all__ = ["coerce_scalar", "is_text", "pointer", "text_columns", "text_key", "unique_name"]

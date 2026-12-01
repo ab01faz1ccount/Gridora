@@ -6,7 +6,7 @@ Every operation is registered via an `OperationDescriptor`. All are previewable 
 |---|---|---|---|---|
 | Order | `sort` | Sort by one or more columns, asc/desc, Persian-aware | sheet, table | No (undoable) |
 | Select | `filter` | Show rows matching conditions (text, number, date, empty) | sheet, table | No |
-| Clean | `remove_duplicates` | Remove duplicate rows by chosen columns | sheet, table | **Yes** |
+| Clean | `remove_duplicates` | Remove duplicate rows by chosen columns; which row stays is a rule: first, last, largest/smallest value of a column (e.g. the newest), or the most complete row | sheet, table | **Yes** |
 | Clean | `find_replace` | Find/replace in range or column, whole-cell or partial | sheet, table | **Yes** |
 | Clean | `fill` | Fill empty cells down/up/with value | sheet, table | No |
 | Clean | `clean_text` | Trim, case change, remove extra spaces, normalize Persian/Arabic letters and digits | sheet, table | **Yes** |
@@ -18,6 +18,8 @@ Every operation is registered via an `OperationDescriptor`. All are previewable 
 | Analyze | `pivot` | Rows, columns, values, aggregation | table → new table/sheet | No |
 | Analyze | `unpivot` | Wide to long | table → new table | No |
 | Combine | `join` | Merge two tables on keys (inner/left/right/outer) | table + table | No |
+| Calculate | `map_values` | Translate the values of a column with a mapping table (code → name) without changing the row count; unmatched values stay, become empty or a constant; a repeated key is an error or first/last | sheet, table (+ mapping table) | No |
+| Analyze | `compare_tables` | What changed between two datasets by key: `added`, `removed`, `changed` (with the changed columns) and both values side by side; keys must be unique (empty keys are never matched) | table + table → new table | No |
 | Dates | `convert_calendar` | Gregorian ↔ Jalali | sheet, table | **Yes** |
 
 Rules:

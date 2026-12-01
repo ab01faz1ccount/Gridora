@@ -8,7 +8,7 @@ from gridora_contracts.models import Warning_
 from pydantic import Field
 
 from ..errors import DataOpsError, pointer, verr
-from ..persian.chars import variant_fold
+from ..ops_common import text_key
 from ..spec import OperationSpec, OpOutput, ParamsModel, PlanEnv
 
 MAX_MATCHED_ROWS = 5_000_000
@@ -92,12 +92,8 @@ class JoinOp(OperationSpec):
                                                   message=f"'{name}' holds integers beyond 2^53 that are compared with "
                                                           "decimals: nearby values can match each other"))
             elif fa == "text":
-                if params.trim:
-                    ex_l, ex_r = ex_l.str.strip_chars(), ex_r.str.strip_chars()
-                if params.ignore_variants:
-                    ex_l, ex_r = variant_fold(ex_l), variant_fold(ex_r)
-                if not params.case_sensitive:
-                    ex_l, ex_r = ex_l.str.to_lowercase(), ex_r.str.to_lowercase()
+                opts = {"trim": params.trim, "case_sensitive": params.case_sensitive, "ignore_variants": params.ignore_variants}
+                ex_l, ex_r = text_key(ex_l, **opts), text_key(ex_r, **opts)
             lk.append(ex_l.alias(f"__jk{i}"))
             rk.append(ex_r.alias(f"__jk{i}"))
         names = [f"__jk{i}" for i in range(len(lk))]
