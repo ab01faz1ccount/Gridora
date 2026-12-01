@@ -7,19 +7,19 @@ body { background: var(--bg); background-image: radial-gradient(60rem 30rem at 8
 .btn-primary { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight: 700; }
 .btn-primary:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--lime), 0 0 22px rgba(199, 255, 46, 0.35); }
 .btn-danger { background: transparent; }
-.btn[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); box-shadow: inset 0 -2px 0 var(--lime); }
+.btn[aria-pressed="true"] { border-color: var(--hi); color: var(--hi); box-shadow: inset 0 -2px 0 var(--hi); }
 .gv-host .btn, .sheet-light .btn { background: var(--surface); }
 input, select { background: var(--surface-2); border-color: var(--border); border-radius: 8px; }
 input:focus-visible, select:focus-visible { outline-color: var(--lime); }
 
 /* top bar: slim, with a lime light along its lower edge */
-.topbar { position: relative; gap: 10px; padding-block: 6px; padding-inline: 14px; background: var(--ink);
+.topbar { position: relative; gap: 10px; padding-block: 6px; padding-inline: 14px; background: var(--chrome);
   border-block-end: 1px solid var(--border); flex-wrap: nowrap; }
 .topbar::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 1px; background: var(--edge); opacity: 0.8; }
 .topbar .btn, .topbar .nav-link { padding-block: 3px; padding-inline: 10px; font-size: 0.85rem; }
-.nav-link { font: inherit; cursor: pointer; background: transparent; color: var(--gray-1); border: 1px solid transparent;
+.nav-link { font: inherit; cursor: pointer; background: transparent; color: var(--muted-strong); border: 1px solid transparent;
   border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-.nav-link:hover, .nav-link:focus-visible { color: var(--lime); border-color: rgba(199, 255, 46, 0.4); }
+.nav-link:hover, .nav-link:focus-visible { color: var(--hi); border-color: rgba(199, 255, 46, 0.4); }
 
 .logo { display: inline-flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; background: none; border: 0;
   padding: 0; cursor: pointer; font: inherit; }
@@ -61,7 +61,7 @@ input:focus-visible, select:focus-visible { outline-color: var(--lime); }
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
 .file-card:hover, .file-card:focus-within { transform: translateY(-3px); border-color: rgba(199, 255, 46, 0.5); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4), var(--glow); }
 .file-open { display: grid; gap: 6px; justify-items: start; text-align: start; padding: 16px 14px 10px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.file-icon { inline-size: 40px; block-size: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--lime);
+.file-icon { inline-size: 40px; block-size: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--hi);
   background: rgba(199, 255, 46, 0.1); border: 1px solid rgba(199, 255, 46, 0.3); font-size: 1.2rem; }
 .file-name { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-meta { font-size: 0.78rem; }
@@ -76,7 +76,7 @@ input:focus-visible, select:focus-visible { outline-color: var(--lime); }
 .auth-backdrop { position: absolute; inset: 0; z-index: -1;
   background: radial-gradient(40rem 26rem at 50% 45%, rgba(199, 255, 46, 0.1), transparent 65%), radial-gradient(28rem 20rem at 15% 90%, rgba(150, 191, 138, 0.1), transparent 70%); }
 .auth-window { position: relative; inline-size: min(400px, 100%); padding: 28px 26px; gap: 14px; border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(6px);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), var(--glow); }
 .auth-window::before { content: ""; position: absolute; inset-inline: 18px; inset-block-start: 0; block-size: 1px; background: var(--edge); }
 .auth-window h1 { margin: 0; font-size: 1.15rem; }
@@ -121,25 +121,72 @@ input:focus-visible, select:focus-visible { outline-color: var(--lime); }
 
 /* ---- workbook: slim top row with the ☰ button; the feature buttons slide out one by one ----
    Everything about how they appear is in these few variables (the opening animation can be re-tuned here). */
-.wbs-top { --reveal-step: 55ms; --reveal-dur: 0.3s; --reveal-ease: cubic-bezier(0.2, 0.8, 0.2, 1); --reveal-from: -18px; gap: 8px; }
-[dir="rtl"] .wbs-top { --reveal-from: 18px; }
-.feat-toggle { inline-size: 36px; block-size: 32px; flex: none; display: grid; place-items: center; cursor: pointer; background: var(--surface-2);
-  border: 1px solid var(--border); border-radius: 8px; transition: box-shadow 0.18s ease, border-color 0.18s ease; }
-.feat-toggle:hover, .feat-toggle[aria-expanded="true"] { border-color: var(--lime); box-shadow: var(--glow); }
-.feat-bars, .feat-bars::before, .feat-bars::after { display: block; inline-size: 16px; block-size: 2px; border-radius: 2px; background: var(--lime); content: ""; transition: transform 0.2s ease; }
-.feat-bars { position: relative; }
-.feat-bars::before { position: absolute; inset-block-start: -5px; }
-.feat-bars::after { position: absolute; inset-block-start: 5px; }
-.feat-toggle[aria-expanded="true"] .feat-bars { background: transparent; }
-.feat-toggle[aria-expanded="true"] .feat-bars::before { transform: translateY(5px) rotate(45deg); }
-.feat-toggle[aria-expanded="true"] .feat-bars::after { transform: translateY(-5px) rotate(-45deg); }
-.feat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.reveal-item { display: inline-flex; animation: reveal-in var(--reveal-dur) var(--reveal-ease) both; animation-delay: calc(var(--i, 0) * var(--reveal-step)); }
-@keyframes reveal-in { from { opacity: 0; transform: translateX(var(--reveal-from)) scale(0.92); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .reveal-item { animation: none; } }
+.wbs-top { gap: 8px; min-block-size: 48px; }
+/* ---- the ☰ gooey menu: round buttons ooze out along a gentle arc, toward the end side. Tuning knobs: --d (button size),
+   --step (distance between buttons), --open-ms / --close-ms, and the blur in GooeyMenu.tsx ("How gooey: low"). ---- */
+.goo { --d: 38px; --step: 44px; --sgn: 1; --open-ms: 560ms; --close-ms: 340ms; --stagger: 45ms;
+  position: relative; flex: none; inline-size: var(--d); block-size: 48px; }
+[dir="rtl"] .goo { --sgn: -1; }
+.goo[data-open="true"] { inline-size: calc(var(--d) + var(--n) * var(--step)); }
+.goo-defs { position: absolute; }
+.goo-layer { position: absolute; inset-block: 0; inset-inline-start: 0; inset-inline-end: calc(var(--n) * var(--step) * -1); pointer-events: none; filter: var(--f); }
+.goo-drop, .goo-btn { position: absolute; inset-block-start: 5px; inset-inline-start: 0; inline-size: var(--d); block-size: var(--d); border-radius: 50%; }
+.goo-drop { background: var(--goo-bg); }
+.goo-drop:not(.goo-drop-main), .goo-item { transform: translate(0, 0) scale(0.35);
+  transition: transform var(--close-ms) cubic-bezier(0.5, 0, 0.75, 0.4) calc((var(--n) - var(--i)) * 22ms); }
+.goo[data-open="true"] .goo-drop:not(.goo-drop-main), .goo[data-open="true"] .goo-item {
+  transform: translate(calc(var(--i) * var(--step) * var(--sgn)), var(--y)) scale(1);
+  transition: transform var(--open-ms) cubic-bezier(0.34, 1.7, 0.5, 1) calc(var(--i) * var(--stagger)); }
+.goo-btn { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--goo-fg); cursor: pointer; }
+.goo-btn svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 0.18s ease; }
+.goo-btn:hover:not(:disabled) svg { transform: scale(1.14); }
+.goo-btn:focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+.goo-item { opacity: 0; visibility: hidden; transition-property: transform, opacity, visibility; }
+.goo[data-open="true"] .goo-item { opacity: 1; visibility: visible; }
+.goo-item[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--goo-fg); }
+.goo-item:disabled { cursor: not-allowed; }
+.goo[data-open="true"] .goo-item:disabled { opacity: 0.4; }
+@media (max-width: 640px) { .goo { --step: 40px; --d: 36px; } .goo-layer { filter: var(--f-s); } }
+@media (prefers-reduced-motion: reduce) {
+  .goo-layer { filter: none; }
+  .goo-drop:not(.goo-drop-main), .goo-item { transform: translate(calc(var(--i) * var(--step) * var(--sgn)), var(--y)); opacity: 0;
+    transition: opacity 0.2s ease; }
+  .goo[data-open="true"] .goo-drop:not(.goo-drop-main), .goo[data-open="true"] .goo-item { transition: opacity 0.2s ease; opacity: 1; }
+  .goo-drop:not(.goo-drop-main) { visibility: hidden; }
+  .goo[data-open="true"] .goo-drop:not(.goo-drop-main) { visibility: visible; }
+}
+.choice-list { display: grid; gap: 8px; }
+
+/* ---- theme: dark chrome by default; the light theme swaps black and white so chrome and sheet never merge ---- */
+.theme-toggle { inline-size: 34px; block-size: 34px; display: grid; place-items: center; padding: 0; cursor: pointer; background: transparent;
+  color: var(--muted-strong); border: 1px solid transparent; border-radius: 50%; transition: color 0.2s ease, border-color 0.2s ease; }
+.theme-toggle:hover, .theme-toggle:focus-visible { color: var(--hi); border-color: var(--hi); }
+.theme-toggle svg { overflow: visible; }
+.tt-sun, .tt-cut, .tt-rays { transform-box: view-box; transform-origin: 12px 12px; transition-duration: var(--tt-ms, 520ms); transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-property: transform; }
+/* light = sun: small disc, rays out, cutter parked away */
+.tt-sun { transform: scale(0.62); }
+.tt-cut { transform: translate(14px, -14px); }
+.tt-rays { transform: scale(1) rotate(0deg); }
+/* dark = moon: disc grows, rays shrink into the centre, cutter slides over and leaves a crescent */
+.theme-toggle[data-mode="dark"] .tt-sun { transform: scale(1); }
+.theme-toggle[data-mode="dark"] .tt-cut { transform: translate(0, 0); }
+.theme-toggle[data-mode="dark"] .tt-rays { transform: scale(0) rotate(90deg); }
+html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+  transition: background-color 0.52s ease, color 0.52s ease, border-color 0.52s ease, fill 0.52s ease, box-shadow 0.52s ease !important; }
+html.theme-anim .tt-sun, html.theme-anim .tt-cut, html.theme-anim .tt-rays { transition: transform 0.52s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .tt-sun, .tt-cut, .tt-rays { transition: none; }
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after { transition: none !important; }
+}
+
+/* ---- the sign-in orb ---- */
+.auth-backdrop { display: grid; place-items: center; }
+.auth-theme { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; z-index: 1; }
+.orb { display: block; max-inline-size: 100vw; max-block-size: 100vh; opacity: 0.9; }
 .wbs-name { font-size: 0.95rem; max-inline-size: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gray-1); }
 .wbs-top .btn, .wbs-top select, .wbs-task .btn, .wbs-format .btn { padding-block: 3px; font-size: 0.85rem; }
-.wbs-format { background: var(--ink); border-block-end: 1px solid var(--border); border-radius: 0; }
+.wbs-format { background: var(--chrome); border-block-end: 1px solid var(--border); border-radius: 0; }
 .content-wide { padding-block: 6px; }
 .wbs { block-size: calc(100vh - 56px); gap: 4px; }
 .wbs-task-input { max-inline-size: 420px; }

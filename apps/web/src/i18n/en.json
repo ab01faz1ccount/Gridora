@@ -390,5 +390,7 @@
   "chartPage.legend": "Show legend",
   "chartPage.data": "Chart data",
   "chartPage.notFound": "This chart was not found.",
-  "chartPage.saved": "Chart saved."
+  "chartPage.saved": "Chart saved.",
+  "theme.toLight": "Switch to light theme",
+  "theme.toDark": "Switch to dark theme"
 }

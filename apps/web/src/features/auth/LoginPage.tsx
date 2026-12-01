@@ -3,6 +3,7 @@ import { ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { useAuthConfig, useLogin, useRegister } from "@/api/hooks";
 import { Button } from "@/components/Button";
+import { AuthBackdrop, orbOf } from "@/components/AuthBackdrop";
 import { Logo } from "@/components/Logo";
 import { TextField } from "@/components/TextField";
 import { useT } from "@/i18n";
@@ -39,7 +40,7 @@ function SignInForm({ canSignUp, onSwitch }: { canSignUp: boolean; onSwitch: () 
 
   return (
     <main className="auth">
-      <div className="auth-backdrop" aria-hidden="true" />
+      <AuthBackdrop state={orbOf(login)} toggle />
       <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="login-title">
         <Logo />
         <h1 id="login-title">{t("auth.title")}</h1>
@@ -84,7 +85,7 @@ function SignUpForm({ minLength, onSwitch }: { minLength: number; onSwitch: () =
 
   return (
     <main className="auth">
-      <div className="auth-backdrop" aria-hidden="true" />
+      <AuthBackdrop state={orbOf(register)} toggle />
       <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="signup-title">
         <Logo />
         <h1 id="signup-title">{t("auth.signupTitle")}</h1>

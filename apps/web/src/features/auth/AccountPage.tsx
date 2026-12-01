@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { useChangePassword, useSession } from "@/api/hooks";
+import { AuthBackdrop, orbOf } from "@/components/AuthBackdrop";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { useT } from "@/i18n";
@@ -32,7 +33,7 @@ export function AccountPage() {
 
   return (
     <section className="auth auth-inline" aria-labelledby="account-title">
-      <div className="auth-backdrop" aria-hidden="true" />
+      <AuthBackdrop state={orbOf(change)} />
       <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="pw-title">
         <h1 id="account-title">{t("account.title")}</h1>
         <p className="muted">{t("account.signedInAs")} <b dir="ltr">{session.data?.user.username}</b></p>
