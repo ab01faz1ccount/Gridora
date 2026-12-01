@@ -38,6 +38,11 @@
   --border: rgba(201, 208, 214, 0.16);
   --accent: #c7ff2e;
   --accent-text: #0a0a0a;
+  --chrome: #0a0a0a;
+  --hi: #c7ff2e;
+  --muted-strong: #c9d0d6;
+  --goo-bg: #c7ff2e;
+  --goo-fg: #0a0a0a;
   --danger: #ff8a80;
   --warn-bg: #2a2410;
   --warn-text: #ffd98a;
@@ -47,6 +52,30 @@
   --gap: 12px;
   font-family: "Vazirmatn", Tahoma, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+/* Light theme: white chrome. The sheet keeps its paper cells, framed in black, so the two never blend. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f1f2ec;
+  --text: #0a0a0a;
+  --muted: #5d656d;
+  --border: rgba(10, 10, 10, 0.16);
+  --accent: #0a0a0a;
+  --accent-text: #c7ff2e;
+  --chrome: #ffffff;
+  --hi: #3f6212;
+  --muted-strong: #3a4046;
+  --goo-bg: #0a0a0a;
+  --goo-fg: #c7ff2e;
+  --danger: #b42318;
+  --warn-bg: #fff4d6;
+  --warn-text: #7a4b00;
+  --glow: 0 0 0 1px rgba(10, 10, 10, 0.35), 0 0 16px rgba(150, 191, 138, 0.5);
+  --edge: linear-gradient(90deg, transparent, rgba(10, 10, 10, 0.7), transparent);
+}
+:root[data-theme="light"] .gv-host { outline: 2px solid #0a0a0a; outline-offset: -1px; }
+:root[data-theme="light"] body { background-image: none; }
 /* The sheet itself stays light (like Excel): paper cells, grey lines, ink selection with a lime wash. */
 .gv-host, .sheet-light {
   color-scheme: light;

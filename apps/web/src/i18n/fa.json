@@ -390,5 +390,7 @@
   "chartPage.legend": "نمایش راهنما",
   "chartPage.data": "داده‌های نمودار",
   "chartPage.notFound": "این نمودار پیدا نشد.",
-  "chartPage.saved": "نمودار ذخیره شد."
+  "chartPage.saved": "نمودار ذخیره شد.",
+  "theme.toLight": "رفتن به پوستهٔ روشن",
+  "theme.toDark": "رفتن به پوستهٔ تاریک"
 }

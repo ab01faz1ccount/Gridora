@@ -1,11 +1,12 @@
 import type { CellEdit, FormatChange, SheetMeta, StyleInfo } from "@contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { useWorkbook } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
+import { GooeyMenu } from "@/components/GooeyMenu";
 import { PanelModal } from "@/components/PanelModal";
 import { Grid, type GridHandle } from "@/grid/Grid";
 import { sheetDataSource } from "@/grid/datasource";
@@ -166,6 +167,7 @@ function WorkbookView({
   const [sel, setSel] = useState<Selection>(single({ r: 0, c: 0 }));
   const [taskQuery, setTaskQuery] = useState("");
   const [finding, setFinding] = useState(false);
+  const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
   const [featuresOpen, setFeaturesOpenState] = useState(() => readFlag("features"));
   const setFeaturesOpen = (open: boolean) => {
     setFeaturesOpenState(open);
@@ -379,46 +381,21 @@ function WorkbookView({
   return (
     <>
       <header className="wbs-top">
-        <button type="button" className="feat-toggle" aria-expanded={featuresOpen} aria-controls="wbs-features"
-          aria-label={t("shell.features")} title={t("shell.features")} onClick={() => setFeaturesOpen(!featuresOpen)}>
-          <span className="feat-bars" aria-hidden="true" />
-        </button>
-        {featuresOpen ? (
-          <div id="wbs-features" className="feat-row" role="toolbar" aria-label={t("shell.features")}>
-            {[
-              <Button key="history" onClick={() => setPanel(panel === "history" ? null : "history")} aria-pressed={panel === "history"}>
-                {t("shell.history")}
-              </Button>,
-              <Button key="find" onClick={() => setFinding(!finding)} aria-pressed={finding}>{t("shell.find")}</Button>,
-              <Button key="filter" onClick={() => void toggleFilter()} aria-pressed={Boolean(filterSpec)} disabled={filterQ.isError}
-                title={filterQ.isError ? t("filter.unsupported") : undefined}>{t("filter.toggle")}</Button>,
-              <select key="freeze" aria-label={t("freeze.label")} value={freezeValue} onChange={(e) => freeze(e.target.value)}>
-                <option value="none">{t("freeze.none")}</option>
-                <option value="row">{t("freeze.row")}</option>
-                <option value="col">{t("freeze.col")}</option>
-                <option value="both">{t("freeze.both")}</option>
-                <option value="here">{t("freeze.here")}</option>
-                {freezeValue === "custom" ? <option value="custom">{t("freeze.custom")}</option> : null}
-              </select>,
-              <select key="structure" aria-label={t("structure.label")} value="" onChange={(e) => e.target.value && restructure(e.target.value)}>
-                <option value="">{t("structure.label")}</option>
-                {(["insertRowAbove", "insertRowBelow", "deleteRows", "insertColLeft", "insertColRight", "deleteCols"] as const).map((k) => (
-                  <option key={k} value={k}>{t(`structure.${k}`)}</option>
-                ))}
-              </select>,
-              ...(["tables", "charts", "tools", "export"] as const).map((k) => (
-                <Button key={k} onClick={() => setPanel(panel === k ? null : k)} aria-pressed={panel === k}>{t(`shell.${k}`)}</Button>
-              )),
-              ...(hasReport ? [
-                <Button key="report" onClick={() => setPanel(panel === "report" ? null : "report")} aria-pressed={panel === "report"}>
-                  {t("shell.report")}
-                </Button>,
-              ] : []),
-            ].map((item, i) => (
-              <span key={item.key} className="reveal-item" style={{ "--i": i } as CSSProperties}>{item}</span>
-            ))}
-          </div>
-        ) : null}
+        <GooeyMenu open={featuresOpen} onToggle={() => setFeaturesOpen(!featuresOpen)} label={t("shell.features")}
+          controlsId="wbs-features" items={[
+            { key: "history", icon: "history", label: t("shell.history"), pressed: panel === "history",
+              onClick: () => setPanel(panel === "history" ? null : "history") },
+            { key: "find", icon: "find", label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
+            { key: "filter", icon: "filter", label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
+              title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
+            { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
+            { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
+            ...(["tables", "charts", "tools", "export"] as const).map((k) => ({
+              key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
+            })),
+            ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
+              onClick: () => setPanel(panel === "report" ? null : "report") }] : []),
+          ]} />
         <span className="spacer" />
         <h1 className="wbs-name"><bdi>{name}</bdi></h1>
         <Button disabled={!ed.canUndo} onClick={undo} title={ed.canUndo ? t("shell.undo") : t("shell.undoDisabled")}
@@ -440,6 +417,24 @@ function WorkbookView({
           {t("taskbar.all")}
         </Button>
       </form>
+      {choice ? (
+        <PanelModal label={choice === "freeze" ? t("freeze.label") : t("structure.label")} onClose={() => setChoice(null)}>
+          <h2>{choice === "freeze" ? t("freeze.label") : t("structure.label")}</h2>
+          <div className="choice-list">
+            {(choice === "freeze"
+              ? (["none", "row", "col", "both", "here"] as const).map((k) => ({ k, text: t(`freeze.${k}`), on: freezeValue === k }))
+              : (["insertRowAbove", "insertRowBelow", "deleteRows", "insertColLeft", "insertColRight", "deleteCols"] as const)
+                .map((k) => ({ k, text: t(`structure.${k}`), on: false }))
+            ).map((o) => (
+              <Button key={o.k} aria-pressed={choice === "freeze" ? o.on : undefined} onClick={() => {
+                if (choice === "freeze") freeze(o.k);
+                else restructure(o.k);
+                setChoice(null);
+              }}>{o.text}</Button>
+            ))}
+          </div>
+        </PanelModal>
+      ) : null}
       {panel === "operations" ? (
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
