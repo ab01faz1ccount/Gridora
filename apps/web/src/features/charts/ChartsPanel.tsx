@@ -5,7 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { errorKey } from "@/api/errors";
 import { createChart, deleteChart, useChartData, useCharts } from "@/api/panels";
+import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
+import { PanelModal } from "@/components/PanelModal";
 import type { BlockCache } from "@/grid/block-cache";
 import { columnLetters } from "@/grid/geometry";
 import type { RangeBounds } from "@/grid/selection";
@@ -22,34 +24,53 @@ export function ChartsPanel({ workbookId, sheet, bounds, cache, onClose }: {
   const charts = useCharts(workbookId);
   const [opened, setOpened] = useState<string>();
   const [making, setMaking] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const qc = useQueryClient();
   const refresh = () => void qc.invalidateQueries({ queryKey: ["charts", workbookId] });
-  return (
-    <section className="panel" aria-labelledby="charts-title">
-      <header className="panel-head">
-        <h2 id="charts-title">{t("charts.title")}</h2>
-        <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
-      </header>
-      {making ? (
-        <NewChart workbookId={workbookId} sheet={sheet} bounds={bounds} cache={cache}
-          onDone={(id) => { setMaking(false); setOpened(id); refresh(); }} onCancel={() => setMaking(false)} />
-      ) : (
-        <Button variant="primary" onClick={() => setMaking(true)}>{t("charts.new")}</Button>
-      )}
+  const count = charts.data?.length ?? 0;
+  const list = (
+    <div>
+      <h2>{t("charts.created")}</h2>
       {charts.isError ? <p role="alert">{t("charts.loadError")}</p> : null}
-      {charts.data?.length === 0 && !making ? <p className="muted">{t("charts.none")}</p> : null}
+      {count === 0 ? <p className="muted">{t("charts.none")}</p> : null}
       <ul className="op-list">
         {(charts.data ?? []).map((c) => (
           <li key={c.id} className="op-item">
-            <button type="button" className="link-btn" aria-expanded={opened === c.id}
-              onClick={() => setOpened(opened === c.id ? undefined : c.id)}>
-              <strong>{c.title || t("charts.untitled")}</strong> <span className="muted">{t(`charts.type.${c.type}` as "charts.type.bar")}</span>
-            </button>
+            <div className="chart-row">
+              <button type="button" className="link-btn" aria-expanded={opened === c.id}
+                onClick={() => setOpened(opened === c.id ? undefined : c.id)}>
+                <strong>{c.title || t("charts.untitled")}</strong> <span className="muted">{t(`charts.type.${c.type}` as "charts.type.bar")}</span>
+              </button>
+              {c.id ? (
+                <Button onClick={() => navigate(`/workbooks/${workbookId}/charts/${c.id}`)}>{t("charts.fullscreen")}</Button>
+              ) : null}
+            </div>
             {opened === c.id ? <OneChart spec={c} onDeleted={refresh} /> : null}
           </li>
         ))}
       </ul>
-    </section>
+    </div>
+  );
+  return (
+    <PanelModal label={t("charts.title")} belowLabel={t("charts.created")} onClose={onClose} below={listOpen ? list : undefined}>
+      <section className="panel" aria-labelledby="charts-title">
+        <header className="panel-head">
+          <h2 id="charts-title">{t("charts.title")}</h2>
+          <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
+        </header>
+        {making ? (
+          <NewChart workbookId={workbookId} sheet={sheet} bounds={bounds} cache={cache}
+            onDone={(id) => { setMaking(false); setOpened(id); setListOpen(true); refresh(); }} onCancel={() => setMaking(false)} />
+        ) : (
+          <div className="panel-actions">
+            <Button variant="primary" onClick={() => setMaking(true)}>{t("charts.new")}</Button>
+            <Button onClick={() => setListOpen(!listOpen)} aria-expanded={listOpen}>
+              {t("charts.created")}{count > 0 ? ` (${count})` : ""}
+            </Button>
+          </div>
+        )}
+      </section>
+    </PanelModal>
   );
 }
 

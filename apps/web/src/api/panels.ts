@@ -37,6 +37,10 @@ export function useChartData(chartId: string | undefined) {
     queryFn: () => api.get<ChartData>(`/charts/${chartId}/data`) });
 }
 export const createChart = (documentId: string, spec: ChartSpec) => api.post<ChartSpec>(`/documents/${documentId}/charts`, spec);
+export const updateChart = (id: string, spec: ChartSpec) => api.put<ChartSpec>(`/charts/${id}`, spec);
+export function useChart(id: string) {
+  return useQuery({ queryKey: ["chart", id], queryFn: () => api.get<ChartSpec>(`/charts/${id}`), retry: false });
+}
 export const deleteChart = (id: string) => api.delete<void>(`/charts/${id}`);
 
 // ---- saved tools

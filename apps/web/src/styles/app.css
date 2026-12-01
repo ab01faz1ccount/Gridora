@@ -20,34 +20,48 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --text: #1c2330;
-  --muted: #5d6879;
-  --border: #d5dae3;
-  --accent: #1a56db;
-  --accent-text: #ffffff;
-  --danger: #b42318;
-  --warn-bg: #fff4d6;
-  --warn-text: #6b4700;
-  --radius: 8px;
+  /* Brand palette (see docs): lime on near-black, paper for the sheet, two greys, a soft green. */
+  --lime: #c7ff2e;
+  --ink: #0a0a0a;
+  --paper: #f7f7f1;
+  --gray-1: #c9d0d6;
+  --gray-2: #6f7780;
+  --sage: #96bf8a;
+
+  color-scheme: dark;
+  /* chrome (bars, dialogs, home): dark; the sheet area re-declares these as light, see .gv-host */
+  --bg: #0a0a0a;
+  --surface: #14161a;
+  --surface-2: #1b1e23;
+  --text: #f7f7f1;
+  --muted: #9aa3ab;
+  --border: rgba(201, 208, 214, 0.16);
+  --accent: #c7ff2e;
+  --accent-text: #0a0a0a;
+  --danger: #ff8a80;
+  --warn-bg: #2a2410;
+  --warn-text: #ffd98a;
+  --glow: 0 0 0 1px rgba(199, 255, 46, 0.35), 0 0 18px rgba(199, 255, 46, 0.18);
+  --edge: linear-gradient(90deg, transparent, rgba(199, 255, 46, 0.7), transparent);
+  --radius: 10px;
   --gap: 12px;
   font-family: "Vazirmatn", Tahoma, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #11151c;
-    --surface: #1a2030;
-    --text: #e8ecf3;
-    --muted: #9aa5b8;
-    --border: #2e3649;
-    --accent: #6d9bff;
-    --accent-text: #0b1220;
-    --danger: #ff8a80;
-    --warn-bg: #3b2f10;
-    --warn-text: #ffd98a;
-  }
+/* The sheet itself stays light (like Excel): paper cells, grey lines, ink selection with a lime wash. */
+.gv-host, .sheet-light {
+  color-scheme: light;
+  --bg: #e9eae3;
+  --surface: #f7f7f1;
+  --surface-2: #f0f0e8;
+  --text: #0a0a0a;
+  --muted: #6f7780;
+  --border: #c9d0d6;
+  --accent: #0a0a0a;
+  --accent-text: #c7ff2e;
+  --danger: #b42318;
+  --warn-bg: #fff4d6;
+  --sel: rgba(199, 255, 46, 0.4);
+  color: var(--text);
 }
 
 * { box-sizing: border-box; }
@@ -169,7 +183,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .gv-bool { text-align: center; }
 .gv-loading { background: repeating-linear-gradient(90deg, transparent 0 8px, var(--bg) 8px 16px); }
 .gv-failed { background: var(--warn-bg); }
-.gv-selected { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--accent) 16%, transparent); }
+.gv-selected { box-shadow: inset 0 0 0 999px var(--sel, color-mix(in srgb, var(--accent) 16%, transparent)); }
 .wbs-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-block-end: 1px solid var(--border); }
 .wbs-find input[type="search"] { min-inline-size: 220px; }
 .gv-fill-handle { position: absolute; inline-size: 9px; block-size: 9px; background: var(--accent); border: 1px solid var(--bg, #fff); cursor: crosshair; z-index: 3; }

@@ -3,6 +3,7 @@ import { ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { useAuthConfig, useLogin, useRegister } from "@/api/hooks";
 import { Button } from "@/components/Button";
+import { Logo } from "@/components/Logo";
 import { TextField } from "@/components/TextField";
 import { useT } from "@/i18n";
 
@@ -38,7 +39,9 @@ function SignInForm({ canSignUp, onSwitch }: { canSignUp: boolean; onSwitch: () 
 
   return (
     <main className="auth">
-      <form className="card" onSubmit={onSubmit} aria-labelledby="login-title">
+      <div className="auth-backdrop" aria-hidden="true" />
+      <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="login-title">
+        <Logo />
         <h1 id="login-title">{t("auth.title")}</h1>
         <TextField label={t("auth.username")} value={username} autoComplete="username"
           autoCapitalize="none" spellCheck={false} dir="ltr" required
@@ -81,7 +84,9 @@ function SignUpForm({ minLength, onSwitch }: { minLength: number; onSwitch: () =
 
   return (
     <main className="auth">
-      <form className="card" onSubmit={onSubmit} aria-labelledby="signup-title">
+      <div className="auth-backdrop" aria-hidden="true" />
+      <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="signup-title">
+        <Logo />
         <h1 id="signup-title">{t("auth.signupTitle")}</h1>
         <TextField label={t("auth.username")} value={username} autoComplete="username" autoCapitalize="none"
           spellCheck={false} dir="ltr" required minLength={3} maxLength={64} onChange={(e) => setUsername(e.target.value)} />

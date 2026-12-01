@@ -24,12 +24,14 @@ export function entryLabel(e: HistoryEntry, t: T, digits: Parameters<typeof form
   return e.label.startsWith("history.") ? (t(key) === e.label ? e.label : t(key)) : e.label;
 }
 
-export function HistoryPanel({ id, onClose }: { id: string; onClose: () => void }) {
+/** The change list of one document; `limit` shows only the latest few (the home screen's quick look). */
+export function HistoryList({ id, limit, filter }: { id: string; limit?: number; filter?: (e: HistoryEntry) => boolean }) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
   const locale = usePrefs((s) => s.locale);
   const q = useHistory(id, true);
-  const entries = (q.data?.pages ?? []).flat();
+  const all = (q.data?.pages ?? []).flat().filter((e) => (filter ? filter(e) : true));
+  const entries = limit ? all.slice(0, limit) : all;
   const when = (iso: string) => {
     const d = new Date(iso);
     return Number.isNaN(d.getTime())
@@ -37,14 +39,10 @@ export function HistoryPanel({ id, onClose }: { id: string; onClose: () => void 
       : new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en", { dateStyle: "short", timeStyle: "short" }).format(d);
   };
   return (
-    <section className="panel" aria-labelledby="history-title">
-      <header className="panel-head">
-        <h2 id="history-title">{t("history.title")}</h2>
-        <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
-      </header>
+    <>
       {q.isPending ? <p className="muted">{t("common.loading")}</p> : null}
       {q.isError ? <p role="alert">{t("history.loadError")}</p> : null}
-      {q.isSuccess && entries.length === 0 ? <p className="muted">{t("history.empty")}</p> : null}
+      {q.isSuccess && entries.length === 0 ? <p className="muted">{t(filter ? "tools.usedEmpty" : "history.empty")}</p> : null}
       <ol className="history-list">
         {entries.map((e) => (
           <li key={e.id} className={e.undone ? "history-undone" : undefined}>
@@ -56,9 +54,22 @@ export function HistoryPanel({ id, onClose }: { id: string; onClose: () => void 
           </li>
         ))}
       </ol>
-      {q.hasNextPage ? (
+      {!limit && q.hasNextPage ? (
         <Button onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage}>{t("history.more")}</Button>
       ) : null}
+    </>
+  );
+}
+
+export function HistoryPanel({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useT();
+  return (
+    <section className="panel" aria-labelledby="history-title">
+      <header className="panel-head">
+        <h2 id="history-title">{t("history.title")}</h2>
+        <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
+      </header>
+      <HistoryList id={id} />
     </section>
   );
 }

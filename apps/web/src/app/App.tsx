@@ -4,6 +4,8 @@ import { AccountPage } from "@/features/auth/AccountPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { WorkbookPage } from "@/features/workbook/WorkbookPage";
 import { WorkspaceDetailPage } from "@/features/workspaces/WorkspaceDetailPage";
+import { ChartPage } from "@/features/charts/ChartPage";
+import { HomePage } from "@/features/home/HomePage";
 import { WorkspacesPage } from "@/features/workspaces/WorkspacesPage";
 import { Toasts } from "@/components/Toasts";
 import { applyDocumentLocale, useT } from "@/i18n";
@@ -21,11 +23,11 @@ export function App() {
 
   useEffect(() => applyDocumentLocale(locale), [locale]);
 
-  // Routes: signed out -> /login; signed in -> /workspaces.
+  // Routes: signed out -> /login; signed in -> /home.
   useEffect(() => {
     if (session.isPending) return;
     if (!signedIn && path !== "/login") navigate("/login", true);
-    if (signedIn && !isKnownSignedInPath(path)) navigate("/workspaces", true);
+    if (signedIn && !isKnownSignedInPath(path)) navigate("/home", true);
   }, [session.isPending, signedIn, path]);
 
   let body;
@@ -34,11 +36,13 @@ export function App() {
   else {
     const route = parseRoute(path);
     body = (
-      <Shell wide={route.name === "workbook"}>
+      <Shell wide={route.name === "workbook" || route.name === "chart"}>
         {route.name === "workbook" ? <WorkbookPage id={route.id} />
+          : route.name === "chart" ? <ChartPage workbookId={route.id} chartId={route.chartId} />
           : route.name === "account" ? <AccountPage />
           : route.name === "workspace" ? <WorkspaceDetailPage id={route.id} />
-          : <WorkspacesPage />}
+          : route.name === "workspaces" ? <WorkspacesPage />
+          : <HomePage />}
       </Shell>
     );
   }

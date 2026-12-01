@@ -6,6 +6,8 @@ import { ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { deleteTool, useTools } from "@/api/panels";
 import { Button } from "@/components/Button";
+import { PanelModal } from "@/components/PanelModal";
+import { HistoryList } from "@/features/workbook/HistoryPanel";
 import type { WorkbookEditor } from "@/grid/editing";
 import type { RangeBounds } from "@/grid/selection";
 import { useT } from "@/i18n";
@@ -17,30 +19,42 @@ export function ToolsPanel({ workbookId, sheet, bounds, editor, onClose }: {
   const t = useT();
   const tools = useTools();
   const [open, setOpen] = useState<string>();
+  const [usedOpen, setUsedOpen] = useState(false);
   const qc = useQueryClient();
+  const used = (
+    <div>
+      <h2>{t("tools.usedTitle")}</h2>
+      <HistoryList id={workbookId} limit={20} filter={(e) => e.label !== "history.cell_edit"} />
+    </div>
+  );
   return (
-    <section className="panel" aria-labelledby="tools-title">
-      <header className="panel-head">
-        <h2 id="tools-title">{t("tools.title")}</h2>
-        <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
-      </header>
-      <p className="muted">{t("tools.help")}</p>
-      {tools.isError ? <p role="alert">{t("tools.loadError")}</p> : null}
-      {tools.data?.length === 0 ? <p className="muted">{t("tools.none")}</p> : null}
-      <ul className="op-list">
-        {(tools.data ?? []).map((tool) => (
-          <li key={tool.id} className="op-item">
-            <button type="button" className="link-btn" aria-expanded={open === tool.id} onClick={() => setOpen(open === tool.id ? undefined : tool.id)}>
-              <strong><bdi>{tool.name}</bdi></strong> <span className="muted">{tool.description}</span>
-            </button>
-            {open === tool.id ? (
-              <RunTool tool={tool} workbookId={workbookId} sheet={sheet} bounds={bounds} editor={editor}
-                onDeleted={() => void qc.invalidateQueries({ queryKey: ["tools"] })} onDone={onClose} />
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <PanelModal label={t("tools.title")} belowLabel={t("tools.usedTitle")} onClose={onClose} below={usedOpen ? used : undefined}>
+      <section className="panel" aria-labelledby="tools-title">
+        <header className="panel-head">
+          <h2 id="tools-title">{t("tools.title")}</h2>
+          <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
+        </header>
+        <p className="muted">{t("tools.help")}</p>
+        {tools.isError ? <p role="alert">{t("tools.loadError")}</p> : null}
+        {tools.data?.length === 0 ? <p className="muted">{t("tools.none")}</p> : null}
+        <ul className="op-list">
+          {(tools.data ?? []).map((tool) => (
+            <li key={tool.id} className="op-item">
+              <button type="button" className="link-btn" aria-expanded={open === tool.id} onClick={() => setOpen(open === tool.id ? undefined : tool.id)}>
+                <strong><bdi>{tool.name}</bdi></strong> <span className="muted">{tool.description}</span>
+              </button>
+              {open === tool.id ? (
+                <RunTool tool={tool} workbookId={workbookId} sheet={sheet} bounds={bounds} editor={editor}
+                  onDeleted={() => void qc.invalidateQueries({ queryKey: ["tools"] })} onDone={onClose} />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <div className="panel-actions">
+          <Button onClick={() => setUsedOpen(!usedOpen)} aria-expanded={usedOpen}>{t("tools.used")}</Button>
+        </div>
+      </section>
+    </PanelModal>
   );
 }
 

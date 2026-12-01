@@ -1,9 +1,10 @@
 // Format toolbar: bold/italic/underline/strikethrough, font, size, colours, alignment, wrap and number format for the
 // selected cells. It shows the look of the active cell; every button sends one change (one undo step).
 import type { FormatChange, StyleInfo } from "@contracts";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
+import { ColorPicker } from "./ColorPicker";
 
 /** A short list of fonts that exist on most computers, plus the one the app ships (Vazirmatn). */
 export const FONTS = ["Vazirmatn", "Tahoma", "Calibri", "Arial", "Times New Roman", "Courier New"];
@@ -18,26 +19,6 @@ export const NUMBER_FORMATS = [
 export const isDateCode = (code: string | null | undefined): boolean => Boolean(code) && /^[ymd][ymd/.\- ]*$/i.test(code ?? "") && /[ymd]{2}/i.test(code ?? "");
 
 const ALIGN_KEY = { left: "format.align.left", center: "format.align.center", right: "format.align.right" } as const;
-
-/** A colour box that sends its value when the picker closes (not on every drag step). */
-function ColorBox({ label, value, onPick }: { label: string; value: string; onPick: (hex: string) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const cb = useRef(onPick);
-  useEffect(() => {
-    cb.current = onPick;
-  });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const fn = () => cb.current(el.value.toUpperCase());
-    el.addEventListener("change", fn);
-    return () => el.removeEventListener("change", fn);
-  }, []);
-  useEffect(() => {
-    if (ref.current) ref.current.value = value;
-  }, [value]);
-  return <input ref={ref} type="color" className="wbs-color" aria-label={label} title={label} defaultValue={value} />;
-}
 
 export function FormatBar({ look, onChange, disabled }: {
   look: StyleInfo | undefined; onChange: (change: FormatChange) => void; disabled?: boolean;
@@ -74,8 +55,8 @@ export function FormatBar({ look, onChange, disabled }: {
         aria-label={t("format.underline")} title={t("format.underline")} disabled={disabled}><u>{t("format.glyph.underline")}</u></Button>
       <Button onClick={() => onChange({ strike: !look?.strike })} aria-pressed={look?.strike ?? false}
         aria-label={t("format.strike")} title={t("format.strike")} disabled={disabled}><s>{t("format.glyph.strike")}</s></Button>
-      <ColorBox label={t("format.textColor")} value={look?.font_color ?? "#000000"} onPick={(hex) => onChange({ font_color: hex })} />
-      <ColorBox label={t("format.fillColor")} value={look?.fill_color ?? "#FFFFFF"} onPick={(hex) => onChange({ fill_color: hex })} />
+      <ColorPicker label={t("format.textColor")} value={look?.font_color ?? "#000000"} disabled={disabled} onPick={(hex) => onChange({ font_color: hex })} />
+      <ColorPicker label={t("format.fillColor")} value={look?.fill_color ?? "#FFFFFF"} disabled={disabled} onPick={(hex) => onChange({ fill_color: hex })} />
       <Button onClick={() => onChange({ fill_color: null, font_color: null })} aria-label={t("format.noColors")}
         title={t("format.noColors")} disabled={disabled}>◌</Button>
       {(["left", "center", "right"] as const).map((a) => (

@@ -1,11 +1,12 @@
 import type { CellEdit, FormatChange, SheetMeta, StyleInfo } from "@contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { api, ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { useWorkbook } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
+import { PanelModal } from "@/components/PanelModal";
 import { Grid, type GridHandle } from "@/grid/Grid";
 import { sheetDataSource } from "@/grid/datasource";
 import { WorkbookEditor } from "@/grid/editing";
@@ -27,7 +28,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { useT } from "@/i18n";
 import { parseDateText } from "@/i18n/calendars";
 import { formatNumber } from "@/i18n/format";
-import { usePrefs } from "@/state/prefs";
+import { readFlag, usePrefs, writeFlag } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 
 interface FilterState {
@@ -88,7 +89,7 @@ export function WorkbookPage({ id }: { id: string }) {
     return (
       <div role="alert">
         <p>{notFound ? t("workbook.notFound") : t(errorKey(wb.error))}</p>
-        <Button onClick={() => navigate("/workspaces")}>{t("workbook.back")}</Button>
+        <Button onClick={() => navigate("/home")}>{t("workbook.back")}</Button>
       </div>
     );
   }
@@ -100,14 +101,14 @@ export function WorkbookPage({ id }: { id: string }) {
       <WorkbookView key={`${id}:${sheet.id}`} name={wb.data.name} sheet={sheet} source={source} editor={editor}
         hasReport={Boolean(report)} workspaceId={wb.data.workspace_id} />
       {panel === "report" && report ? (
-        <aside className="wbs-panel" aria-label={t("shell.report")}>
+        <PanelModal label={t("shell.report")} onClose={() => setPanel(null)}>
           <CompatPanel report={report} onClose={() => setPanel(null)} />
-        </aside>
+        </PanelModal>
       ) : null}
       {panel === "history" ? (
-        <aside className="wbs-panel" aria-label={t("shell.history")}>
+        <PanelModal label={t("shell.history")} onClose={() => setPanel(null)}>
           <HistoryPanel id={id} onClose={() => setPanel(null)} />
-        </aside>
+        </PanelModal>
       ) : null}
       <footer className="wbs-bottom">
         <div role="tablist" aria-label={t("grid.sheetTabs")} className="sheet-tabs">
@@ -165,6 +166,11 @@ function WorkbookView({
   const [sel, setSel] = useState<Selection>(single({ r: 0, c: 0 }));
   const [taskQuery, setTaskQuery] = useState("");
   const [finding, setFinding] = useState(false);
+  const [featuresOpen, setFeaturesOpenState] = useState(() => readFlag("features"));
+  const setFeaturesOpen = (open: boolean) => {
+    setFeaturesOpenState(open);
+    writeFlag("features", open);
+  };
   const gridRef = useRef<GridHandle>(null);
   // Ctrl+F (by physical key, so also on a Persian layout) opens Find instead of the browser's own
   useEffect(() => {
@@ -373,41 +379,52 @@ function WorkbookView({
   return (
     <>
       <header className="wbs-top">
-        <Button onClick={() => navigate("/workspaces")}>{t("workbook.back")}</Button>
-        <h1 className="wbs-name"><bdi>{name}</bdi></h1>
+        <button type="button" className="feat-toggle" aria-expanded={featuresOpen} aria-controls="wbs-features"
+          aria-label={t("shell.features")} title={t("shell.features")} onClick={() => setFeaturesOpen(!featuresOpen)}>
+          <span className="feat-bars" aria-hidden="true" />
+        </button>
+        {featuresOpen ? (
+          <div id="wbs-features" className="feat-row" role="toolbar" aria-label={t("shell.features")}>
+            {[
+              <Button key="history" onClick={() => setPanel(panel === "history" ? null : "history")} aria-pressed={panel === "history"}>
+                {t("shell.history")}
+              </Button>,
+              <Button key="find" onClick={() => setFinding(!finding)} aria-pressed={finding}>{t("shell.find")}</Button>,
+              <Button key="filter" onClick={() => void toggleFilter()} aria-pressed={Boolean(filterSpec)} disabled={filterQ.isError}
+                title={filterQ.isError ? t("filter.unsupported") : undefined}>{t("filter.toggle")}</Button>,
+              <select key="freeze" aria-label={t("freeze.label")} value={freezeValue} onChange={(e) => freeze(e.target.value)}>
+                <option value="none">{t("freeze.none")}</option>
+                <option value="row">{t("freeze.row")}</option>
+                <option value="col">{t("freeze.col")}</option>
+                <option value="both">{t("freeze.both")}</option>
+                <option value="here">{t("freeze.here")}</option>
+                {freezeValue === "custom" ? <option value="custom">{t("freeze.custom")}</option> : null}
+              </select>,
+              <select key="structure" aria-label={t("structure.label")} value="" onChange={(e) => e.target.value && restructure(e.target.value)}>
+                <option value="">{t("structure.label")}</option>
+                {(["insertRowAbove", "insertRowBelow", "deleteRows", "insertColLeft", "insertColRight", "deleteCols"] as const).map((k) => (
+                  <option key={k} value={k}>{t(`structure.${k}`)}</option>
+                ))}
+              </select>,
+              ...(["tables", "charts", "tools", "export"] as const).map((k) => (
+                <Button key={k} onClick={() => setPanel(panel === k ? null : k)} aria-pressed={panel === k}>{t(`shell.${k}`)}</Button>
+              )),
+              ...(hasReport ? [
+                <Button key="report" onClick={() => setPanel(panel === "report" ? null : "report")} aria-pressed={panel === "report"}>
+                  {t("shell.report")}
+                </Button>,
+              ] : []),
+            ].map((item, i) => (
+              <span key={item.key} className="reveal-item" style={{ "--i": i } as CSSProperties}>{item}</span>
+            ))}
+          </div>
+        ) : null}
         <span className="spacer" />
+        <h1 className="wbs-name"><bdi>{name}</bdi></h1>
         <Button disabled={!ed.canUndo} onClick={undo} title={ed.canUndo ? t("shell.undo") : t("shell.undoDisabled")}
           aria-label={t("shell.undo")}>↶</Button>
         <Button disabled={!ed.canRedo} onClick={redo} title={ed.canRedo ? t("shell.redo") : t("shell.redoDisabled")}
           aria-label={t("shell.redo")}>↷</Button>
-        <Button onClick={() => setPanel(panel === "history" ? null : "history")} aria-pressed={panel === "history"}>
-          {t("shell.history")}
-        </Button>
-        <Button onClick={() => setFinding(!finding)} aria-pressed={finding}>{t("shell.find")}</Button>
-        <Button onClick={() => void toggleFilter()} aria-pressed={Boolean(filterSpec)} disabled={filterQ.isError}
-          title={filterQ.isError ? t("filter.unsupported") : undefined}>{t("filter.toggle")}</Button>
-        <select aria-label={t("freeze.label")} value={freezeValue} onChange={(e) => freeze(e.target.value)}>
-          <option value="none">{t("freeze.none")}</option>
-          <option value="row">{t("freeze.row")}</option>
-          <option value="col">{t("freeze.col")}</option>
-          <option value="both">{t("freeze.both")}</option>
-          <option value="here">{t("freeze.here")}</option>
-          {freezeValue === "custom" ? <option value="custom">{t("freeze.custom")}</option> : null}
-        </select>
-        <select aria-label={t("structure.label")} value="" onChange={(e) => e.target.value && restructure(e.target.value)}>
-          <option value="">{t("structure.label")}</option>
-          {(["insertRowAbove", "insertRowBelow", "deleteRows", "insertColLeft", "insertColRight", "deleteCols"] as const).map((k) => (
-            <option key={k} value={k}>{t(`structure.${k}`)}</option>
-          ))}
-        </select>
-        {(["tables", "charts", "tools", "export"] as const).map((k) => (
-          <Button key={k} onClick={() => setPanel(panel === k ? null : k)} aria-pressed={panel === k}>{t(`shell.${k}`)}</Button>
-        ))}
-        {hasReport ? (
-          <Button onClick={() => setPanel(panel === "report" ? null : "report")} aria-pressed={panel === "report"}>
-            {t("shell.report")}
-          </Button>
-        ) : null}
       </header>
       <form className="wbs-task" role="search" onSubmit={(e) => {
         e.preventDefault();
@@ -424,31 +441,27 @@ function WorkbookView({
         </Button>
       </form>
       {panel === "operations" ? (
-        <aside className="wbs-panel" aria-label={t("opPanel.title")}>
+        <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
             query={taskQuery} onClose={() => setPanel(null)} />
-        </aside>
+        </PanelModal>
       ) : null}
       {panel === "export" ? (
-        <aside className="wbs-panel" aria-label={t("export.title")}>
+        <PanelModal label={t("export.title")} onClose={() => setPanel(null)}>
           <ExportPanel workbookId={editor.workbookId} sheet={sheet} onClose={() => setPanel(null)} />
-        </aside>
+        </PanelModal>
       ) : null}
       {panel === "charts" ? (
-        <aside className="wbs-panel" aria-label={t("charts.title")}>
-          <ChartsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} onClose={() => setPanel(null)} />
-        </aside>
+        <ChartsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} onClose={() => setPanel(null)} />
       ) : null}
       {panel === "tables" ? (
-        <aside className="wbs-panel" aria-label={t("tables.title")}>
+        <PanelModal label={t("tables.title")} onClose={() => setPanel(null)} wide>
           <TablesPanel workspaceId={workspaceId} workbookId={editor.workbookId} sheet={sheet} bounds={b} active={active}
             editor={editor} onClose={() => setPanel(null)} />
-        </aside>
+        </PanelModal>
       ) : null}
       {panel === "tools" ? (
-        <aside className="wbs-panel" aria-label={t("tools.title")}>
-          <ToolsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} editor={editor} onClose={() => setPanel(null)} />
-        </aside>
+        <ToolsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} editor={editor} onClose={() => setPanel(null)} />
       ) : null}
       {ed.conflict ? (
         <div className="wbs-conflict" role="alert">

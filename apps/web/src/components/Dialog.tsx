@@ -8,10 +8,12 @@ export function Dialog({
   title,
   onClose,
   children,
+  size = "md",
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  size?: "md" | "lg";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -44,7 +46,7 @@ export function Dialog({
 
   return (
     <div className="overlay">
-      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}
+      <div ref={ref} className={size === "lg" ? "dialog dialog-lg" : "dialog"} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onKeyDown={onKeyDown}>
         <h2 id={titleId}>{title}</h2>
         {children}

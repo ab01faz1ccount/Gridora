@@ -51,7 +51,7 @@ describe("sign-up", () => {
     await user.type(screen.getAllByLabelText(fa["auth.password"])[0]!, "correct horse battery");
     await user.type(screen.getByLabelText(fa["auth.confirmPassword"]), "correct horse battery");
     await user.click(screen.getByRole("button", { name: fa["auth.signupSubmit"] }));
-    expect(await screen.findByText("newbie")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: fa["home.recent"] })).toBeInTheDocument();
     expect(m.calls.find((c) => c.path === "/auth/register")?.body).toEqual({ username: "newbie", password: "correct horse battery" });
   });
 
