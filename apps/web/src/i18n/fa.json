@@ -390,5 +390,20 @@
   "chartPage.legend": "نمایش راهنما",
   "chartPage.data": "داده‌های نمودار",
   "chartPage.notFound": "این نمودار پیدا نشد.",
-  "chartPage.saved": "نمودار ذخیره شد."
+  "chartPage.saved": "نمودار ذخیره شد.",
+  "toolBuilder.add": "افزودن به ابزار جدید",
+  "toolBuilder.addTitle": "افزودن این مرحله به یک ابزار",
+  "toolBuilder.addHelp": "مقدارهایی را که می‌خواهید هر بار هنگام اجرای ابزار پرسیده شوند، تیک بزنید. بقیه همین‌طور که اکنون هستند ذخیره می‌شوند.",
+  "toolBuilder.askLabel": "عنوان پرسش",
+  "toolBuilder.confirmAdd": "افزودن مرحله",
+  "toolBuilder.added": "مرحله به ابزار جدید افزوده شد. از «ابزارها» آن را ذخیره کنید.",
+  "toolBuilder.draftTitle": "ابزار در حال ساخت",
+  "toolBuilder.draftHelp": "مرحله‌های زیر به ترتیب اجرا می‌شوند. مرحله‌ی بعدی را از «انجام یک کار» اضافه کنید.",
+  "toolBuilder.asks": "می‌پرسد: {list}",
+  "toolBuilder.removeStep": "حذف مرحله",
+  "toolBuilder.name": "نام ابزار",
+  "toolBuilder.description": "توضیح (اختیاری)",
+  "toolBuilder.save": "ذخیره‌ی ابزار",
+  "toolBuilder.discard": "دور انداختن",
+  "toolBuilder.saved": "ابزار «{name}» ذخیره شد."
 }

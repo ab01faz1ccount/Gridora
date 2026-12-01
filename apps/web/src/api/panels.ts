@@ -47,6 +47,7 @@ export const deleteChart = (id: string) => api.delete<void>(`/charts/${id}`);
 export function useTools() {
   return useQuery({ queryKey: ["tools"], queryFn: () => api.get<Tool[]>("/tools"), retry: false });
 }
+export const createTool = (tool: Tool) => api.post<Tool>("/tools", tool);
 export const deleteTool = (id: string) => api.delete<void>(`/tools/${id}`);
 
 // ---- find in a sheet

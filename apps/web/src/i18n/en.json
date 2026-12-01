@@ -390,5 +390,20 @@
   "chartPage.legend": "Show legend",
   "chartPage.data": "Chart data",
   "chartPage.notFound": "This chart was not found.",
-  "chartPage.saved": "Chart saved."
+  "chartPage.saved": "Chart saved.",
+  "toolBuilder.add": "Add to a new tool",
+  "toolBuilder.addTitle": "Add this step to a tool",
+  "toolBuilder.addHelp": "Tick the values you want to be asked for every time the tool runs. The others are saved as they are now.",
+  "toolBuilder.askLabel": "Question to ask",
+  "toolBuilder.confirmAdd": "Add step",
+  "toolBuilder.added": "Step added to the new tool. Save it from Tools.",
+  "toolBuilder.draftTitle": "Tool being built",
+  "toolBuilder.draftHelp": "The steps below run in order. Add the next step from Do a task.",
+  "toolBuilder.asks": "asks: {list}",
+  "toolBuilder.removeStep": "Remove step",
+  "toolBuilder.name": "Tool name",
+  "toolBuilder.description": "Description (optional)",
+  "toolBuilder.save": "Save tool",
+  "toolBuilder.discard": "Discard",
+  "toolBuilder.saved": "Tool “{name}” saved."
 }

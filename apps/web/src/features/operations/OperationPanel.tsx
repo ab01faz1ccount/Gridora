@@ -14,6 +14,8 @@ import { useT } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
+import { AddToTool } from "@/features/tools/AddToTool";
+import type { Json } from "@/features/tools/toolDraft";
 import { columnNames } from "./columns";
 import { SchemaForm, type FormCtx } from "./SchemaForm";
 import { cleanValue, defaultFor, fieldPath, type Schema, type Value } from "./schemaForm";
@@ -240,6 +242,10 @@ function OperationForm({
       <Button variant={entry.destructive && confirming ? "danger" : "primary"} onClick={apply} disabled={applying}>
         {applying ? t("opPanel.applying") : entry.destructive && confirming ? t("opPanel.applyConfirm") : t("opPanel.apply")}
       </Button>
+      {entry.descriptor.targets.includes("sheet_range") && !entry.descriptor.extra_inputs ? (
+        <AddToTool type={entry.type} schemaVersion={SCHEMA_VERSION} label={entry.label}
+          params={operation.params as Json} columns={columns} />
+      ) : null}
     </div>
   );
 }
