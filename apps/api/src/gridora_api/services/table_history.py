@@ -181,7 +181,9 @@ async def run_tool(
     undoable history entry; if anything fails, none is kept. Returns the seq of the last entry."""
     async with st.sessionmaker() as db:
         row = await lock_table(db, owner_id, table_id)
-        tool = tool_service.tool_out(await get_owned(db, ToolRow, owner_id, tool_id))
+        trow = await get_owned(db, ToolRow, owner_id, tool_id)
+        tool_service.check_version(trow, req.tool_version)
+        tool = tool_service.tool_out(trow)
         if tool.pipeline.input_kind != "data_table":
             raise _mismatch("this tool works on a sheet range, not on a Data Table")
         descs = [ops_service.descriptor_for(st.services, s.type) for s in tool.pipeline.steps]

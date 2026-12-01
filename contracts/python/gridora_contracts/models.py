@@ -460,6 +460,8 @@ class ToolInput(_Base):
     kind: Literal["column", "range", "value", "table"]
     label: str
     required: bool = True
+    # v0.8.0: used when the run does not supply the input (column and value inputs only)
+    default: Optional[Any] = None
 
 
 class Tool(_Base):
@@ -470,6 +472,11 @@ class Tool(_Base):
     pipeline: Pipeline
     inputs: list[ToolInput] = []
     created_at: Optional[datetime] = None
+    # v0.8.0: server-managed. A response always carries the current `version` (1 at creation, +1 per update);
+    # in a PUT body it is the version the client edited: another number gives 409 version_conflict, null skips
+    # the check. Earlier versions stay readable (GET /tools/{id}/versions).
+    version: Optional[int] = None
+    updated_at: Optional[datetime] = None
 
 
 class TableToolRunRequest(_Base):
@@ -479,6 +486,7 @@ class TableToolRunRequest(_Base):
     inputs: dict[str, Any] = {}
     base_seq: int
     confirm_destructive: bool = False
+    tool_version: Optional[int] = None  # run exactly the version that was reviewed; another current version: 409
 
 
 class ToolRunRequest(_Base):
@@ -490,6 +498,7 @@ class ToolRunRequest(_Base):
     inputs: dict[str, Any] = {}
     base_seq: int
     confirm_destructive: bool = False
+    tool_version: Optional[int] = None  # as in TableToolRunRequest
 
 
 # -------------------------------------------------------------- history ----
