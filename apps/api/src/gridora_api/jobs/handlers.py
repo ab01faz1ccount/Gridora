@@ -53,7 +53,7 @@ def make_operation_handler(app_state: Any):  # type: ignore[no-untyped-def]
                 job.payload["tool_id"],
                 TableToolRunRequest.model_validate(job.payload["table_tool_run"]),
             )
-            return str(tseq)
+            return tseq
         if "tool_run" in job.payload:  # a saved tool: one history entry per step
             seq = await tools_service.run_tool(
                 app_state,
@@ -67,7 +67,14 @@ def make_operation_handler(app_state: Any):  # type: ignore[no-untyped-def]
             tseq = await table_history_service.run_operation(
                 app_state, job.owner_id, job.payload["table_id"], req
             )
-            return str(tseq)
+            return tseq
+        desc = operations_service.descriptor_for(app_state.services, req.operation.type)
+        if operations_service.makes_a_table(
+            desc, req.operation
+        ):  # a new table, not a change to the sheet
+            return await operations_service.run_table_making_operation(
+                app_state, job.owner_id, job.payload["doc_id"], req
+            )
         result = await operations_service.run_operation(
             app_state, job.owner_id, job.payload["doc_id"], req
         )

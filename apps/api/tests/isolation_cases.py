@@ -195,6 +195,9 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
         f"/api/v1/tables/{ids['table']}/tools/{ids['tool']}/run",
         json={"inputs": {}, "base_seq": 0},
     ),
+    ("DELETE", "/api/v1/tables/{id}"): lambda c, ids: c.delete(
+        f"/api/v1/tables/{ids['table']}?confirm=true"
+    ),
     ("POST", "/api/v1/tables/{id}/operations/preview"): lambda c, ids: c.post(
         f"/api/v1/tables/{ids['table']}/operations/preview", json=_TABLE_SORT(ids)
     ),

@@ -23,3 +23,4 @@ Install for local development: `pip install -e contracts/python`. Run tests: `py
 - **0.8.0** — multi-input pipeline steps: `PipelineStep.extra_targets` / `extra_target_inputs`, `ToolInput.kind = "table"`, and `OperationDescriptor.extra_inputs` / `creates_table` / `sheet_output` (additive; lets `join` run inside pipelines and saved tools).
 - **0.8.0 (cont.)** — `TableToolRunRequest` (`POST /tables/{id}/tools/{tool_id}/run`): saved tools on Data Tables.
 - **0.8.0 (cont.)** — saved-tool lifecycle: `Tool.version` / `updated_at` (optimistic concurrency on PUT, readable history via `GET /tools/{id}/versions`), `ToolInput.default`, `tool_version` on both run requests.
+- **0.8.0 (cont.)** — `TableCreatedResult` (a table-making operation on a workbook answers with the new table, not a history entry); `DELETE /tables/{id}`; `result_ref` of a table operation / table tool run is the new table's id when the operation creates one.
