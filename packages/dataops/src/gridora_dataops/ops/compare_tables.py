@@ -100,39 +100,47 @@ class CompareTablesOp(OperationSpec):
                 return e.cast(pl.Float64).round_sig_figs(15)  # equal at 15 digits, like the = operator
             return e
 
-        def side(df: pl.DataFrame, keys: list[str], tag: str) -> pl.DataFrame:
+        def side(df: pl.DataFrame, keys: list[str], tag: str) -> pl.LazyFrame:
+            """Only what the comparison needs, with the compared values kept ONCE (normalised only when they are
+            compared, after the join) so a wide table does not become four times as wide in memory."""
             exprs = [norm(pl.col(k), df.schema[k]).alias(f"__k{i}") for i, k in enumerate(keys)]
-            exprs += [norm(pl.col(c), df.schema[c]).alias(f"__n_{tag}_{j}") for j, c in enumerate(cols)]
             exprs += [pl.col(c).alias(f"__v_{tag}_{j}") for j, c in enumerate(cols)]
             exprs += [pl.col(k).alias(f"__kv_{tag}_{i}") for i, k in enumerate(keys)]
-            return df.with_row_index(f"__{tag}").with_columns(exprs).select([f"__{tag}", *[e.meta.output_name() for e in exprs]])
+            return df.lazy().with_row_index(f"__{tag}").with_columns(exprs).select(
+                [f"__{tag}", *[e.meta.output_name() for e in exprs]])
 
         a, b = side(frame, params.keys, "a"), side(other, params.other_keys, "b")
         knames = [f"__k{i}" for i in range(len(params.keys))]
         no_key = pl.any_horizontal([pl.col(n).is_null() for n in knames])
         a_null, b_null = a.filter(no_key), b.filter(no_key)
         a_ok, b_ok = a.filter(~no_key), b.filter(~no_key)
-        for df, label, ptr in ((a_ok, "first", "keys"), (b_ok, "second", "other_keys")):
-            repeated = df.height - df.select(knames).n_unique()
+        for lf, label, ptr in ((a_ok, "first", "keys"), (b_ok, "second", "other_keys")):
+            repeated = (lf.group_by(knames).len().filter(pl.col("len") > 1)
+                        .select((pl.col("len") - 1).sum().fill_null(0)).collect().item())
             if repeated:
                 raise DataOpsError("invalid_param", f"{repeated} key(s) appear more than once in the {label} dataset",
                                    path=pointer("params", ptr), hint="a comparison needs one row per key: remove duplicates first")
         # rows without a complete key can never be matched: they are removed / added
         both = a_ok.join(b_ok, on=knames, how="full", coalesce=True, nulls_equal=False)
-        both = pl.concat([both, a_null, b_null], how="diagonal_relaxed")
+        both = pl.concat([both, a_null, b_null], how="diagonal_relaxed")  # all of this stays lazy: one pass
 
         in_a, in_b = pl.col("__a").is_not_null(), pl.col("__b").is_not_null()
         diffs = []
         for j in range(len(cols)):
-            na, nb = pl.col(f"__n_a_{j}"), pl.col(f"__n_b_{j}")
+            na = norm(pl.col(f"__v_a_{j}"), frame.schema[cols[j]])
+            nb = norm(pl.col(f"__v_b_{j}"), other.schema[cols[j]])
             diffs.append((na.is_null() != nb.is_null()) | (na.is_not_null() & nb.is_not_null() & (na != nb)))
         changed_cols = pl.concat_str(
             [pl.when(d).then(pl.lit(c)) for d, c in zip(diffs, cols, strict=True)], separator=CHANGED_SEPARATOR, ignore_nulls=True)
         any_diff = pl.any_horizontal(diffs) if diffs else pl.lit(False)
         status = (pl.when(in_a & ~in_b).then(pl.lit("removed")).when(in_b & ~in_a).then(pl.lit("added"))
                   .when(any_diff).then(pl.lit("changed")).otherwise(pl.lit("same")))
-        both = both.with_columns(status.alias("__status"), changed_cols.alias("__changed")).sort(
-            ["__a", "__b"], nulls_last=True, maintain_order=True)
+        both = both.with_columns(status.alias("__status"), changed_cols.alias("__changed"))
+        if not params.include_unchanged:  # drop them before sorting: a mostly-unchanged comparison is mostly this
+            both = both.filter(pl.col("__status") != "same")
+        done = both.sort(["__a", "__b"], nulls_last=True, maintain_order=True).collect(engine="streaming")
+        n: dict[str, int] = {str(k): int(v) for k, v in done["__status"].value_counts().iter_rows()}
+        n["same"] = n.get("same", frame.height - n.get("removed", 0) - n.get("changed", 0))  # every row of A is one of the three
 
         out_keys = [unique_name(k, set()) for k in params.keys]
         taken = set(out_keys)
@@ -150,12 +158,9 @@ class CompareTablesOp(OperationSpec):
             second = unique_name(f"{c}_other", taken)
             taken.add(second)
             exprs += [pl.col(f"__v_a_{j}").alias(first), pl.col(f"__v_b_{j}").alias(second)]
-        n: dict[str, int] = {str(k): int(v) for k, v in both["__status"].value_counts().iter_rows()}
         warns.append(Warning_(code="comparison_summary", severity="info", location="",
                               message=f"added {n.get('added', 0)}, removed {n.get('removed', 0)}, "
                                       f"changed {n.get('changed', 0)}, same {n.get('same', 0)}"))
-        if not params.include_unchanged:
-            both = both.filter(pl.col("__status") != "same")
-        return OpOutput(both.select(exprs), warns)
+        return OpOutput(done.select(exprs), warns)
 
 

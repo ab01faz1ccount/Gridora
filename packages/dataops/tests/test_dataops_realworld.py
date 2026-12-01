@@ -348,3 +348,27 @@ def test_compare_tables_refuses_incompatible_columns_and_checks_its_params() -> 
 def test_compare_tables_identical_datasets_give_an_empty_report_and_a_summary() -> None:
     rows, warns = run("compare_tables", OLD.filter(pl.col("id").is_not_null()), OLD.filter(pl.col("id").is_not_null()), **CMP)
     assert rows == [] and warns == ["comparison_summary"]
+
+
+# ------------------------------------------------------------------------------------------------ resource limits
+def test_unpivot_refuses_a_result_that_would_exhaust_memory_before_computing_anything(monkeypatch: pytest.MonkeyPatch) -> None:
+    from gridora_dataops.ops import unpivot
+
+    monkeypatch.setattr(unpivot, "MAX_UNPIVOT_ROWS", 5)
+    df = pl.DataFrame({"id": [1, 2, 3], "a": [1, 2, 3], "b": [4, 5, 6]})
+    e = fails("unpivot", df, id_columns=["id"], value_columns=["a", "b"])  # 3 rows x 2 columns = 6 > 5
+    assert (e.code, e.errors[0].path) == ("result_too_large", "/params/value_columns") and "6 rows" in e.message
+    assert len(run("unpivot", df, id_columns=["id"], value_columns=["a"])[0]) == 3  # 3 <= 5 still works
+
+
+def test_join_and_pivot_refuse_explosions_with_a_typed_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from gridora_dataops.ops import join, pivot
+
+    monkeypatch.setattr(join, "MAX_MATCHED_ROWS", 1_000)
+    many = pl.DataFrame({"k": [i % 10 for i in range(200)], "x": range(200)})
+    e = fails("join", many, many.rename({"x": "y"}), how="inner", left_on=["k"], right_on=["k"])  # 10 keys x 20 x 20 = 4,000
+    assert (e.code, e.errors[0].path) == ("result_too_large", "/params/left_on")
+    monkeypatch.setattr(pivot, "MAX_PIVOT_COLUMNS", 3)
+    wide = pl.DataFrame({"r": [1, 1, 1, 1], "c": ["a", "b", "c", "d"], "v": [1, 2, 3, 4]})
+    e = fails("pivot", wide, index=["r"], columns="c", values="v", fn="sum")
+    assert (e.code, e.errors[0].path) == ("result_too_large", "/params/columns")
