@@ -216,3 +216,5 @@ html.theme-anim .tt-sun, html.theme-anim .tt-cut, html.theme-anim .tt-rays { tra
 .chart-big .chart-svg { max-block-size: 70vh; }
 .chart-settings { display: grid; gap: 12px; }
 @media (max-width: 860px) { .chart-page-body { grid-template-columns: 1fr; } }
+
+.op-search { inline-size: 100%; margin-block-end: 10px; }

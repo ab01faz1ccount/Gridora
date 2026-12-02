@@ -20,7 +20,9 @@ export function PanelModal({ label, belowLabel, onClose, children, below, wide =
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const el = ref.current?.querySelector<HTMLElement>("[data-autofocus]") ?? ref.current?.querySelector<HTMLElement>(FOCUSABLE);
+    el?.focus();
+    if (el instanceof HTMLInputElement && el.type !== "checkbox" && el.type !== "radio") el.setSelectionRange(el.value.length, el.value.length);
     return () => opener?.focus();
   }, []);
 

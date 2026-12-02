@@ -31,6 +31,7 @@ from ..core.errors import DomainError
 from ..db.models import Document, WorkbookRow
 from ..db.repos.owned import get_owned
 from . import history as history_service
+from . import tables as table_service
 from . import workbooks as wb_service
 from .working_copies import Entry
 
@@ -146,9 +147,18 @@ async def preview(
     errors = await st.copies.call(entry, st.services.executor.validate, op, ctx)
     if errors:
         raise DomainError("validation_failed", details=details_of(errors))
-    result: PreviewResult = await st.copies.call(
-        entry, st.services.executor.preview, op, ctx, PREVIEW_LIMIT
-    )
+    try:
+        result: PreviewResult = await st.copies.call(
+            entry, st.services.executor.preview, op, ctx, PREVIEW_LIMIT
+        )
+    except DomainError:
+        raise
+    except Exception as exc:
+        # a bad form (wrong arity, text in a sum...) is user input, not a server fault
+        mapped = table_service.translate(exc)
+        if mapped is None:
+            raise
+        raise mapped from None
     return result
 
 
