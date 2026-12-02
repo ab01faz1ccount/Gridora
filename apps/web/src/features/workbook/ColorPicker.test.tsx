@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrefs } from "@/state/prefs";
@@ -9,9 +9,9 @@ beforeEach(() => usePrefs.setState({ locale: "en" }));
 describe("ColorPicker", () => {
   it("shows the colour on a button; nothing is sent until Apply, and Apply sends the typed colour", async () => {
     const onPick = vi.fn();
-    render(<ColorPicker label="Fill" value="#112233" onPick={onPick} />);
+    render(<ColorPicker label="Fill" initial="#112233" onPick={onPick} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Fill" }));
+    await user.dblClick(screen.getByRole("button", { name: "Fill" }));
     const pop = screen.getByRole("dialog", { name: "Fill" });
     const hex = within(pop).getByLabelText("Hex code");
     expect(hex).toHaveValue("#112233");
@@ -25,9 +25,9 @@ describe("ColorPicker", () => {
 
   it("a swatch picks at once; the hue ring answers the arrow keys", async () => {
     const onPick = vi.fn();
-    render(<ColorPicker label="Text" value="#FF0000" onPick={onPick} />);
+    render(<ColorPicker label="Text" initial="#FF0000" onPick={onPick} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Text" }));
+    await user.dblClick(screen.getByRole("button", { name: "Text" }));
     const ring = screen.getByRole("slider", { name: "Hue" });
     expect(ring).toHaveAttribute("aria-valuenow", "0");
     fireEvent.keyDown(ring, { key: "ArrowRight", shiftKey: true });
@@ -36,11 +36,27 @@ describe("ColorPicker", () => {
     expect(onPick).toHaveBeenCalledWith("#96BF8A");
   });
 
+  it("one click applies the last colour chosen; a double click opens the palette, and a chosen colour becomes the square's colour", async () => {
+    const onPick = vi.fn();
+    render(<ColorPicker label="Fill" initial="#112233" onPick={onPick} />);
+    const user = userEvent.setup();
+    const btn = screen.getByRole("button", { name: "Fill" });
+    await user.click(btn);
+    await waitFor(() => expect(onPick).toHaveBeenLastCalledWith("#112233"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.dblClick(btn);
+    expect(screen.getByRole("dialog", { name: "Fill" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "#96BF8A" }));
+    expect(screen.getByRole("button", { name: "Fill" }).firstElementChild).toHaveStyle({ background: "rgb(150, 191, 138)" });
+    await user.click(screen.getByRole("button", { name: "Fill" }));
+    await waitFor(() => expect(onPick).toHaveBeenLastCalledWith("#96BF8A"));
+  });
+
   it("Cancel closes without sending", async () => {
     const onPick = vi.fn();
-    render(<ColorPicker label="Fill" value="#FFFFFF" onPick={onPick} />);
+    render(<ColorPicker label="Fill" initial="#FFFFFF" onPick={onPick} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Fill" }));
+    await user.dblClick(screen.getByRole("button", { name: "Fill" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onPick).not.toHaveBeenCalled();
   });

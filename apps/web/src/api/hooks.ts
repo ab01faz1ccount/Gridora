@@ -1,5 +1,5 @@
 import type { AuthResult, FileRecord, HistoryEntry, Job, Workbook, Workspace } from "@contracts";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError, setCsrfToken } from "./client";
 
 export const keys = { me: ["me"] as const, workspaces: ["workspaces"] as const };
@@ -26,15 +26,22 @@ export function useSession() {
   });
 }
 
+/** How long the sign-in orb gets to settle (turn green) before the app moves on to the signed-in pages. */
+export const AUTH_SETTLE_MS = import.meta.env.MODE === "test" ? 0 : 900;
+
+function settleSession(qc: QueryClient, me: AuthResult): void {
+  setCsrfToken(me.csrf_token);
+  const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (AUTH_SETTLE_MS === 0 || calm) qc.setQueryData(keys.me, me);
+  else window.setTimeout(() => qc.setQueryData(keys.me, me), AUTH_SETTLE_MS);
+}
+
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { username: string; password: string }) =>
       api.post<AuthResult>("/auth/login", v),
-    onSuccess: (me) => {
-      setCsrfToken(me.csrf_token);
-      qc.setQueryData(keys.me, me);
-    },
+    onSuccess: (me) => settleSession(qc, me),
   });
 }
 
@@ -58,10 +65,7 @@ export function useRegister() {
   return useMutation({
     mutationFn: (v: { username: string; password: string }) =>
       api.post<AuthResult>("/auth/register", v),
-    onSuccess: (me) => {
-      setCsrfToken(me.csrf_token);
-      qc.setQueryData(keys.me, me);
-    },
+    onSuccess: (me) => settleSession(qc, me),
   });
 }
 

@@ -55,8 +55,8 @@ export function FormatBar({ look, onChange, disabled }: {
         aria-label={t("format.underline")} title={t("format.underline")} disabled={disabled}><u>{t("format.glyph.underline")}</u></Button>
       <Button onClick={() => onChange({ strike: !look?.strike })} aria-pressed={look?.strike ?? false}
         aria-label={t("format.strike")} title={t("format.strike")} disabled={disabled}><s>{t("format.glyph.strike")}</s></Button>
-      <ColorPicker label={t("format.textColor")} value={look?.font_color ?? "#000000"} disabled={disabled} onPick={(hex) => onChange({ font_color: hex })} />
-      <ColorPicker label={t("format.fillColor")} value={look?.fill_color ?? "#FFFFFF"} disabled={disabled} onPick={(hex) => onChange({ fill_color: hex })} />
+      <ColorPicker label={t("format.textColor")} initial="#000000" disabled={disabled} onPick={(hex) => onChange({ font_color: hex })} />
+      <ColorPicker label={t("format.fillColor")} initial="#FFE066" disabled={disabled} onPick={(hex) => onChange({ fill_color: hex })} />
       <Button onClick={() => onChange({ fill_color: null, font_color: null })} aria-label={t("format.noColors")}
         title={t("format.noColors")} disabled={disabled}>◌</Button>
       {(["left", "center", "right"] as const).map((a) => (

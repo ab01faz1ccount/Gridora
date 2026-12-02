@@ -98,14 +98,22 @@ export function HomePage() {
 
   return (
     <section aria-label={t("nav.home")} className="home">
+      <header className="home-hero">
+        <span className="home-eyebrow">{t("home.eyebrow")}</span>
+        <h1 className="home-title">{t("home.welcome")}</h1>
+        <p className="home-sub">{t("home.tagline")}</p>
+      </header>
+
       <div className="home-actions">
         <button type="button" className="action-card" onClick={() => setNaming(t("newFile.defaultName"))}>
           <span className="action-badge" aria-hidden="true">＋</span>
           <span className="action-text"><strong>{t("home.new")}</strong><span className="muted">{t("home.newSub")}</span></span>
+          <span className="action-arrow" aria-hidden="true">{t("home.arrow")}</span>
         </button>
         <button type="button" className="action-card" onClick={() => input.current?.click()}>
           <span className="action-badge" aria-hidden="true">⇪</span>
           <span className="action-text"><strong>{t("home.import")}</strong><span className="muted">{t("home.importSub")}</span></span>
+          <span className="action-arrow" aria-hidden="true">{t("home.arrow")}</span>
         </button>
         <input ref={input} type="file" accept=".xlsx,.csv" multiple hidden aria-label={t("import.choose")}
           onChange={(e) => void onUpload(e.target.files)} />
@@ -114,7 +122,7 @@ export function HomePage() {
       {entries.length > 0 ? (
         <ul className="import-list" aria-live="polite">
           {entries.map((e) => (
-            <ImportCard key={e.key} entry={e} onOpenWorkbook={(id) => navigate(`/workbooks/${id}`)} onShowReport={showReport} />
+            <ImportCard key={e.key} entry={e} autoOpen={entries.length === 1} onOpenWorkbook={(id) => navigate(`/workbooks/${id}`)} onShowReport={showReport} />
           ))}
         </ul>
       ) : null}
@@ -138,10 +146,10 @@ export function HomePage() {
                   {r.versions > 1 ? ` · ${t("home.versions", { count: formatNumber(r.versions, digits, 0) })}` : ""}
                 </span>
               </button>
-              <button type="button" className="file-history" onClick={() => void showHistory(r)}
-                aria-label={t("home.historyOf", { name: r.file.display_name })} title={t("home.history")}>
-                ◷ {t("home.history")}
-              </button>
+              <div className="file-actions">
+                <button type="button" className="file-history" onClick={() => void showHistory(r)}
+                  aria-label={t("home.historyOf", { name: r.file.display_name })} title={t("home.history")}>◷</button>
+              </div>
             </li>
           ))}
         </ul>

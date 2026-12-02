@@ -38,6 +38,11 @@
   --border: rgba(201, 208, 214, 0.16);
   --accent: #c7ff2e;
   --accent-text: #0a0a0a;
+  --chrome: #0a0a0a;
+  --hi: #c7ff2e;
+  --muted-strong: #c9d0d6;
+  --goo-bg: #c7ff2e;
+  --goo-fg: #0a0a0a;
   --danger: #ff8a80;
   --warn-bg: #2a2410;
   --warn-text: #ffd98a;
@@ -47,6 +52,30 @@
   --gap: 12px;
   font-family: "Vazirmatn", Tahoma, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+/* Light theme: white chrome. The sheet keeps its paper cells, framed in black, so the two never blend. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f1f2ec;
+  --text: #0a0a0a;
+  --muted: #5d656d;
+  --border: rgba(10, 10, 10, 0.16);
+  --accent: #0a0a0a;
+  --accent-text: #c7ff2e;
+  --chrome: #ffffff;
+  --hi: #3f6212;
+  --muted-strong: #3a4046;
+  --goo-bg: #0a0a0a;
+  --goo-fg: #c7ff2e;
+  --danger: #b42318;
+  --warn-bg: #fff4d6;
+  --warn-text: #7a4b00;
+  --glow: 0 0 0 1px rgba(10, 10, 10, 0.35), 0 0 16px rgba(150, 191, 138, 0.5);
+  --edge: linear-gradient(90deg, transparent, rgba(10, 10, 10, 0.7), transparent);
+}
+:root[data-theme="light"] .gv-host { outline: 2px solid #0a0a0a; outline-offset: -1px; }
+:root[data-theme="light"] body { background-image: none; }
 /* The sheet itself stays light (like Excel): paper cells, grey lines, ink selection with a lime wash. */
 .gv-host, .sheet-light {
   color-scheme: light;
@@ -189,7 +218,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .gv-fill-handle { position: absolute; inline-size: 9px; block-size: 9px; background: var(--accent); border: 1px solid var(--bg, #fff); cursor: crosshair; z-index: 3; }
 .gv-fill-preview { position: absolute; border: 2px dashed var(--accent); pointer-events: none; z-index: 2; box-sizing: border-box; }
 .gv-active { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
-.gv-editor { position: absolute; z-index: 3; box-sizing: border-box; padding-inline: 8px; margin: 0; font: inherit;
+.gv-editor-box { position: absolute; z-index: 3; }
+.gv-editor { inline-size: 100%; block-size: 100%; box-sizing: border-box; padding-inline: 8px; margin: 0; font: inherit;
   color: var(--text); background: var(--surface); border: 2px solid var(--accent); border-radius: 0; outline: none; }
 .wb-bar { display: flex; align-items: center; gap: var(--gap); margin-block-end: var(--gap); flex-wrap: wrap; }
 .wb-bar h1 { margin: 0; }

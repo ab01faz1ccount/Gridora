@@ -1,5 +1,6 @@
-// A colour button with a round palette: a hue ring, saturation and lightness bars, a hex box and swatches.
-// Nothing is sent while dragging; "Apply" (or a swatch) sends the colour and closes.
+// A colour square that remembers the last colour chosen. One click applies that colour; a double click (or the
+// Arrow-down key) opens a round palette: a hue ring, saturation and lightness bars, a hex box and swatches.
+// Nothing is sent while dragging; "Apply" (or a swatch) sends the colour, closes, and becomes the square's colour.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
@@ -8,13 +9,16 @@ import { hexToHsl, hslToHex, normalizeHex, type Hsl } from "./color";
 /** The brand colours first, then a few plain ones for sheets. */
 export const SWATCHES = ["#C7FF2E", "#96BF8A", "#0A0A0A", "#6F7780", "#C9D0D6", "#F7F7F1", "#E5484D", "#F5A524", "#FFE066", "#3B82F6", "#8B5CF6", "#FFFFFF"];
 
-export function ColorPicker({ label, value, onPick, disabled }: {
-  label: string; value: string; onPick: (hex: string) => void; disabled?: boolean;
+const DOUBLE_CLICK_MS = 260;
+
+export function ColorPicker({ label, initial, onPick, disabled }: {
+  label: string; initial: string; onPick: (hex: string) => void; disabled?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [hsl, setHsl] = useState<Hsl>(() => hexToHsl(value));
-  const [hexText, setHexText] = useState(value);
+  const [value, setValue] = useState(initial); // the last colour chosen
+  const [hsl, setHsl] = useState<Hsl>(() => hexToHsl(initial));
+  const [hexText, setHexText] = useState(initial);
   const wrap = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const hex = hslToHex(hsl);
@@ -39,8 +43,23 @@ export function ColorPicker({ label, value, onPick, disabled }: {
     change({ ...hsl, h: (a * 180 / Math.PI + 90 + 360) % 360 });
   };
   const choose = (h: string) => {
+    setValue(h);
     onPick(h);
     setOpen(false);
+  };
+  // A single click applies the colour once it is clear no second click follows; a double click only opens the palette.
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const clickApply = (detail: number) => {
+    window.clearTimeout(timer.current);
+    if (detail === 0) onPick(value); // keyboard
+    else if (detail === 1) timer.current = window.setTimeout(() => onPick(value), DOUBLE_CLICK_MS);
+  };
+  const openPalette = () => {
+    window.clearTimeout(timer.current);
+    setHsl(hexToHsl(value));
+    setHexText(value);
+    setOpen(true);
   };
   const onRingKey = (e: KeyboardEvent) => {
     const step = e.shiftKey ? 15 : 3;
@@ -54,7 +73,9 @@ export function ColorPicker({ label, value, onPick, disabled }: {
   return (
     <div className="menu-wrap cp" ref={wrap}>
       <button type="button" className="cp-btn" disabled={disabled} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open}
-        onClick={() => { setHsl(hexToHsl(value)); setHexText(value); setOpen(!open); }}>
+        onClick={(e) => clickApply(e.detail)}
+        onDoubleClick={openPalette}
+        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); openPalette(); } }}>
         <span className="cp-swatch" style={{ background: value }} />
       </button>
       {open ? (

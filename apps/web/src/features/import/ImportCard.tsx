@@ -20,8 +20,11 @@ export function ImportCard({
   entry,
   onOpenWorkbook,
   onShowReport,
+  autoOpen = false,
 }: {
   entry: ImportEntry;
+  /** Open the workbook as soon as it is ready, without a card offering to (the recent-files card is enough). */
+  autoOpen?: boolean;
   onOpenWorkbook: (workbookId: string) => void;
   onShowReport: (workbookId: string) => void;
 }) {
@@ -46,10 +49,13 @@ export function ImportCard({
       jobFinished(entry.key, false, jobError(job.data));
     } else if (job.data.status === "succeeded" && job.data.result_ref && entry.fileId) {
       const wb = job.data.result_ref;
-      void openFile(entry.fileId).then(
-        (w) => jobFinished(entry.key, true, undefined, { workbookId: wb, attention: attentionCount(w.compat) }),
-        () => jobFinished(entry.key, true, undefined, { workbookId: wb }),
-      );
+      const done = (attention?: number) => {
+        if (autoOpen) {
+          dismiss(entry.key);
+          onOpenWorkbook(wb);
+        } else jobFinished(entry.key, true, undefined, { workbookId: wb, attention });
+      };
+      void openFile(entry.fileId).then((w) => done(attentionCount(w.compat)), () => done());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
