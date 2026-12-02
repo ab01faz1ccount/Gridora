@@ -1,5 +1,4 @@
 import { ICONS } from "@/components/icons";
-import { useTheme } from "@/state/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLogout, useSession } from "@/api/hooks";
@@ -14,7 +13,6 @@ function PrefsMenu() {
   const t = useT();
   const prefs = usePrefs();
   const logout = useLogout();
-  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -56,9 +54,6 @@ function PrefsMenu() {
           </label>
           <button type="button" className="nav-link" onClick={() => prefs.set({ locale: prefs.locale === "fa" ? "en" : "fa" })}
             aria-label={t("nav.language")}>{t("nav.otherLanguage")}</button>
-          <button type="button" className="nav-link" onClick={theme.toggle}>
-            {theme.theme === "dark" ? t("theme.toLight") : t("theme.toDark")}
-          </button>
           <hr />
           <button type="button" className="nav-link" onClick={() => logout.mutate()}>{t("nav.logout")}</button>
         </div>
@@ -89,9 +84,8 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
         <span className="spacer" />
         {session.data ? (
           <>
-            <a href="/home" className="nav-link" onClick={(e) => { e.preventDefault(); navigate("/home"); }}>
+            <a href="/home" className="nav-link nav-home" aria-label={t("nav.home")} title={t("nav.home")} onClick={(e) => { e.preventDefault(); navigate("/home"); }}>
               <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS.home} /></svg>
-              {t("nav.home")}
             </a>
             <a href="/account" className="nav-link" onClick={(e) => { e.preventDefault(); navigate("/account"); }}>
               {t("nav.changePassword")}

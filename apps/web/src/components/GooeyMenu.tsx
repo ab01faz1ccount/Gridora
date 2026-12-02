@@ -12,7 +12,7 @@ export interface GooeyItem {
 }
 
 /** Height of the arc (px) the buttons bow along, and the number of px between two buttons. */
-const BOW = 9;
+const BOW = 0; // a straight row; raise it to bow the buttons along an arc
 
 /**
  * A round button that lets smaller round buttons ooze out along a gentle horizontal arc, like drops of liquid.

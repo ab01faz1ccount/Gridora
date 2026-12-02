@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundsOf, fillByKey, fillTarget, inRange, navigate, single, type Dims } from "./selection";
+import { addRange, allBounds, boundsOf, fillByKey, fillTarget, inAny, inRange, navigate, single, type Dims, type Selection } from "./selection";
 
 const ltr: Dims = { rowCount: 100, colCount: 10, pageRows: 20, rtl: false };
 const rtl: Dims = { ...ltr, rtl: true };
@@ -105,5 +105,30 @@ describe("fill planning", () => {
   it("Ctrl+R fills to the right", () => {
     expect(fillByKey({ r0: 1, c0: 1, r1: 1, c1: 4 }, "right")).toMatchObject({ source: { c0: 1, c1: 1 }, target: { c0: 2, c1: 4 } });
     expect(fillByKey({ r0: 1, c0: 3, r1: 2, c1: 3 }, "right")).toMatchObject({ source: { c0: 2, c1: 2 } });
+  });
+});
+
+describe("selecting several ranges with Ctrl", () => {
+  const col = (c: number): Selection => ({ active: { r: 0, c }, anchor: { r: 0, c }, focus: { r: 99, c } });
+
+  it("keeps the earlier range and adds the new one", () => {
+    const s = addRange(col(1), col(4));
+    expect(allBounds(s)).toEqual([{ r0: 0, r1: 99, c0: 1, c1: 1 }, { r0: 0, r1: 99, c0: 4, c1: 4 }]);
+    expect(inAny(s, 5, 1)).toBe(true);
+    expect(inAny(s, 5, 4)).toBe(true);
+    expect(inAny(s, 5, 2)).toBe(false);
+  });
+
+  it("three ranges, and extending with Shift or arrow keys keeps them", () => {
+    const s = addRange(addRange(col(1), col(3)), col(5));
+    expect(allBounds(s)).toHaveLength(3);
+    const moved = navigate(s, { key: "ArrowDown", shift: true }, { rowCount: 100, colCount: 10, pageRows: 10, rtl: false });
+    expect(moved?.extra).toHaveLength(2);
+  });
+
+  it("a plain move or click starts over with one range", () => {
+    const s = addRange(col(1), col(3));
+    const moved = navigate(s, { key: "ArrowDown" }, { rowCount: 100, colCount: 10, pageRows: 10, rtl: false });
+    expect(allBounds(moved!)).toHaveLength(1);
   });
 });

@@ -51,7 +51,7 @@ describe("charts popup", () => {
 describe("chart page", () => {
   it("shows the chart big with its settings and saves them with PUT", async () => {
     const api = mockApi({
-      [`GET /charts/${CH}`]: () => ok(SPEC),
+      [`GET /documents/${WB}/charts`]: () => ok([SPEC]),
       [`GET /charts/${CH}/data`]: () => ok(DATA),
       [`PUT /charts/${CH}`]: () => ok(SPEC),
     });

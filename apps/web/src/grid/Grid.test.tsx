@@ -347,6 +347,20 @@ describe("Grid editing", () => {
     expect(editor()!.style.insetInlineStart).toBe("");
   });
 
+  it("Ctrl+click on column headers selects separate columns", async () => {
+    const { user } = await setup();
+    const hdr = (c: number) => document.querySelector<HTMLElement>(`[data-hdr-c="${c}"]`)!;
+    await user.click(hdr(1));
+    await user.keyboard("{Control>}");
+    await user.click(hdr(3));
+    await user.keyboard("{/Control}");
+    const selected = (c: number) => document.getElementById(`gv-1-${c}`)!.classList.contains("gv-selected");
+    expect([selected(1), selected(2), selected(3)]).toEqual([true, false, true]);
+    expect(hdr(1)).toHaveClass("gv-hdr-selected");
+    expect(hdr(2)).not.toHaveClass("gv-hdr-selected");
+    expect(hdr(3)).toHaveClass("gv-hdr-selected");
+  });
+
   it("clicking another cell saves the edit exactly once", async () => {
     const { user, onEdit } = await setup();
     await user.keyboard("abc");

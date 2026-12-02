@@ -34,7 +34,7 @@ import {
   type Axis,
 } from "./geometry";
 import {
-  boundsOf, fillByKey, fillTarget, inRange, navigate, single, type FillPlan, type Pos, type RangeBounds, type Selection,
+  addRange, allBounds, boundsOf, fillByKey, fillTarget, inAny, navigate, single, type FillPlan, type Pos, type RangeBounds, type Selection,
 } from "./selection";
 import { cellRaw } from "./summary";
 import { pasteEdits, toTsv } from "./clipboard";
@@ -256,6 +256,7 @@ export function Grid({
   // selection
   const [sel, setSel] = useState<Selection>(single({ r: 0, c: 0 }));
   const bounds = boundsOf(sel);
+  const ranges = allBounds(sel);
   const update = useCallback(
     (s: Selection) => {
       setSel(s);
@@ -424,7 +425,7 @@ export function Grid({
       }
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
-        onClear?.(boundsOf(sel));
+        ranges.forEach((b) => onClear?.(b));
         return;
       }
       if (e.key.length === 1 && !mod && !e.altKey) {
@@ -515,14 +516,16 @@ export function Grid({
     const hdr = (e.target as HTMLElement).closest<HTMLElement>("[data-hdr-c],[data-hdr-r]");
     if (hdr) {
       scrollerRef.current?.focus({ preventScroll: true });
-      update(headerSelection(hdr, e.shiftKey ? sel : null));
+      if (e.ctrlKey || e.metaKey) update(addRange(sel, headerSelection(hdr, null))); // another column or row, kept apart
+      else update(headerSelection(hdr, e.shiftKey ? sel : null));
       return;
     }
     const target = (e.target as HTMLElement).closest<HTMLElement>("[data-r]");
     if (!target) return;
     const p = { r: Number(target.dataset.r), c: Number(target.dataset.c) };
     scrollerRef.current?.focus({ preventScroll: true });
-    if (e.shiftKey) update({ active: sel.active, anchor: sel.anchor, focus: p });
+    if (e.ctrlKey || e.metaKey) update(addRange(sel, single(p)));
+    else if (e.shiftKey) update({ ...sel, focus: p });
     else update(single(p));
   };
   /** Selection for a click on a header: the whole column or row; with `from`, extended from its anchor. */
@@ -531,11 +534,11 @@ export function Grid({
     const lastC = Math.max(0, source.colCount - 1);
     if (hdr.dataset.hdrC !== undefined) {
       const c = Number(hdr.dataset.hdrC);
-      if (from) return { active: from.active, anchor: from.anchor, focus: { r: lastR, c } };
+      if (from) return { ...from, focus: { r: lastR, c } };
       return { active: { r: 0, c }, anchor: { r: 0, c }, focus: { r: lastR, c } };
     }
     const r = Number(hdr.dataset.hdrR);
-    if (from) return { active: from.active, anchor: from.anchor, focus: { r, c: lastC } };
+    if (from) return { ...from, focus: { r, c: lastC } };
     return { active: { r, c: 0 }, anchor: { r, c: 0 }, focus: { r, c: lastC } };
   };
   const onPointerOver = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -557,8 +560,7 @@ export function Grid({
       setFillPlan(plan);
       return;
     }
-    update({ active: sel.active, anchor: sel.anchor,
-      focus: { r: Number(target.dataset.r), c: Number(target.dataset.c) } });
+    update({ ...sel, focus: { r: Number(target.dataset.r), c: Number(target.dataset.c) } });
   };
 
   const display: DisplayPrefs = {
@@ -575,7 +577,7 @@ export function Grid({
       <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start} w={cols.size(c)}
         text={d.text} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
-        selected={inRange(bounds, r, c)} active={sel.active.r === r && sel.active.c === c}
+        selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
         look={styleCss(styles?.get(look.cell?.s))} />
     );
   };
@@ -587,7 +589,7 @@ export function Grid({
     const top = rows.offset(r) - rows.offset(rr.first);
     if (r >= fr) {
       rowHeaders.push(
-        <div key={r} className={"gv-rowhdr-cell" + (r >= bounds.r0 && r <= bounds.r1 ? " gv-hdr-selected" : "")}
+        <div key={r} className={"gv-rowhdr-cell" + (ranges.some((b) => r >= b.r0 && r <= b.r1) ? " gv-hdr-selected" : "")}
           style={{ top, blockSize: ROW_H }} data-hdr-r={r} aria-hidden="true">
           {r + 1}
         </div>,
@@ -614,7 +616,7 @@ export function Grid({
   for (let r = 0; r < fr; r++) {
     if (rows.isHidden(r)) continue;
     topHeaders.push(
-      <div key={r} className={"gv-rowhdr-cell" + (r >= bounds.r0 && r <= bounds.r1 ? " gv-hdr-selected" : "")}
+      <div key={r} className={"gv-rowhdr-cell" + (ranges.some((b) => r >= b.r0 && r <= b.r1) ? " gv-hdr-selected" : "")}
         style={{ top: rows.offset(r), blockSize: ROW_H }} data-hdr-r={r} aria-hidden="true">{r + 1}</div>,
     );
     const row = [];
@@ -643,7 +645,7 @@ export function Grid({
   const colHeaders = [];
   for (let c = cr.first; c <= cr.last; c++) {
     colHeaders.push(
-      <div key={c} className={"gv-colhdr-cell" + (c >= bounds.c0 && c <= bounds.c1 ? " gv-hdr-selected" : "")}
+      <div key={c} className={"gv-colhdr-cell" + (ranges.some((b) => c >= b.c0 && c <= b.c1) ? " gv-hdr-selected" : "")}
         style={{ insetInlineStart: cols.offset(c) - cols.offset(cr.first), inlineSize: cols.size(c), blockSize: HEADER_H }}
         role="columnheader" data-hdr-c={c} aria-colindex={c + 1} aria-label={t("grid.colHeader", { name: columnLetters(c) })}>
         <bdi dir="ltr">{columnLetters(c)}</bdi>
