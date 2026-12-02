@@ -81,7 +81,7 @@ def _check_package(state: WorkbookState, sheet: SheetState) -> None:
 
 
 def _check_loaded(eng: GridoraEngine, state: WorkbookState, sheet: SheetState) -> None:
-    if any(k >= 4 for k in sheet.fkind.values()) or sheet.array_ranges:
+    if any(k >= 4 for k in sheet.fkind.values()) or sheet.array_ranges or sheet.arr1 or sheet.dyn:
         raise _refuse("structure.array_formulas", "This sheet has array formulas or data tables.")
     calc = state.calc
     if calc is not None and calc.built and any(

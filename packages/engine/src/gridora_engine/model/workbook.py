@@ -86,6 +86,11 @@ class SheetState:
     fkind: dict[int, int] = field(default_factory=dict)  # see xlsx.cellparse (2..5)
     array_ranges: list[tuple[int, int, int, int]] = field(default_factory=list)  # r0, c0, r1, c1
     shared_si: dict[int, int] = field(default_factory=dict)  # cell key -> shared formula index (E7)
+    # Single-cell array formulas as imported ({=SUM(A1:A3*2)}): ordinary editable formula cells that
+    # evaluate with array semantics. `dyn` is derived by the calculator: every formula cell currently
+    # evaluated that way (these, plus formulas typed here whose result depends on it).
+    arr1: set[int] = field(default_factory=set)
+    dyn: set[int] = field(default_factory=set)
     # Cells whose content differs from the file as imported (used by export, E6), and the
     # imported content of each: key -> (tag, val, style, formula text or None).
     dirty: set[int] = field(default_factory=set)

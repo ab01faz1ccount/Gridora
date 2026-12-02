@@ -70,6 +70,7 @@ class Calculator:
         self.refs: dict[int, list[Rect]] = {}
         self.frozen: dict[int, str] = {}
         self.array_rect: dict[int, tuple[int, int, int, int]] = {}  # array-formula anchor -> its range
+        self.dyn: set[int] = set()  # formulas evaluated with array semantics (no implicit intersection)
         self.volatile: set[int] = set()
         self.cell_deps: dict[tuple[int, int, int], set[int]] = {}
         self.rect_users: dict[Rect, set[int]] = {}
@@ -158,6 +159,7 @@ class Calculator:
             self.asts[fk] = ast
             return
         self.asts[fk] = ast
+        self._classify_dyn(si, key, fk, ast)
         if any(isinstance(n, Func) and n.name in SPILL_FUNCS for n in walk(ast)):
             self.candidates.add(fk)
         rects, vol = self._collect(ast, si)
@@ -167,7 +169,33 @@ class Calculator:
         for rect in rects:
             self._index(rect, fk)
 
+    def _classify_dyn(self, si: int, key: int, fk: int, ast: Any) -> None:
+        """Decide whether the formula evaluates with array semantics. Formulas as imported keep the file's
+        meaning (a plain formula intersects implicitly, a single-cell array formula does not). A formula
+        written here behaves like Excel 365 typing: a bare range is not intersected. It is stored (and
+        exported) as a single-cell array formula only when that changes its result, so ordinary formulas
+        stay ordinary."""
+        sheet = self.state.sheets[si]
+        if key in sheet.arr1 and key not in sheet.dirty:
+            dyn = True
+        elif key in sheet.dirty and any(isinstance(n, Ref) and (n.r1 > n.r0 or n.c1 > n.c0) for n in walk(ast)):
+            r, c = key >> 14, key & 0x3FFF
+            a = evaluate_formula(ast, self.env, si, r, c)
+            b = evaluate_formula(ast, self.env, si, r, c, array=True)
+            dyn = not (type(a) is type(b) and a == b)
+        else:
+            dyn = False
+        if dyn:
+            self.dyn.add(fk)
+            sheet.dyn.add(key)
+        else:
+            self.dyn.discard(fk)
+            sheet.dyn.discard(key)
+
     def _unregister(self, fk: int) -> None:
+        self.dyn.discard(fk)
+        if (fk >> 40) < len(self.state.sheets):
+            self.state.sheets[fk >> 40].dyn.discard(fk & ((1 << 40) - 1))
         self.candidates.discard(fk)
         self.blocked_rects.pop(fk, None)
         gone = self.spill_rects.pop(fk, None)
@@ -473,7 +501,7 @@ class Calculator:
     def _evaluate_cell(self, fk: int) -> tuple[int, int, int, Snap] | None:
         s, r, c = split_fk(fk)
         ast = self.asts[fk]
-        value = evaluate_formula(ast, self.env, s, r, c)
+        value = evaluate_formula(ast, self.env, s, r, c, array=fk in self.dyn)
         tag, val = self._to_internal(value)
         sheet = self.state.sheets[s]
         old_tag, old_val, style = sheet.store.get(r, c)

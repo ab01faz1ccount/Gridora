@@ -152,9 +152,11 @@ def check_fragment(xml: bytes) -> None:
 
 def _array_ref(sheet: SheetState, key: int) -> str | None:
     """`A1:B2` for the anchor of an array formula (so the rewritten cell stays an array formula)."""
+    r, c = key >> 14, key & 0x3FFF
+    if key in sheet.dyn or (key in sheet.arr1 and key not in sheet.dirty):  # single-cell array formula
+        return f"{col_letters(c)}{r + 1}"
     if sheet.fkind.get(key) != 4:
         return None
-    r, c = key >> 14, key & 0x3FFF
     for r0, c0, r1, c1 in sheet.array_ranges:
         if (r0, c0) == (r, c):
             a = f"{col_letters(c0)}{r0 + 1}"

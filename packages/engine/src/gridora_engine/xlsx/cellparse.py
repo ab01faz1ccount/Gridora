@@ -69,12 +69,14 @@ class SheetCtx:
     fkind: dict[int, int] = field(default_factory=dict)
     array_ranges: list[tuple[int, int, int, int]] = field(default_factory=list)
     shared_si: dict[int, int] = field(default_factory=dict)  # (r<<14)|c -> shared formula index
+    arr1: set[int] = field(default_factory=set)  # single-cell array formulas
 
     def reset_cells(self) -> None:
         self.formulas.clear()
         self.fkind.clear()
         self.array_ranges.clear()
         self.shared_si.clear()
+        self.arr1.clear()
 
 
 _LN: dict[str, str] = {}
@@ -208,8 +210,11 @@ class CellParser:
                     ctx.fkind[key] = SHARED_CHILD
             elif kind == "array":
                 ctx.formulas[key] = self._ftext
-                ctx.fkind[key] = ARRAY
-                self._array_range(r, c)
+                if self._single_cell_array(r, c):
+                    ctx.arr1.add(key)  # an ordinary cell that evaluates with array semantics (editable)
+                else:
+                    ctx.fkind[key] = ARRAY
+                    self._array_range(r, c)
             elif kind == "dataTable":
                 ctx.fkind[key] = DATA_TABLE
             else:
@@ -220,6 +225,16 @@ class CellParser:
                 ctx.store.put(r, c, NOVAL, 0.0, self._s)
             return
         ctx.store.put(r, c, tag, val, self._s)
+
+    def _single_cell_array(self, r: int, c: int) -> bool:
+        ref = self._fattrs.get("ref", "")
+        if ":" not in ref:
+            return True
+        a, _, b = ref.partition(":")
+        try:
+            return parse_ref(a) == parse_ref(b) == (r, c)
+        except (ValueError, OverflowError):
+            return False
 
     def _array_range(self, r: int, c: int) -> None:
         ref = self._fattrs.get("ref", "")
