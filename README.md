@@ -7,14 +7,15 @@ The interface is Persian-first and right-to-left, with Jalali calendar support, 
 ## What you can do
 
 - **Open and edit workbooks.** Upload `.xlsx`, `.xlsm` or `.csv` (up to 100 MB). A virtualized grid keeps 100,000+ rows fast; edits are saved as you go, with unlimited undo and redo and a readable history.
-- **Use formulas.** About 400 functions, dynamic arrays (`FILTER`, `SORT`, `UNIQUE`, `SEQUENCE` and friends that spill into neighbouring cells), Excel number formats, and a calendar mode (Jalali by default, Gregorian or Hijri on request).
+- **Use formulas.** 419 functions (maths, statistics and distributions, finance, text, dates, lookup, engineering), dynamic arrays (`FILTER`, `SORT`, `UNIQUE`, `SEQUENCE` and friends that spill into neighbouring cells), `LET`/`LAMBDA`, Excel number formats including custom codes, and a calendar mode (Jalali by default, Gregorian or Hijri on request, with Jalali/Hijri date functions).
+- **Work like in a spreadsheet.** Find (Ctrl+F), header filters with value lists, freeze panes, insert and delete rows and columns, drag to resize columns, fill handle and Ctrl+D/R, Ctrl multi-selection, bold/italic/underline/strikethrough, font, size, colours, alignment, wrap and number format, new empty file, save versions.
 - **Clean and analyse data with buttons, not formulas.** Sort, filter, remove duplicates, find and replace, fill, clean text (including Persian/Arabic letter and digit normalisation), split and merge columns, change types, computed columns, group and total, pivot, unpivot, join, calendar conversion. Every operation shows a preview and what it will change before you apply it, and can be undone.
 - **Work with Data Tables.** Large, tidy tables stored as versioned Parquet, kept separate from sheets but connected to them. Every change is a new version you can go back to.
-- **Make charts** (bar, line, pie, scatter, area) from a sheet range or a Data Table.
-- **Reuse your work.** Save a sequence of operations as a tool with named inputs, and run it again on other data.
+- **Make charts** (bar, line, pie, scatter, area) from a selected range, with a full-screen chart page. A guided Chart Builder, Data Table charts and histogram, box plot, heatmap, treemap and waterfall are finished on branches and not yet on `main` (see the [roadmap](docs/ROADMAP.md)).
+- **Reuse your work.** Do a task, choose "Add to a new tool", repeat for the next steps and save: the tool asks only for the values you marked, and runs again on other data.
 - **Export** to `.xlsx` or `.csv`, with a report of anything that could not be carried over.
 
-Every capability above is available through the HTTP API. Which of them already have a screen in the web interface is listed in the [roadmap](docs/ROADMAP.md).
+Every capability above is available through the HTTP API and has a screen in the web interface. What is still missing (conditional formatting, borders, merged cells, creating data validation, drag-and-drop pivot, suggestions) and what is finished on branches but not yet on `main` is listed in the [roadmap](docs/ROADMAP.md).
 
 ## Excel compatibility
 

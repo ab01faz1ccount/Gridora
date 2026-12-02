@@ -430,8 +430,7 @@ through the `@contracts` alias (never copied).
   Layout uses logical positions (`inset-inline-start`), RTL `scrollLeft` (<= 0) is handled.
 - Keyboard (arrows, Shift+arrows, Home/End, Ctrl+Home/End, PageUp/Down, Tab, Enter), click and drag selection,
   ARIA grid roles (`aria-rowcount/colcount`, `aria-activedescendant`, rows/columnheaders).
-- Raw values only: numbers use the chosen digit set, strings are bidi-isolated, booleans localized. **Styles and
-  number formats are not applied** (no contract exposes them yet).
+- Numbers use the chosen digit set, strings are bidi-isolated, booleans localized. Styles (font, size, colours, bold/italic/underline/strikethrough, alignment, wrap) and server-formatted number text are applied; theme/indexed colours are shown without colour (see LIMITS.md).
 
 **Real-browser measurements** (headless Firefox 160, 1 CPU / 4 GB / software rendering, real nginx + API (stub
 engine) + PostgreSQL; scripts in `e2e/`, not asserted by CI):
@@ -467,7 +466,7 @@ tuned, and 60 fps is **not** claimed.
 - Delete/Backspace clears the selected range (one undo step, at most 50,000 cells). Ctrl+Z undoes; Ctrl+Y or Ctrl+Shift+Z redoes
   (by physical key, so it works on a Persian layout). The toolbar buttons do the same and are enabled from the real history.
 - What is typed becomes: `=...` formula; `'text` text (apostrophe dropped); TRUE/FALSE boolean; a number (Persian/Arabic digits and
-  separators accepted, sent as Latin); anything else text. Dates, percentages and currencies are NOT recognized yet: they stay text.
+  separators accepted, sent as Latin); anything else text. A whole date typed in a cell (for example 1405/08/23 or 2026-11-14, any digits) becomes a real date: a year from 1700 is read as Gregorian, 1200-1600 as Jalali (Hijri when the Hijri calendar is chosen). Percentages and currencies typed with their symbols stay text.
 - `grid/editing.ts` (`WorkbookEditor`): one per open workbook; requests are serialized, each sends the previous entry's seq as
   `base_seq`; the returned `cells` and `others` are written into the block cache of the sheet they belong to (caches are kept per
   sheet while the workbook is open). A change that arrives while a block is still loading is applied when the block lands.
@@ -486,15 +485,15 @@ tuned, and 60 fps is **not** claimed.
 - Verified in a real browser on the real engine: `e2e/real_stack.py` (28 checks, see `e2e/README.md`).
 - Known limits: the first keystroke of an IME composition (`key` = "Process") cannot open the editor; use F2 or double click.
   The screen updates when the server answers (no optimistic display). Editing a date cell and saving without changes is a no-op, but
-  changing it makes text. No fill handle, no formatted (HTML) clipboard.
+  changing it makes text. The fill handle and Ctrl+D/R exist; there is no formatted (HTML) clipboard.
 
 #### Known limits of the interface
-- Find is disabled. Cancelling a running import is impossible (no API; the card says so).
-- The task bar and the operation panel, Data Table views, charts, saved tools and export screens are not in the interface yet; the API for all of them exists.
-- Keyboard help and an accessibility audit with a screen reader have not been done.
+- Cancelling a running import is impossible (no API; the card says so).
+- The task bar and operation panel, Data Tables, charts, saved tools (with the tool builder), Save/Export, Find, header filter, freeze panes, insert/delete rows and columns, column resize, fill handle and the format toolbar are in the interface (PRs #73-#85, #95, #105-#111).
+- Missing: conditional formatting, borders, merged cells, creating data validation, drag-and-drop pivot, suggestions, keyboard help, an accessibility audit with a screen reader.
 
 #### Known limits
-- Frozen panes, column resize, fill handle and a formatted (HTML) clipboard are not built.
+- A formatted (HTML) clipboard is not built (copy and paste move values and typed formulas).
 - Screen-reader behaviour of the grid was not tested with a screen reader; row headers are `aria-hidden`.
 - Unit/component tests run in jsdom; real-browser checks exist only as the manual `e2e/` scripts (Firefox only; Chrome and Safari were not tested). CSP with the production bundle and font loading were seen working in the native-stack run, not in CI.
 - Display preferences are not stored on the server.
