@@ -17,7 +17,7 @@ const TYPES: ChartSpec["type"][] = ["bar", "line", "area", "pie", "scatter"];
 
 export function ChartPage({ workbookId, chartId }: { workbookId: string; chartId: string }) {
   const t = useT();
-  const chart = useChart(chartId);
+  const chart = useChart(workbookId, chartId);
   const spec = chart.data;
   if (chart.isPending) return <p>{t("common.loading")}</p>;
   if (chart.isError || !spec) {

@@ -232,35 +232,70 @@ def f_days360(ctx: Any, a: Any, b: Any, method: Any = None) -> float:
     return float((y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1))
 
 
-@fn("DATEDIF", 3, 3)
-def f_datedif(ctx: Any, a: Any, b: Any, unit: Any) -> float:
-    s, e = math.floor(_serial_arg(ctx, a)), math.floor(_serial_arg(ctx, b))
-    if s > e:
-        raise XlRaise(E.NUM)
-    u = text(ctx, unit).upper()
-    cal = _cal(ctx)
-    y1, m1, d1 = serial_to_cal(s, cal, _d1904(ctx))
-    y2, m2, d2 = serial_to_cal(e, cal, _d1904(ctx))
+def _elapsed(s: int, e: int, unit: str, cal: str, d1904: bool) -> float:
+    """Whole units from serial s to serial e (s <= e), counted in calendar `cal` (DATEDIF's rules)."""
+    y1, m1, d1 = serial_to_cal(s, cal, d1904)
+    y2, m2, d2 = serial_to_cal(e, cal, d1904)
     months = (y2 - y1) * 12 + (m2 - m1) - (1 if d2 < d1 else 0)
-    if u == "D":
+    if unit == "D":
         return float(e - s)
-    if u == "M":
+    if unit == "M":
         return float(months)
-    if u == "Y":
+    if unit == "Y":
         return float(months // 12)
-    if u == "MD":
+    if unit == "MD":
         if d2 >= d1:
             return float(d2 - d1)
         pm = m2 - 1 or 12
         py = y2 if m2 > 1 else y2 - 1
         return float(CAL.days_in_month(cal, py, pm) - d1 + d2)
-    if u == "YM":
+    if unit == "YM":
         return float(months % 12)
-    if u == "YD":
+    if unit == "YD":
         ay = y2 if (m2, d2) >= (m1, d1) else y2 - 1
         anniv = CAL.to_ordinal(cal, ay, m1, min(d1, CAL.days_in_month(cal, ay, m1)))
         return float(CAL.to_ordinal(cal, y2, m2, d2 or 1) - anniv)
     raise XlRaise(E.NUM)
+
+
+@fn("DATEDIF", 3, 3)
+def f_datedif(ctx: Any, a: Any, b: Any, unit: Any) -> float:
+    s, e = math.floor(_serial_arg(ctx, a)), math.floor(_serial_arg(ctx, b))
+    if s > e:
+        raise XlRaise(E.NUM)
+    return _elapsed(s, e, text(ctx, unit).upper(), _cal(ctx), _d1904(ctx))
+
+
+_CAL_WORDS = {
+    "gregorian": "gregorian", "g": "gregorian", "miladi": "gregorian", "میلادی": "gregorian",
+    "jalali": "jalali", "j": "jalali", "shamsi": "jalali", "شمسی": "jalali", "جلالی": "jalali",
+    "hijri": "hijri", "h": "hijri", "qamari": "hijri", "قمری": "hijri", "هجری قمری": "hijri",
+}
+
+
+@fn("SINCE", 1, 3, volatile=True)
+def f_since(ctx: Any, a: Any, unit: Any = None, calendar: Any = None) -> float:
+    """Time elapsed from a date up to today, e.g. an age from a birth date or years of service from a hire date.
+
+    SINCE(date, [unit], [calendar]): unit is Y (whole years, the default), M, D, YM, MD or YD as in DATEDIF;
+    calendar is gregorian, jalali or hijri (default: the sheet's calendar). A date in the future gives a negative
+    number (the time still to come). A blank or unreadable date is #VALUE!.
+    """
+    raw = scalar(ctx, a)
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        raise XlRaise(E.VALUE)
+    start = math.floor(_serial_arg(ctx, a))
+    u = "Y" if unit is None or text(ctx, unit).strip() == "" else text(ctx, unit).strip().upper()
+    if calendar is None or text(ctx, calendar).strip() == "":
+        cal = _cal(ctx)
+    else:
+        cal = _CAL_WORDS.get(text(ctx, calendar).strip().lower())
+        if cal is None:
+            raise XlRaise(E.VALUE)
+    today = math.floor(ctx.env.now_serial())
+    if start <= today:
+        return _elapsed(start, today, u, cal, _d1904(ctx))
+    return -_elapsed(today, start, u, cal, _d1904(ctx))
 
 
 def _holidays(ctx: Any, h: Any) -> set[int]:

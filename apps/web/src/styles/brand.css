@@ -26,7 +26,7 @@ input:focus-visible, select:focus-visible { outline-color: var(--lime); }
 .logo-img { block-size: 28px; inline-size: auto; max-inline-size: 140px; display: block; }
 .logo-mark { inline-size: 26px; block-size: 26px; border-radius: 7px; background: var(--lime); box-shadow: 0 0 14px rgba(199, 255, 46, 0.45);
   display: grid; place-items: center; color: var(--ink); font-weight: 800; font-size: 0.8rem; }
-.logo-word { font-weight: 800; letter-spacing: 0.3px; }
+.logo-word { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.3px; }
 
 .menu-wrap { position: relative; }
 .menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 60; min-inline-size: 220px;
@@ -80,7 +80,8 @@ input:focus-visible, select:focus-visible { outline-color: var(--lime); }
 @media (hover: none) { .file-actions { opacity: 1; } }
 .file-history { inline-size: 28px; block-size: 28px; font: inherit; cursor: pointer; color: var(--muted-strong); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .file-history:hover, .file-history:focus-visible { color: var(--hi); border-color: var(--hi); }
-.nav-icon { inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-inline-end: 6px; }
+.nav-home { padding-inline: 8px; }
+.nav-icon { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -6px; margin: 0; }
 .dialog-lg { inline-size: min(640px, 100%); max-block-size: 86vh; overflow: auto; }
 
 /* ---- sign-in / account: a window in the middle; .auth-backdrop is the slot for the animated background ---- */

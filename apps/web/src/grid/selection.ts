@@ -7,6 +7,8 @@ export interface Selection {
   active: Pos; // the cell with the cursor
   anchor: Pos; // other corner of the range (equals active when only one cell)
   focus: Pos; // moving corner when extending with Shift
+  /** ranges chosen earlier and kept with Ctrl+click; the range above (anchor..focus) is the last one */
+  extra?: RangeBounds[];
 }
 
 export interface Dims {
@@ -57,7 +59,7 @@ export function navigate(sel: Selection, k: KeyInfo, d: Dims): Selection | null 
   }
   const p = clampPos(to, d);
   if (k.key === "Tab" || k.key === "Enter") return single(p); // these never extend
-  if (k.shift) return { active: sel.active, anchor: sel.anchor, focus: p };
+  if (k.shift) return { ...sel, focus: p };
   return single(p);
 }
 
@@ -77,6 +79,12 @@ export function boundsOf(sel: Selection): RangeBounds {
 }
 export const inRange = (b: RangeBounds, r: number, c: number) =>
   r >= b.r0 && r <= b.r1 && c >= b.c0 && c <= b.c1;
+
+/** Every selected range: the ones kept with Ctrl, then the current one. */
+export const allBounds = (sel: Selection): RangeBounds[] => [...(sel.extra ?? []), boundsOf(sel)];
+/** Ctrl+click: keep what is selected and start another range, given as a selection of its own. */
+export const addRange = (sel: Selection, next: Selection): Selection => ({ ...next, extra: allBounds(sel) });
+export const inAny = (sel: Selection, r: number, c: number): boolean => allBounds(sel).some((b) => inRange(b, r, c));
 
 export type FillDir = "down" | "up" | "right" | "left";
 export interface FillPlan {

@@ -13,7 +13,7 @@ import { sheetDataSource } from "@/grid/datasource";
 import { WorkbookEditor } from "@/grid/editing";
 import { editFor } from "@/grid/parseInput";
 import { columnLetters } from "@/grid/geometry";
-import { boundsOf, single, type FillPlan, type Selection } from "@/grid/selection";
+import { allBounds, boundsOf, single, type FillPlan, type Selection } from "@/grid/selection";
 import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
@@ -285,10 +285,12 @@ function WorkbookView({
     return editor.edit(sheet.id, edits).then(() => push("info", t("format.datesConverted", { n: formatNumber(edits.length, digits, 0) })));
   };
   const format = (change: FormatChange) => {
-    editor
-      .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/format`, (base_seq) => ({
-        base_seq, range: { sheet_id: sheet.id, r0: b.r0, c0: b.c0, r1: b.r1, c1: b.c1 }, change,
-      }))
+    // every range kept with Ctrl gets the change, one after the other
+    allBounds(sel)
+      .reduce<Promise<unknown>>((done, rb) => done.then(() => editor
+        .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/format`, (base_seq) => ({
+          base_seq, range: { sheet_id: sheet.id, r0: rb.r0, c0: rb.c0, r1: rb.r1, c1: rb.c1 }, change,
+        }))), Promise.resolve())
       .then(() => (isDateCode(change.number_format) ? convertTextDates() : undefined))
       .catch(fail);
     gridRef.current?.focus(); // so the next shortcut and arrow key go to the grid

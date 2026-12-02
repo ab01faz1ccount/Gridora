@@ -38,8 +38,13 @@ export function useChartData(chartId: string | undefined) {
 }
 export const createChart = (documentId: string, spec: ChartSpec) => api.post<ChartSpec>(`/documents/${documentId}/charts`, spec);
 export const updateChart = (id: string, spec: ChartSpec) => api.put<ChartSpec>(`/charts/${id}`, spec);
-export function useChart(id: string) {
-  return useQuery({ queryKey: ["chart", id], queryFn: () => api.get<ChartSpec>(`/charts/${id}`), retry: false });
+/** One chart of a workbook. The API has no "get one chart" call, so it is found in the workbook's chart list. */
+export function useChart(documentId: string, id: string) {
+  return useQuery({
+    queryKey: ["charts", documentId], retry: false,
+    queryFn: () => api.get<ChartSpec[]>(`/documents/${documentId}/charts`),
+    select: (all) => all.find((c) => c.id === id),
+  });
 }
 export const deleteChart = (id: string) => api.delete<void>(`/charts/${id}`);
 
