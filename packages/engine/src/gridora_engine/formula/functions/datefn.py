@@ -289,9 +289,10 @@ def f_since(ctx: Any, a: Any, unit: Any = None, calendar: Any = None) -> float:
     if calendar is None or text(ctx, calendar).strip() == "":
         cal = _cal(ctx)
     else:
-        cal = _CAL_WORDS.get(text(ctx, calendar).strip().lower())
-        if cal is None:
+        named = _CAL_WORDS.get(text(ctx, calendar).strip().lower())
+        if named is None:
             raise XlRaise(E.VALUE)
+        cal = named
     today = math.floor(ctx.env.now_serial())
     if start <= today:
         return _elapsed(start, today, u, cal, _d1904(ctx))
