@@ -440,7 +440,7 @@ function WorkbookView({
       {panel === "operations" ? (
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
-            query={taskQuery} onClose={() => setPanel(null)} />
+            query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "export" ? (

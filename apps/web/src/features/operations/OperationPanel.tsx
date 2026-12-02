@@ -31,6 +31,8 @@ export interface PanelProps {
   cache: BlockCache;
   editor: WorkbookEditor;
   query: string;
+  /** lets the panel own the search box: typing in the bar opens the panel, and typing goes on in the panel */
+  onQuery?: (q: string) => void;
   onClose: () => void;
 }
 
@@ -67,6 +69,10 @@ export function OperationPanel(props: PanelProps) {
       </header>
       {descriptors.isPending || catalog.isPending ? <p className="muted">{t("opPanel.loading")}</p> : null}
       {descriptors.isError || catalog.isError ? <p role="alert">{t("opPanel.loadError")}</p> : null}
+      {!entry && props.onQuery ? (
+        <input type="search" className="op-search" data-autofocus="" value={props.query} aria-label={t("taskbar.label")}
+          placeholder={t("taskbar.placeholder")} onChange={(e) => props.onQuery?.(e.target.value)} />
+      ) : null}
       {entry && catalog.data ? (
         <OperationForm key={entry.type} {...props} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)} />
       ) : (

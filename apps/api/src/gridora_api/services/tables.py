@@ -71,7 +71,14 @@ def translate(exc: BaseException) -> DomainError | None:
         if code == "owner_unknown"
         else "validation_failed"
     )
-    return DomainError(top, message, details=[ErrorDetail(code=code, message=message)])
+    errs = [
+        e for e in (getattr(exc, "errors", None) or []) if hasattr(e, "code") and hasattr(e, "path")
+    ]
+    # errors carry a path (which field is wrong) and a hint; else fall back to code and message
+    details = [
+        ErrorDetail(code=e.code, path=e.path, message=e.message, hint=e.hint) for e in errs
+    ] or [ErrorDetail(code=code, message=message)]
+    return DomainError(top, message, details=details)
 
 
 async def _run(fn: Any, *args: Any, **kw: Any) -> Any:
@@ -285,9 +292,7 @@ async def to_sheet(
         store = store_for(st, owner_id)
         delta = await st.copies.call(
             entry,
-            lambda: _guarded(
-                store.table_to_cells, str(trow.id), ctx, anchor, trow.current_version
-            ),
+            lambda: _guarded(store.table_to_cells, str(trow.id), ctx, anchor, trow.current_version),
         )
         op = Operation(
             type="table_to_sheet",
