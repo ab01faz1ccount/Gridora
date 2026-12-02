@@ -23,11 +23,11 @@ interface ThemeState {
 }
 
 export const useTheme = create<ThemeState>((set, get) => ({
-  theme: readFlag("light") ? "light" : "dark",
+  theme: readFlag("dark") ? "dark" : "light", // white is the default
   toggle: () => {
     const next: Theme = get().theme === "dark" ? "light" : "dark";
     set({ theme: next });
-    writeFlag("light", next === "light");
+    writeFlag("dark", next === "dark");
     applyTheme(next, true);
   },
 }));

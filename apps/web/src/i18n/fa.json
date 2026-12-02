@@ -407,5 +407,10 @@
   "toolBuilder.discard": "دور انداختن",
   "toolBuilder.saved": "ابزار «{name}» ذخیره شد.",
   "theme.toLight": "رفتن به پوستهٔ روشن",
-  "theme.toDark": "رفتن به پوستهٔ تاریک"
+  "theme.toDark": "رفتن به پوستهٔ تاریک",
+  "home.eyebrow": "گریدورا · صفحه‌گسترده و پلتفرم داده",
+  "home.welcome": "خوش آمدید",
+  "home.tagline": "یک فایل تازه بسازید، یا فایل اکسل خود را بارگذاری کنید و از همان‌جا ادامه دهید.",
+  "home.arrow": "←",
+  "nav.theme": "پوسته"
 }

@@ -338,6 +338,15 @@ describe("Grid editing", () => {
     expect(onEdit).toHaveBeenCalledWith(1, 1, "10017");
   });
 
+  it("the editor is placed by a box that follows the grid direction, not by the auto-direction input", async () => {
+    const { user } = await setup();
+    await user.dblClick(document.getElementById("gv-1-1")!);
+    const box = editor()!.parentElement!;
+    expect(box).toHaveClass("gv-editor-box");
+    expect(box.style.insetInlineStart).not.toBe("");
+    expect(editor()!.style.insetInlineStart).toBe("");
+  });
+
   it("clicking another cell saves the edit exactly once", async () => {
     const { user, onEdit } = await setup();
     await user.keyboard("abc");

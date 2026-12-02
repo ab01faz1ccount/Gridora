@@ -407,5 +407,10 @@
   "toolBuilder.discard": "Discard",
   "toolBuilder.saved": "Tool “{name}” saved.",
   "theme.toLight": "Switch to light theme",
-  "theme.toDark": "Switch to dark theme"
+  "theme.toDark": "Switch to dark theme",
+  "home.eyebrow": "Gridora · spreadsheets and data",
+  "home.welcome": "Welcome",
+  "home.tagline": "Start a new file, or upload an Excel file and carry on from there.",
+  "home.arrow": "→",
+  "nav.theme": "Theme"
 }

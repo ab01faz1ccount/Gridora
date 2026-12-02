@@ -10,6 +10,7 @@ export const ICONS = {
   tools: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.2-.5-.5-2.2z",
   export: "M12 3v12M7 10l5 5 5-5M4 20h16",
   report: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
+  home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
 } as const;

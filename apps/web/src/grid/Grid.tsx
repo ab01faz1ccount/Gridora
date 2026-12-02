@@ -127,14 +127,17 @@ function CellEditor(p: CellEditorProps) {
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
   return (
-    <input ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label}
-      style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: ROW_H }}
-      onChange={(e) => setDraft(e.target.value)}
-      onKeyDown={(e) => {
-        e.stopPropagation(); // arrows, Home/End and letters belong to the text box, not the grid
-        p.onKeyDown(e, draft);
-      }}
-      onBlur={() => p.onBlur(draft)} />
+    // The box is positioned in the grid's own direction. The input inside has dir="auto" (its text may be Latin
+    // or Persian), and a logical offset on the input itself would flip with that and land on the wrong side.
+    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: ROW_H }}>
+      <input ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation(); // arrows, Home/End and letters belong to the text box, not the grid
+          p.onKeyDown(e, draft);
+        }}
+        onBlur={() => p.onBlur(draft)} />
+    </div>
   );
 }
 
