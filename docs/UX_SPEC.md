@@ -1,6 +1,6 @@
 # Gridora — UX Specification (v1)
 
-Owner: the maintainer. Implementer: the platform module (`apps/web`), with the dataops module supplying operation metadata. Status: **specification, not yet implemented.** Written 2026-11-17 against `main` after PR 7 (grid) and before PR 8 (import UI).
+Owner: the maintainer. Implementer: the platform module (`apps/web`), with the dataops module supplying operation metadata. Status: **specification; largely implemented since 2026-11-23** (task bar, operation panel with preview, Data Tables, charts, tools, export, history; see ROADMAP.md for what remains, notably suggestions). Written 2026-11-17 against `main` after PR 7 (grid) and before PR 8 (import UI).
 
 This document says how the product should *feel and flow*. Technical grid, RTL, state and API decisions stay in `apps/PLAN.md`; where they overlap, `apps/PLAN.md` wins on mechanics and this file wins on user-visible behaviour. The owner will refine this after hands-on testing; every section marked **[TEST]** is a place where real use should overrule my guesses.
 
