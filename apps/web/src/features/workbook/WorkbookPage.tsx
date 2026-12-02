@@ -19,6 +19,7 @@ import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
 import { FindBar } from "./FindBar";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
+import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
 import { ChartsPanel } from "@/features/charts/ChartsPanel";
@@ -367,6 +368,11 @@ function WorkbookView({
     const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
     editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
+  const autoFunction = (fn: AutoFunction) => {
+    const edits = autoFormulas(b, fn, (r, c) => cellRaw(cache.getCell(r, c).cell), sheet.row_count);
+    if (edits.length === 0) return push("info", t("auto.nothing"));
+    editor.edit(sheet.id, edits.map((e) => editFor(e.r, e.c, e.text, { calendar }))).catch(fail);
+  };
   const clear = (rb: typeof b) => {
     editor.clear(sheet.id, rb, hiddenRows.length ? (r) => isHiddenRow(r) : undefined).catch(fail);
   };
@@ -469,7 +475,7 @@ function WorkbookView({
           <Button onClick={() => editor.dismissConflict()}>{t("common.dismiss")}</Button>
         </div>
       ) : null}
-      <FormatBar look={look} onChange={format} />
+      <FormatBar look={look} onChange={format} onAuto={autoFunction} />
       {finding ? (
         <FindBar workbookId={editor.workbookId} sheetId={sheet.id} active={sel.active}
           onGo={(r, c) => gridRef.current?.goTo(r, c)}

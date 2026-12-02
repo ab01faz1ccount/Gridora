@@ -33,6 +33,15 @@ export function criterionFor(entries: readonly FilterEntry[], picked: ReadonlySe
   return { keys: entries.filter((e) => picked.has(e.key)).map((e) => [e.key, e.label]), exclude: false };
 }
 
+const LATIN = (ch: string): string => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch) % 10);
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+/** Values in natural order (1, 2, 10, 100, not 1, 10, 100, 2); Persian digits count as digits; blanks last. */
+export function sortEntries<T extends { key: string; label: string }>(entries: readonly T[]): T[] {
+  const norm = (s: string) => s.replace(/[۰-۹٠-٩]/g, LATIN);
+  const rank = (e: T) => (e.key === "b" ? 1 : 0);
+  return [...entries].sort((a, b) => rank(a) - rank(b) || collator.compare(norm(a.label), norm(b.label)));
+}
+
 interface Props {
   workbookId: string;
   sheetId: string;
@@ -84,7 +93,7 @@ export function FilterMenu({ workbookId, sheetId, col, anchor, filtered, onApply
     };
   }, [onClose]);
 
-  const entries = useMemo(() => data?.entries ?? [], [data]);
+  const entries = useMemo(() => sortEntries(data?.entries ?? []), [data]);
   const allShown = useMemo(() => entries.length > 0 && entries.every((e) => picked.has(e.key)), [entries, picked]);
   const toggle = (k: string) =>
     setPicked((p) => {

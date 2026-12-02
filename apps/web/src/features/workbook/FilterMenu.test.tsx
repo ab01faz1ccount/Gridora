@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrefs } from "@/state/prefs";
 import { mockApi, ok } from "@/test/mockApi";
-import { criterionFor, FilterMenu, type FilterEntry } from "./FilterMenu";
+import { criterionFor, FilterMenu, sortEntries, type FilterEntry } from "./FilterMenu";
 
 const E = (key: string, label: string, selected = true): FilterEntry => ({ key, label, kind: "text", count: 1, selected });
 const ENTRIES = [E("t:shiraz", "Shiraz", false), E("t:tehran", "Tehran"), E("b", "", false)];
@@ -49,5 +49,15 @@ describe("FilterMenu", () => {
     expect(onApply).toHaveBeenCalledWith(null);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("sortEntries", () => {
+  it("orders numbers naturally and puts blanks last", () => {
+    const e = ["10", "2", "100", "1"].map((l) => ({ key: l, label: l }));
+    e.push({ key: "b", label: "" });
+    expect(sortEntries(e).map((x) => x.label)).toEqual(["1", "2", "10", "100", ""]);
+    const fa = ["۱۰", "۲", "۱"].map((l) => ({ key: l, label: l }));
+    expect(sortEntries(fa).map((x) => x.label)).toEqual(["۱", "۲", "۱۰"]);
   });
 });

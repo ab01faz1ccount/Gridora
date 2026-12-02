@@ -13,9 +13,9 @@ import { columnLetters } from "@/grid/geometry";
 import type { RangeBounds } from "@/grid/selection";
 import { cellRaw } from "@/grid/summary";
 import { useT } from "@/i18n";
+import { variantOf } from "./variants";
 import { ChartView } from "./ChartView";
-
-const TYPES: ChartSpec["type"][] = ["bar", "line", "area", "pie", "scatter"];
+import { VARIANT_IDS, withVariant, type VariantId } from "./variants";
 
 export function ChartsPanel({ workbookId, sheet, bounds, cache, onClose }: {
   workbookId: string; sheet: SheetMeta; bounds: RangeBounds; cache: BlockCache; onClose: () => void;
@@ -39,7 +39,7 @@ export function ChartsPanel({ workbookId, sheet, bounds, cache, onClose }: {
             <div className="chart-row">
               <button type="button" className="link-btn" aria-expanded={opened === c.id}
                 onClick={() => setOpened(opened === c.id ? undefined : c.id)}>
-                <strong>{c.title || t("charts.untitled")}</strong> <span className="muted">{t(`charts.type.${c.type}` as "charts.type.bar")}</span>
+                <strong>{c.title || t("charts.untitled")}</strong> <span className="muted">{t(`charts.look.${variantOf(c)}` as "charts.look.bar")}</span>
               </button>
               {c.id ? (
                 <Button onClick={() => navigate(`/workbooks/${workbookId}/charts/${c.id}`)}>{t("charts.fullscreen")}</Button>
@@ -91,6 +91,8 @@ function NewChart({ workbookId, sheet, bounds, cache, onDone, onCancel }: {
   workbookId: string; sheet: SheetMeta; bounds: RangeBounds; cache: BlockCache; onDone: (id: string | undefined) => void; onCancel: () => void;
 }) {
   const t = useT();
+  // clicking a column header selects a million rows; only the rows the sheet really has belong in the chart
+  const last = Math.max(bounds.r0, Math.min(bounds.r1, sheet.row_count - 1));
   const cols = useMemo(
     () => Array.from({ length: bounds.c1 - bounds.c0 + 1 }, (_, i) => {
       const raw = cellRaw(cache.getCell(bounds.r0, bounds.c0 + i).cell).trim();
@@ -98,12 +100,12 @@ function NewChart({ workbookId, sheet, bounds, cache, onDone, onCancel }: {
     }),
     [bounds, cache],
   );
-  const usable = bounds.r1 > bounds.r0 && cols.length >= 2;
-  const [type, setType] = useState<ChartSpec["type"]>("bar");
+  const usable = last > bounds.r0 && cols.length >= 2;
+  const [look, setLook] = useState<VariantId>("bar");
+  const [values, setValues] = useState(false);
   const [title, setTitle] = useState("");
   const [cat, setCat] = useState(0);
   const [vals, setVals] = useState<number[]>(() => cols.slice(1).map((c) => c.index));
-  const [stacked, setStacked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (!usable) {
     return (
@@ -115,19 +117,20 @@ function NewChart({ workbookId, sheet, bounds, cache, onDone, onCancel }: {
   }
   const toggle = (i: number) => setVals((v) => (v.includes(i) ? v.filter((x) => x !== i) : [...v, i].sort()));
   const make = () => {
+    const shape = withVariant({ type: "bar", options: { legend: true, stacked: false, labels: values ? "value" : "none" } }, look);
     const spec: ChartSpec = {
-      schema_version: SCHEMA_VERSION, document_id: workbookId, type, title: title || undefined,
-      source: { kind: "sheet_range", range: { sheet_id: sheet.id, r0: bounds.r0, c0: bounds.c0, r1: bounds.r1, c1: bounds.c1 } },
+      schema_version: SCHEMA_VERSION, document_id: workbookId, type: shape.type, title: title || undefined,
+      source: { kind: "sheet_range", range: { sheet_id: sheet.id, r0: bounds.r0, c0: bounds.c0, r1: last, c1: bounds.c1 } },
       series: vals.filter((i) => i !== cat).map((i) => ({ name: cols[i]!.name, value_col: i, category_col: cat })),
-      options: { stacked, legend: true },
+      options: shape.options,
     };
     createChart(workbookId, spec).then((c) => onDone(c.id), (e: unknown) => setProblem(t(errorKey(e))));
   };
   return (
     <form className="panel" onSubmit={(e) => { e.preventDefault(); make(); }}>
       <label className="field">{t("charts.kind")}
-        <select value={type} onChange={(e) => setType(e.target.value as ChartSpec["type"])}>
-          {TYPES.map((k) => <option key={k} value={k}>{t(`charts.type.${k}` as "charts.type.bar")}</option>)}
+        <select value={look} onChange={(e) => setLook(e.target.value as VariantId)}>
+          {VARIANT_IDS.map((k) => <option key={k} value={k}>{t(`charts.look.${k}` as "charts.look.bar")}</option>)}
         </select>
       </label>
       <label className="field">{t("charts.titleField")}
@@ -146,9 +149,7 @@ function NewChart({ workbookId, sheet, bounds, cache, onDone, onCancel }: {
           </label>
         ))}
       </fieldset>
-      {type === "bar" || type === "area" ? (
-        <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> {t("charts.stacked")}</label>
-      ) : null}
+      <label className="check"><input type="checkbox" checked={values} onChange={(e) => setValues(e.target.checked)} /> {t("charts.valueLabels")}</label>
       {problem ? <p role="alert">{problem}</p> : null}
       <div className="panel-actions">
         <Button type="submit" variant="primary" disabled={vals.filter((i) => i !== cat).length === 0}>{t("charts.create")}</Button>
