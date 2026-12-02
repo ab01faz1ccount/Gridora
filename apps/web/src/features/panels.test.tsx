@@ -70,7 +70,8 @@ describe("tools panel", () => {
     });
     const write = vi.fn((_path: string, body: (n: number) => unknown) => { void body; return Promise.resolve(); });
     const editor = { write } as never;
-    wrap(<ToolsPanel workbookId="w1" sheet={SHEET} bounds={{ r0: 0, c0: 0, r1: 4, c1: 1 }} editor={editor} onClose={() => {}} />);
+    const cache = { subscribe: () => () => {}, getVersion: () => 0, getCell: () => ({ cell: undefined }) } as never;
+    wrap(<ToolsPanel workbookId="w1" sheet={SHEET} bounds={{ r0: 0, c0: 0, r1: 4, c1: 1 }} editor={editor} cache={cache} onClose={() => {}} />);
     await userEvent.click(await screen.findByRole("button", { name: /Clean names/ }));
     const run = screen.getByRole("button", { name: "Run the tool" });
     expect(run).toBeDisabled(); // a required input is empty
