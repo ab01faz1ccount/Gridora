@@ -208,7 +208,8 @@ describe("WorkbookPage rows and columns", () => {
     const user = userEvent.setup();
     page();
     await ready();
-    await user.selectOptions(screen.getByLabelText(catalogs.en["structure.label"]), "insertRowAbove");
+    await user.click(screen.getByRole("button", { name: catalogs.en["structure.label"] }));
+    await user.click(await screen.findByRole("button", { name: catalogs.en["structure.insertRowAbove"] }));
     await waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
     expect(api.calls.find((c) => c.method === "POST")!.body).toEqual({ base_seq: 0, axis: "row", op: "insert", at: 0, count: 1 });
     // the answer carries no cells, so the grid asks for the window again
@@ -226,7 +227,8 @@ describe("WorkbookPage rows and columns", () => {
     const user = userEvent.setup();
     page();
     await ready();
-    await user.selectOptions(screen.getByLabelText(catalogs.en["structure.label"]), "deleteCols");
+    await user.click(screen.getByRole("button", { name: catalogs.en["structure.label"] }));
+    await user.click(await screen.findByRole("button", { name: catalogs.en["structure.deleteCols"] }));
     await waitFor(() => expect(useUi.getState().toasts.map((t) => t.text)).toEqual([catalogs.en["error.reason.structure_unsupported"]]));
   });
 });
@@ -298,6 +300,20 @@ describe("WorkbookPage feature row", () => {
     expect(localStorage.getItem("gridora.features")).toBe("1");
     unmount();
     vi.restoreAllMocks();
+  });
+
+  it("Escape closes the menu and puts focus back on its button; hidden buttons are not exposed", async () => {
+    server();
+    const user = userEvent.setup();
+    page();
+    await ready();
+    const toggle = screen.getByRole("button", { name: "Features" });
+    await user.click(screen.getByRole("button", { name: "Find" }));
+    toggle.focus();
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Find" })).toBeNull();
   });
 
   it("tools and charts open as a popup in the middle, not a side panel", async () => {

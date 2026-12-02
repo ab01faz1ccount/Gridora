@@ -405,5 +405,7 @@
   "toolBuilder.description": "Description (optional)",
   "toolBuilder.save": "Save tool",
   "toolBuilder.discard": "Discard",
-  "toolBuilder.saved": "Tool “{name}” saved."
+  "toolBuilder.saved": "Tool “{name}” saved.",
+  "theme.toLight": "Switch to light theme",
+  "theme.toDark": "Switch to dark theme"
 }

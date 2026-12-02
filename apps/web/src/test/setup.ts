@@ -9,3 +9,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
 });
+
+// jsdom has no canvas: the orb animation simply does not draw in tests
+HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement["getContext"];

@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLogout, useSession } from "@/api/hooks";
 import { Logo } from "@/components/Logo";
@@ -88,6 +89,7 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
             </a>
           </>
         ) : null}
+        <ThemeToggle />
         <PrefsMenu />
       </header>
       <main className={wide ? "content content-wide" : "content"}>{children}</main>
