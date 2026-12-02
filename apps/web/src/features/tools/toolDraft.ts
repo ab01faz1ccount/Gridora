@@ -41,7 +41,7 @@ export function makeStep(
   const inputs: ToolInput[] = [];
   const used = new Set(taken);
   for (const a of asks) {
-    let n = inputs.length + used.size + 1;
+    let n = used.size + 1; // `used` already counts the inputs made so far
     while (used.has(`input_${n}`)) n++;
     const name = `input_${n}`;
     used.add(name);
