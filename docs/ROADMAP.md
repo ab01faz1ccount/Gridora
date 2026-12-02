@@ -27,11 +27,11 @@ Everything here can be built and tested with automated checks (unit tests, API t
 7. **Cross-browser scripted checks** (Chromium and WebKit besides Firefox) and moving the real-stack browser script into CI.
 
 ### Engine
-8. `SUBTOTAL` for rows hidden by an AutoFilter; `A1#` spill references; implicit-intersection removal for bare ranges.
+8. `SUBTOTAL` for rows hidden by an AutoFilter; `A1#` spill references. (Implicit intersection for formulas typed here is done: see DECISIONS ADR-017.)
 9. Faster export after a bulk write (22 s for 100,000 rows) and progress/cancel for long engine calls (design in `packages/engine/DESIGN.md` §0.8).
 10. Row/column insert and delete (`StructureEngine`) — DONE for plain sheets: cells, every formula of the workbook (Excel's reference rules), row heights/hidden rows, column widths and undo/redo. Sheets with merged cells, filters, validation, conditional formats, tables, drawings, comments, hyperlinks, array or spilled formulas, and workbooks with charts, pivot tables or defined names pointing at the sheet are refused (409 `structure.*`) rather than risked. Lifting those refusals is follow-up work, one feature at a time.
 11. Process-level import isolation (snapshot profile W, ADR-011/015) so hostile parsing cannot take the API down.
-12. Shared and array formula member cells are read-only today; make them editable.
+12. Shared formula members are editable; single-cell array formulas are editable (ADR-017). Members of multi-cell array formulas and data tables are still read-only.
 
 ### Dataops and API
 13. `suggest()` (column profile → recommended operations) per `packages/dataops/docs/SUGGESTIONS.md` — the design has open questions listed in its §8 that the owner must settle first (see below).
