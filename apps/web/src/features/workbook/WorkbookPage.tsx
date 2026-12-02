@@ -461,7 +461,7 @@ function WorkbookView({
         </PanelModal>
       ) : null}
       {panel === "tools" ? (
-        <ToolsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} editor={editor} onClose={() => setPanel(null)} />
+        <ToolsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} editor={editor} cache={cache} onClose={() => setPanel(null)} />
       ) : null}
       {ed.conflict ? (
         <div className="wbs-conflict" role="alert">
