@@ -88,5 +88,7 @@ def test_descriptors_tell_pipelines_and_tools_how_each_operation_fits() -> None:
     by_type = {d.type: d for d in DataOpsExecutor().describe_all()}
     assert by_type["join"].extra_inputs == 1 and by_type["join"].creates_table
     assert by_type["filter"].sheet_output == "new_table" and not by_type["filter"].creates_table
+    assert by_type["map_values"].extra_inputs == 1 and not by_type["map_values"].creates_table  # in place, same rows
+    assert by_type["compare_tables"].extra_inputs == 1 and by_type["compare_tables"].sheet_output == "new_table"
     assert by_type["sort"].extra_inputs == 0 and by_type["sort"].sheet_output == "in_place"
-    assert {t for t, d in by_type.items() if d.creates_table} == {"group_aggregate", "join", "pivot", "unpivot"}
+    assert {t for t, d in by_type.items() if d.creates_table} == {"compare_tables", "group_aggregate", "join", "pivot", "unpivot"}

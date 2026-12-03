@@ -16,17 +16,19 @@ from gridora_contracts.models import (
     OperationDescriptor,
     OperationRequest,
     PreviewResult,
+    TableCreatedResult,
 )
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.envelope import Envelope, ok
 from ...core.errors import DomainError, request_id_of
-from ...db.models import HistoryRow, JobRow, WorkbookRow
+from ...db.models import DataTableRow, HistoryRow, JobRow, WorkbookRow
 from ...db.repos.owned import get_owned
 from ...db.session import get_db
 from ...services import history as history_service
 from ...services import operations as ops_service
+from ...services import tables as table_service
 from ...services.auth import AuthContext
 from ..deps import auth
 from .jobs import job_out
@@ -58,7 +60,7 @@ async def preview_operation(
 
 @router.post(
     "/documents/{id}/operations",
-    response_model=Envelope[CellsChangedResult],
+    response_model=Envelope[CellsChangedResult | TableCreatedResult],
     responses={202: {"model": Envelope[Job], "description": "Still running: poll GET /jobs/{id}"}},
 )
 async def apply_operation(id: str, body: OperationRequest, request: Request, ctx: Ctx, db: Db):  # type: ignore[no-untyped-def]
@@ -85,6 +87,9 @@ async def apply_operation(id: str, body: OperationRequest, request: Request, ctx
     while True:
         async with st.sessionmaker() as sdb:
             job = (await sdb.execute(select(JobRow).where(JobRow.id == job_id))).scalar_one()
+            if job.status == "succeeded" and ops_service.makes_a_table(desc, body.operation):
+                made = await get_owned(sdb, DataTableRow, ctx.user.id, job.result_ref or "")
+                return ok(request, TableCreatedResult(table=table_service.table_out(made)))
             if job.status == "succeeded":
                 return ok(request, await _result_from_job(sdb, id, int(job.result_ref or 0)))
             if job.status == "failed":

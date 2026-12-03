@@ -25,9 +25,10 @@ from gridora_contracts.models import (
     TablePreview,
     TableRows,
     TableSource,
+    TableVersionDelta,
     ToSheetRequest,
 )
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -115,10 +116,10 @@ def _canonical(dt: DataTable, workspace_id: uuid.UUID, source: TableSource | Non
     )
 
 
-async def _register(
-    db: AsyncSession, st: Any, owner_id: uuid.UUID, workspace_id: uuid.UUID, dt: DataTable
+async def _stage(
+    db: AsyncSession, owner_id: uuid.UUID, workspace_id: uuid.UUID, dt: DataTable
 ) -> DataTableRow:
-    """Record a table the store just created. If the database refuses, the files are removed."""
+    """Add the document and table rows to the caller's transaction (no commit)."""
     tid = uuid.UUID(dt.id)
     row = DataTableRow(
         id=tid,
@@ -128,16 +129,92 @@ async def _register(
         current_version=dt.version,
         meta_json=dt.model_dump(mode="json", exclude_none=True),
     )
+    db.add(Document(id=tid, owner_id=owner_id, kind="table"))
+    await db.flush()
+    db.add(row)
+    return row
+
+
+async def _register(
+    db: AsyncSession, st: Any, owner_id: uuid.UUID, workspace_id: uuid.UUID, dt: DataTable
+) -> DataTableRow:
+    """Record a table the store just created. If the database refuses, the files are removed."""
     try:
-        db.add(Document(id=tid, owner_id=owner_id, kind="table"))
-        await db.flush()
-        db.add(row)
+        row = await _stage(db, owner_id, workspace_id, dt)
         await db.commit()
     except BaseException:
         await db.rollback()
-        remove_table_files(st.layout, owner_id, [tid])
+        remove_table_files(st.layout, owner_id, [uuid.UUID(dt.id)])
         raise
     return row
+
+
+def derived_name(operation_label: str, source_name: str) -> str:
+    """'Join — Sales': what the new table is and where it came from."""
+    return f"{operation_label} — {source_name}"[:200]
+
+
+async def adopt_created_table(
+    db: AsyncSession,
+    st: Any,
+    owner_id: uuid.UUID,
+    *,
+    workspace_id: uuid.UUID,
+    source_name: str,
+    source: TableSource | None,
+    result: Any,
+    source_table_id: uuid.UUID | None = None,
+) -> str:
+    """The executor wrote a NEW table (join, group_aggregate, pivot, compare_tables, a sheet-range
+    filter ...): record it in the source's workspace. The source gets no history entry (it did not
+    change); deleting the new table is the undo. Returns the new table's id."""
+    store = store_for(st, owner_id)
+    d = result.delta
+    created = (
+        result.status == "ok"
+        and isinstance(d, TableVersionDelta)
+        and d.from_version == 0
+        and (source_table_id is None or uuid.UUID(d.table_id) != source_table_id)
+    )
+    if not created or not isinstance(d, TableVersionDelta):
+        if isinstance(d, TableVersionDelta) and d.from_version == 0:
+            _quiet(store.discard_table, str(owner_id), d.table_id)  # whatever a refused run wrote
+        raise DomainError(
+            "validation_failed" if result.errors else "operation_conflict",
+            details=ops_service.details_of(list(result.errors))
+            or [
+                ErrorDetail(
+                    code="operation.unsupported_output",
+                    message="the operation did not produce a new table",
+                )
+            ],
+        )
+    try:
+        dt: DataTable = await _run(store.restore_version, d.table_id, d.to_version)
+        dt = _canonical(
+            dt.model_copy(update={"name": derived_name(dt.name, source_name)}), workspace_id, source
+        )
+        await _register(db, st, owner_id, workspace_id, dt)
+    except BaseException:
+        _quiet(store.discard_table, str(owner_id), d.table_id)
+        raise
+    return str(uuid.UUID(d.table_id))
+
+
+def _quiet(fn: Any, *args: Any) -> None:
+    try:
+        fn(*args)
+    except Exception:  # noqa: BLE001, S110 - cleanup is best effort
+        pass
+
+
+async def delete_table(db: AsyncSession, st: Any, owner_id: uuid.UUID, raw_id: str) -> None:
+    """Remove a table with its history, charts and files (the document row cascades to them)."""
+    row = await get_owned(db, DataTableRow, owner_id, raw_id)
+    tid = row.id
+    await db.execute(delete(Document).where(Document.id == tid, Document.owner_id == owner_id))
+    await db.commit()
+    remove_table_files(st.layout, owner_id, [tid])
 
 
 def remove_table_files(layout: StorageLayout, owner_id: uuid.UUID, ids: list[uuid.UUID]) -> None:

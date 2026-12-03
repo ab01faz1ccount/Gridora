@@ -179,6 +179,12 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ),
     ("GET", "/api/v1/tools/{id}"): lambda c, ids: c.get(f"/api/v1/tools/{ids['tool']}"),
     ("PUT", "/api/v1/tools/{id}"): lambda c, ids: c.put(f"/api/v1/tools/{ids['tool']}", json=TOOL),
+    ("GET", "/api/v1/tools/{id}/versions"): lambda c, ids: c.get(
+        f"/api/v1/tools/{ids['tool']}/versions"
+    ),
+    ("GET", "/api/v1/tools/{id}/versions/{version}"): lambda c, ids: c.get(
+        f"/api/v1/tools/{ids['tool']}/versions/1"
+    ),
     ("DELETE", "/api/v1/tools/{id}"): lambda c, ids: c.delete(f"/api/v1/tools/{ids['tool']}"),
     ("POST", "/api/v1/tools/{id}/run"): lambda c, ids: c.post(
         f"/api/v1/tools/{ids['tool']}/run",
@@ -190,6 +196,13 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
                 "range": {"sheet_id": ids["sheet"], "r0": 0, "c0": 0, "r1": 1, "c1": 1},
             },
         },
+    ),
+    ("POST", "/api/v1/tables/{table_id}/tools/{id}/run"): lambda c, ids: c.post(
+        f"/api/v1/tables/{ids['table']}/tools/{ids['tool']}/run",
+        json={"inputs": {}, "base_seq": 0},
+    ),
+    ("DELETE", "/api/v1/tables/{id}"): lambda c, ids: c.delete(
+        f"/api/v1/tables/{ids['table']}?confirm=true"
     ),
     ("POST", "/api/v1/tables/{id}/operations/preview"): lambda c, ids: c.post(
         f"/api/v1/tables/{ids['table']}/operations/preview", json=_TABLE_SORT(ids)

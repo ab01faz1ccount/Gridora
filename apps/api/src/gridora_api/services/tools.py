@@ -12,11 +12,13 @@ from typing import Any
 
 from gridora_contracts.models import (
     CellPatchDelta,
+    DataTableTarget,
     ErrorDetail,
     Operation,
     Pipeline,
     Range,
     SheetRangeTarget,
+    Target,
     Tool,
     ToolRunRequest,
 )
@@ -24,7 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.errors import DomainError
-from ..db.models import ToolRow
+from ..db.models import ToolRow, ToolVersionRow
 from ..db.repos.owned import get_owned
 from . import history as history_service
 from . import operations as ops_service
@@ -42,12 +44,45 @@ def tool_out(row: ToolRow) -> Tool:
             "id": str(row.id),
             "owner_id": str(row.owner_id),
             "created_at": row.created_at,
+            "version": row.version,
+            "updated_at": row.updated_at,
+        }
+    )
+
+
+def version_out(row: ToolRow, old: ToolVersionRow) -> Tool:
+    """An earlier definition, shown like a tool (the tool's id, the old version number)."""
+    return Tool.model_validate(
+        {
+            **old.tool_json,
+            "id": str(row.id),
+            "owner_id": str(row.owner_id),
+            "created_at": row.created_at,
+            "version": old.version,
+            "updated_at": old.created_at,
         }
     )
 
 
 def _stored(tool: Tool) -> dict[str, Any]:
-    return tool.model_dump(mode="json", exclude={"id", "owner_id", "created_at"})
+    # `version` and `updated_at` belong to the row, not to the definition
+    return tool.model_dump(
+        mode="json", exclude={"id", "owner_id", "created_at", "version", "updated_at"}
+    )
+
+
+def check_version(row: ToolRow, wanted: int | None) -> None:
+    """A caller that names the version it saw (an edit, a run) must still see it."""
+    if wanted is not None and wanted != row.version:
+        raise DomainError(
+            "version_conflict",
+            details=[
+                ErrorDetail(
+                    code="tool.version_conflict",
+                    message=f"the tool is at version {row.version}, not {wanted}",
+                )
+            ],
+        )
 
 
 def validate_static(st: Any, tool: Tool) -> None:
@@ -61,7 +96,11 @@ def validate_static(st: Any, tool: Tool) -> None:
                 )
             ],
         )
-    dummy = SheetRangeTarget(range=Range(sheet_id="-", r0=0, c0=0, r1=0, c1=0))
+    dummy: Target = (
+        DataTableTarget(table_id="-")
+        if tool.pipeline.input_kind == "data_table"
+        else SheetRangeTarget(range=Range(sheet_id="-", r0=0, c0=0, r1=0, c1=0))
+    )
     try:
         errors = st.services.executor.validate_tool(tool, dummy, None)
     except Exception as exc:
@@ -108,13 +147,56 @@ async def create_tool(db: AsyncSession, st: Any, owner_id: uuid.UUID, tool: Tool
 async def update_tool(
     db: AsyncSession, st: Any, owner_id: uuid.UUID, tool_id: str, tool: Tool
 ) -> Tool:
-    row = await get_owned(db, ToolRow, owner_id, tool_id)
+    """Replaces the definition and bumps the version; the replaced one is kept. `tool.version`, when
+    given, must be the current version (two editors do not overwrite each other)."""
+    row = await get_owned(db, ToolRow, owner_id, tool_id, for_update=True)
+    check_version(row, tool.version)
     validate_static(st, tool)
+    db.add(
+        ToolVersionRow(
+            tool_id=row.id, owner_id=owner_id, version=row.version, tool_json=row.tool_json
+        )
+    )
     row.name = tool.name
     row.tool_json = _stored(tool)  # reassign: JSON is not tracked in place
+    row.version += 1
+    row.updated_at = func.now()
     await db.commit()
     await db.refresh(row)
     return tool_out(row)
+
+
+async def list_versions(db: AsyncSession, owner_id: uuid.UUID, tool_id: str) -> list[Tool]:
+    """Earlier definitions, newest first (the current one is GET /tools/{id})."""
+    row = await get_owned(db, ToolRow, owner_id, tool_id)
+    olds = (
+        (
+            await db.execute(
+                select(ToolVersionRow)
+                .where(ToolVersionRow.tool_id == row.id)
+                .order_by(ToolVersionRow.version.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [version_out(row, o) for o in olds]
+
+
+async def get_version(db: AsyncSession, owner_id: uuid.UUID, tool_id: str, version: int) -> Tool:
+    row = await get_owned(db, ToolRow, owner_id, tool_id)
+    if version == row.version:
+        return tool_out(row)
+    old = (
+        await db.execute(
+            select(ToolVersionRow).where(
+                ToolVersionRow.tool_id == row.id, ToolVersionRow.version == version
+            )
+        )
+    ).scalar_one_or_none()
+    if old is None:
+        raise DomainError("not_found")
+    return version_out(row, old)
 
 
 async def delete_tool(db: AsyncSession, owner_id: uuid.UUID, tool_id: str) -> None:
@@ -126,6 +208,7 @@ async def run_tool(st: Any, owner_id: uuid.UUID, tool_id: str, req: ToolRunReque
     """Own session and transaction (a job body). Returns the seq of the last history entry."""
     async with st.sessionmaker() as db:
         trow = await get_owned(db, ToolRow, owner_id, tool_id)
+        check_version(trow, req.tool_version)
         tool = tool_out(trow)
         row = await history_service.lock_workbook(db, owner_id, req.workbook_id)
         if tool.pipeline.input_kind != "sheet_range" or not isinstance(

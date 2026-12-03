@@ -10,6 +10,8 @@ from ..errors import DataOpsError, pointer
 from ..ops_common import unique_name
 from ..spec import OperationSpec, OpOutput, ParamsModel, PlanEnv
 
+MAX_UNPIVOT_ROWS = 50_000_000  # rows x value columns: a wide table would otherwise exhaust the server's memory
+
 
 class UnpivotParams(ParamsModel):
     has_header: bool = Field(True, json_schema_extra={"x-gridora-order": 0})
@@ -38,6 +40,10 @@ class UnpivotOp(OperationSpec):
                                path=pointer("params", "value_columns"))
         if not values:
             raise DataOpsError("invalid_param", "no value columns to unpivot", path=pointer("params", "value_columns"))
+        produced = frame.height * len(values)
+        if produced > MAX_UNPIVOT_ROWS:
+            raise DataOpsError("result_too_large", f"the result would have {produced:,} rows (limit {MAX_UNPIVOT_ROWS:,})",
+                               path=pointer("params", "value_columns"), hint="choose fewer value columns or filter the rows first")
         warnings: list[Warning_] = []
         kinds = {frame.schema[c] for c in values}
         work = frame

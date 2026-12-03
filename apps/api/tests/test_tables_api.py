@@ -437,3 +437,637 @@ def test_a_workbook_run_of_a_table_producing_tool_is_refused_before_it_runs(tuse
     # nothing was created by the refused run: the workspace still holds only the lookup table
     tables = tuser.get(f"/api/v1/workspaces/{ws}/tables").json()["data"]
     assert [t["id"] for t in tables] == [lookup.id]
+
+
+# ------------------------------------------------------------ saved tools on Data Tables
+TABLE_TOOL: dict[str, Any] = {
+    "name": "filter then sort",
+    "pipeline": {
+        "name": "p",
+        "input_kind": "data_table",
+        "steps": [
+            {
+                "type": "filter",
+                "params": {
+                    "where": {
+                        "kind": "condition",
+                        "column": {"$input": "col"},
+                        "op": "gt",
+                        "value": {"$input": "min"},
+                    }
+                },
+            },
+            {
+                "type": "sort",
+                "params": {"keys": [{"column": {"$input": "col"}, "direction": "asc"}]},
+            },
+        ],
+    },
+    "inputs": [
+        {"name": "col", "kind": "column", "label": "column"},
+        {"name": "min", "kind": "value", "label": "minimum"},
+    ],
+}
+
+
+GROUP_STEP = {
+    "type": "group_aggregate",
+    "params": {"by": ["name"], "aggregations": [{"column": "qty", "fn": "sum"}]},
+}
+
+
+def _table_tool_run(
+    s: Session, tid: str, tool_id: str, inputs: dict[str, Any], base_seq: int = 0
+) -> dict[str, Any]:
+    r = s.post(
+        f"/api/v1/tables/{tid}/tools/{tool_id}/run", json={"inputs": inputs, "base_seq": base_seq}
+    )
+    assert r.status_code == 202, r.text
+    return dict(wait_job(s, r.json()["data"]["id"]))
+
+
+def test_a_data_table_tool_can_be_saved_and_run_with_one_undoable_entry_per_step(
+    tuser: Session,
+) -> None:
+    t = _make(tuser, _ws(tuser))
+    saved = tuser.post("/api/v1/tools", json=TABLE_TOOL)
+    assert saved.status_code == 201, (
+        saved.text
+    )  # used to be refused: the check assumed a sheet range
+    tool_id = saved.json()["data"]["id"]
+
+    job = _table_tool_run(tuser, t.id, tool_id, {"col": "qty", "min": 1})
+    assert job["status"] == "succeeded" and job["result_ref"] == "2", job
+    assert _qty(tuser, t.id) == [2, 3]  # qty > 1, ascending
+    assert tuser.get(f"/api/v1/tables/{t.id}").json()["data"]["version"] == 3
+    hist = tuser.get(f"/api/v1/tables/{t.id}/history").json()["data"]
+    # newest first, like every history listing
+    assert [h["seq"] for h in hist] == [2, 1]
+    assert [h["operation"]["type"] for h in hist] == ["sort", "filter"]
+
+    assert tuser.post(f"/api/v1/tables/{t.id}/undo").status_code == 200  # only the sort goes away
+    assert _qty(tuser, t.id) == [3, 2]
+    assert tuser.post(f"/api/v1/tables/{t.id}/undo").status_code == 200
+    assert _qty(tuser, t.id) == [3, 1, 2]
+    assert tuser.post(f"/api/v1/tables/{t.id}/redo").status_code == 200
+    assert tuser.post(f"/api/v1/tables/{t.id}/redo").status_code == 200
+    assert _qty(tuser, t.id) == [2, 3]
+
+
+def test_a_failing_data_table_tool_run_keeps_nothing(tuser: Session) -> None:
+    t = _make(tuser, _ws(tuser))
+    tool_id = tuser.post("/api/v1/tools", json=TABLE_TOOL).json()["data"]["id"]
+    bad = _table_tool_run(tuser, t.id, tool_id, {"col": "no such column", "min": 1})
+    assert bad["status"] == "failed" and bad["error"]["code"] == "validation_failed", bad
+    missing = _table_tool_run(
+        tuser, t.id, tool_id, {"col": "qty"}
+    )  # required input 'min' is absent
+    assert missing["status"] == "failed", missing
+    stale = _table_tool_run(tuser, t.id, tool_id, {"col": "qty", "min": 1}, base_seq=9)
+    assert stale["status"] == "failed", stale
+    assert _qty(tuser, t.id) == [3, 1, 2]
+    assert tuser.get(f"/api/v1/tables/{t.id}").json()["data"]["version"] == 1
+    assert tuser.get(f"/api/v1/tables/{t.id}/history").json()["data"] == []
+
+
+def test_a_run_with_a_missing_or_wrong_input_is_a_validation_error_not_a_crash(
+    tuser: Session,
+) -> None:
+    t = _make(tuser, _ws(tuser))
+    tool_id = tuser.post("/api/v1/tools", json=TABLE_TOOL).json()["data"]["id"]
+    missing = _table_tool_run(tuser, t.id, tool_id, {"col": "qty"})  # the required 'min' is absent
+    assert missing["status"] == "failed" and missing["error"]["code"] == "validation_failed", (
+        missing
+    )
+    assert [d["path"] for d in missing["error"]["details"]] == ["/inputs/min"]
+    assert _qty(tuser, t.id) == [3, 1, 2]
+
+
+def test_a_data_table_tool_never_runs_on_the_wrong_kind_of_target(tuser: Session) -> None:
+    t = _make(tuser, _ws(tuser))
+    sheet_tool = tuser.post("/api/v1/tools", json=SORT_TOOL).json()["data"]["id"]
+    job = _table_tool_run(tuser, t.id, sheet_tool, {"col": "qty"})
+    assert job["status"] == "failed" and job["error"]["code"] == "validation_failed", job
+    d = Doc(tuser, "real")
+    table_tool = tuser.post("/api/v1/tools", json=TABLE_TOOL).json()["data"]["id"]
+    on_sheet = wait_job(
+        tuser, _run(tuser, table_tool, d, {"col": "qty", "min": 1}).json()["data"]["id"]
+    )
+    assert on_sheet["status"] == "failed", on_sheet
+    assert _qty(tuser, t.id) == [3, 1, 2]
+
+
+def test_a_data_table_tool_that_ends_in_a_table_creating_step_adds_that_table(
+    tuser: Session,
+) -> None:
+    ws = _ws(tuser)
+    t = _make(tuser, ws)
+    group = {
+        **TABLE_TOOL,
+        "inputs": [],
+        "pipeline": {"name": "p", "input_kind": "data_table", "steps": [GROUP_STEP]},
+    }
+    saved = tuser.post("/api/v1/tools", json=group)
+    assert saved.status_code == 201, saved.text
+    job = _table_tool_run(tuser, t.id, saved.json()["data"]["id"], {})
+    assert job["status"] == "succeeded", job.get("error")
+    tables = tuser.get(f"/api/v1/workspaces/{ws}/tables").json()["data"]
+    created = next(x for x in tables if x["id"] != t.id)
+    assert job["result_ref"] == created["id"]  # the new table, not a history seq
+    assert (
+        tuser.get(f"/api/v1/tables/{t.id}/history").json()["data"] == []
+    )  # the source did not change
+    assert _qty(tuser, t.id) == [3, 1, 2]
+
+
+# -------------------------------------- saved-tool lifecycle: versions, defaults, concurrency
+def _tool(name: str, **over: Any) -> dict[str, Any]:
+    return {**TABLE_TOOL, "name": name, **over}
+
+
+def test_a_tool_has_a_version_that_each_update_bumps_and_keeps_the_old_definition(
+    tuser: Session,
+) -> None:
+    created = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]
+    assert created["version"] == 1 and created["updated_at"]
+    tid = created["id"]
+
+    r2 = tuser.put(f"/api/v1/tools/{tid}", json=_tool("v2", version=1))
+    assert (
+        r2.status_code == 200
+        and r2.json()["data"]["version"] == 2
+        and r2.json()["data"]["name"] == "v2"
+    )
+    r3 = tuser.put(
+        f"/api/v1/tools/{tid}", json=_tool("v3")
+    )  # no version named: the check is skipped
+    assert r3.json()["data"]["version"] == 3
+
+    assert tuser.get(f"/api/v1/tools/{tid}").json()["data"]["name"] == "v3"
+    older = tuser.get(f"/api/v1/tools/{tid}/versions").json()["data"]
+    assert [(t["version"], t["name"]) for t in older] == [
+        (2, "v2"),
+        (1, "v1"),
+    ]  # newest first, current excluded
+    assert all(t["id"] == tid for t in older)
+    one = tuser.get(f"/api/v1/tools/{tid}/versions/1").json()["data"]
+    assert one["name"] == "v1" and one["pipeline"]["steps"][0]["type"] == "filter"
+    assert (
+        tuser.get(f"/api/v1/tools/{tid}/versions/3").json()["data"]["name"] == "v3"
+    )  # the current one
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/9").status_code == 404
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/0").status_code == 404
+    # a restore is an ordinary update with the old definition
+    restored = tuser.put(f"/api/v1/tools/{tid}", json={**one, "version": 3}).json()["data"]
+    assert restored["name"] == "v1" and restored["version"] == 4
+    assert len(tuser.get("/api/v1/tools").json()["data"]) == 1  # versions are not extra tools
+
+
+def test_an_edit_made_from_a_stale_version_is_refused_and_changes_nothing(tuser: Session) -> None:
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+    assert tuser.put(f"/api/v1/tools/{tid}", json=_tool("mine", version=1)).status_code == 200
+    stale = tuser.put(f"/api/v1/tools/{tid}", json=_tool("theirs", version=1))
+    assert stale.status_code == 409 and stale.json()["error"]["code"] == "version_conflict"
+    assert stale.json()["error"]["details"][0]["code"] == "tool.version_conflict"
+    now = tuser.get(f"/api/v1/tools/{tid}").json()["data"]
+    assert (now["name"], now["version"]) == ("mine", 2)
+    assert len(tuser.get(f"/api/v1/tools/{tid}/versions").json()["data"]) == 1  # no phantom version
+    invalid = tuser.put(
+        f"/api/v1/tools/{tid}",
+        json={**_tool("bad"), "pipeline": {**TABLE_TOOL["pipeline"], "steps": []}, "version": 2},
+    )
+    assert invalid.status_code == 400
+    assert (
+        tuser.get(f"/api/v1/tools/{tid}").json()["data"]["version"] == 2
+    )  # a refused edit does not burn a version
+
+
+def test_two_editors_saving_at_once_get_exactly_one_winner(tuser: Session) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+
+    def save(n: int) -> int:
+        return tuser.put(f"/api/v1/tools/{tid}", json=_tool(f"editor {n}", version=1)).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        codes = sorted(pool.map(save, range(4)))
+    assert codes == [200, 409, 409, 409]
+    assert tuser.get(f"/api/v1/tools/{tid}").json()["data"]["version"] == 2
+
+
+def test_a_run_can_pin_the_version_it_was_reviewed_at(tuser: Session) -> None:
+    t = _make(tuser, _ws(tuser))
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+    tuser.put(f"/api/v1/tools/{tid}", json=_tool("v2", version=1))
+    run = lambda v: tuser.post(  # noqa: E731
+        f"/api/v1/tables/{t.id}/tools/{tid}/run",
+        json={"inputs": {"col": "qty", "min": 1}, "base_seq": 0, "tool_version": v},
+    )
+    stale = wait_job(tuser, run(1).json()["data"]["id"])
+    assert stale["status"] == "failed" and stale["error"]["code"] == "version_conflict", stale
+    assert _qty(tuser, t.id) == [3, 1, 2]  # nothing ran
+    ok_ = wait_job(tuser, run(2).json()["data"]["id"])
+    assert ok_["status"] == "succeeded" and _qty(tuser, t.id) == [2, 3]
+
+
+def test_an_input_default_fills_in_what_the_run_leaves_out(tuser: Session) -> None:
+    t = _make(tuser, _ws(tuser))
+    with_default = _tool(
+        "d",
+        inputs=[
+            TABLE_TOOL["inputs"][0],
+            {**TABLE_TOOL["inputs"][1], "required": False, "default": 1},
+        ],
+    )
+    tid = tuser.post("/api/v1/tools", json=with_default).json()["data"]["id"]
+    assert tuser.get(f"/api/v1/tools/{tid}").json()["data"]["inputs"][1]["default"] == 1
+    job = _table_tool_run(
+        tuser, t.id, tid, {"col": "qty"}
+    )  # 'min' is left out: the default (1) applies
+    assert job["status"] == "succeeded", job
+    assert _qty(tuser, t.id) == [2, 3]
+    bad = _tool(
+        "bad", inputs=[{**TABLE_TOOL["inputs"][0], "default": ["x"]}, TABLE_TOOL["inputs"][1]]
+    )
+    refused = tuser.post("/api/v1/tools", json=bad)
+    assert refused.status_code == 400
+    assert "/inputs/0/default" in [d["path"] for d in refused.json()["error"]["details"]]
+
+
+def test_deleting_a_tool_takes_its_versions_with_it(tuser: Session) -> None:
+    # (another user never sees them: isolation_cases.py runs each version route as a second user)
+    tid = tuser.post("/api/v1/tools", json=_tool("v1")).json()["data"]["id"]
+    tuser.put(f"/api/v1/tools/{tid}", json=_tool("v2", version=1))
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/1").status_code == 200
+    assert tuser.delete(f"/api/v1/tools/{tid}").status_code == 204
+    assert tuser.get(f"/api/v1/tools/{tid}").status_code == 404
+    assert tuser.get(f"/api/v1/tools/{tid}/versions").status_code == 404
+    assert tuser.get(f"/api/v1/tools/{tid}/versions/1").status_code == 404
+
+
+# ---------------------------------------------------- map_values through the API
+def _lookup_table(s: Session, ws: str) -> DataTable:
+    cols = [{"name": "name", "dtype": "string"}, {"name": "label", "dtype": "string"}]
+    rows = [["علی", "A"], ["رضا", "B"]]
+    r = s.post(f"/api/v1/workspaces/{ws}/tables", json={"name": "L", "columns": cols, "rows": rows})
+    assert r.status_code == 201, r.text
+    return DataTable.model_validate(r.json()["data"])
+
+
+def _names(s: Session, tid: str, col: int = 0) -> list[Any]:
+    return [r[col] for r in s.get(f"/api/v1/tables/{tid}/rows").json()["data"]["rows"]]
+
+
+def test_map_values_previews_runs_and_undoes_with_a_second_table(tuser: Session) -> None:
+    ws = _ws(tuser)
+    t, lk = _make(tuser, ws), _lookup_table(tuser, ws)
+    op = {
+        "type": "map_values",
+        "target": {"kind": "data_table", "table_id": t.id},
+        "params": {
+            "column": "name",
+            "lookup_key": "name",
+            "lookup_value": "label",
+            "output": "replace",
+        },
+        "extra_targets": [{"kind": "data_table", "table_id": lk.id}],
+    }
+    pv = tuser.post(f"/api/v1/tables/{t.id}/operations/preview", json=op)
+    assert pv.status_code == 200, pv.text
+    previewed = [r[0] for r in pv.json()["data"]["rows"]]
+    assert previewed == ["A", "B", "ب"] and _names(tuser, t.id) == [
+        "علی",
+        "رضا",
+        "ب",
+    ]  # a preview changes nothing
+
+    job = _table_job(tuser, t.id, {"operation": op, "base_seq": 0})
+    assert job["status"] == "succeeded", job
+    assert _names(tuser, t.id) == previewed  # the preview showed exactly what the run wrote
+    assert tuser.post(f"/api/v1/tables/{t.id}/undo").status_code == 200
+    assert _names(tuser, t.id) == ["علی", "رضا", "ب"]
+
+
+def test_a_saved_tool_with_a_table_input_translates_any_table_it_is_pointed_at(
+    tuser: Session,
+) -> None:
+    ws = _ws(tuser)
+    first, second, lk = _make(tuser, ws), _make(tuser, ws), _lookup_table(tuser, ws)
+    tool = {
+        "name": "translate names",
+        "pipeline": {
+            "name": "p",
+            "input_kind": "data_table",
+            "steps": [
+                {
+                    "type": "map_values",
+                    "params": {
+                        "column": {"$input": "col"},
+                        "lookup_key": "name",
+                        "lookup_value": "label",
+                        "output": "new_column",
+                        "output_name": "label",
+                        "unmatched": "constant",
+                        "unmatched_value": {"$input": "other"},
+                    },
+                    "extra_target_inputs": ["lookup"],
+                }
+            ],
+        },
+        "inputs": [
+            {"name": "col", "kind": "column", "label": "column"},
+            {
+                "name": "other",
+                "kind": "value",
+                "label": "for unknown names",
+                "required": False,
+                "default": "?",
+            },
+            {"name": "lookup", "kind": "table", "label": "lookup table"},
+        ],
+    }
+    saved = tuser.post("/api/v1/tools", json=tool)
+    assert saved.status_code == 201, saved.text
+    tid = saved.json()["data"]["id"]
+    table_ref = {"kind": "data_table", "table_id": lk.id}
+    for target in (first, second):  # the same saved tool, two different datasets
+        job = _table_tool_run(tuser, target.id, tid, {"col": "name", "lookup": table_ref})
+        assert job["status"] == "succeeded", job
+        assert _names(tuser, target.id, 2) == ["A", "B", "?"]  # the default fills the unknown "ب"
+    missing = _table_tool_run(tuser, first.id, tid, {"col": "name"}, base_seq=1)
+    assert missing["status"] == "failed" and missing["error"]["code"] == "validation_failed", (
+        missing
+    )
+
+
+# ------------------------------------------ operations that create a new table (API)
+def _op(table_id: str, type_: str, extra: list[str] | None = None, **params: Any) -> dict[str, Any]:
+    return {
+        "type": type_,
+        "target": {"kind": "data_table", "table_id": table_id},
+        "params": params,
+        "extra_targets": [{"kind": "data_table", "table_id": x} for x in extra or []],
+    }
+
+
+def _tables(s: Session, ws: str) -> list[dict[str, Any]]:
+    return list(s.get(f"/api/v1/workspaces/{ws}/tables").json()["data"])
+
+
+def _rows(s: Session, tid: str) -> list[list[Any]]:
+    return list(s.get(f"/api/v1/tables/{tid}/rows").json()["data"]["rows"])
+
+
+def _new_table(s: Session, ws: str, name: str, rows: list[list[Any]]) -> dict[str, Any]:
+    r = s.post(
+        f"/api/v1/workspaces/{ws}/tables", json={"name": name, "columns": COLS, "rows": rows}
+    )
+    assert r.status_code == 201, r.text
+    return dict(r.json()["data"])
+
+
+def test_compare_tables_makes_a_report_table_and_leaves_both_inputs_alone(tuser: Session) -> None:
+    ws = _ws(tuser)
+    old = _make(tuser, ws)
+    new = _new_table(tuser, ws, "N", [["علی", 3], ["رضا", 5], ["نو", 9]])
+    job = _table_job(
+        tuser,
+        old.id,
+        {
+            "operation": _op(
+                old.id, "compare_tables", [new["id"]], keys=["name"], other_keys=["name"]
+            ),
+            "base_seq": 0,
+        },
+    )
+    assert job["status"] == "succeeded", job.get("error")
+    report_id = job["result_ref"]
+    assert report_id not in (old.id, new["id"])
+    report = tuser.get(f"/api/v1/tables/{report_id}").json()["data"]
+    assert report["workspace_id"] == ws and report["name"].endswith(
+        " — T"
+    )  # "<operation> — <source>"
+    assert [(r[0], r[1], r[2]) for r in _rows(tuser, report_id)] == [
+        ("رضا", "changed", "qty"),
+        ("ب", "removed", ""),
+        ("نو", "added", ""),
+    ]
+    assert _qty(tuser, old.id) == [3, 1, 2] and _qty(tuser, new["id"]) == [3, 5, 9]
+    assert tuser.get(f"/api/v1/tables/{old.id}/history").json()["data"] == []
+    assert len(_tables(tuser, ws)) == 3
+
+
+def test_join_group_pivot_and_unpivot_run_through_the_api_and_the_result_can_be_deleted(
+    tuser: Session,
+) -> None:
+    ws = _ws(tuser)
+    t = _make(tuser, ws)
+    lk = _lookup_table(tuser, ws)
+    before = {x["id"] for x in _tables(tuser, ws)}
+    ops = {
+        "join": _op(t.id, "join", [lk.id], how="left", left_on=["name"], right_on=["name"]),
+        "group_aggregate": _op(
+            t.id, "group_aggregate", by=["name"], aggregations=[{"column": "qty", "fn": "sum"}]
+        ),
+        "unpivot": _op(
+            t.id,
+            "unpivot",
+            id_columns=["name"],
+            value_columns=["qty"],
+            variable_name="k",
+            value_name="v",
+        ),
+    }
+    made = {}
+    for name, op in ops.items():
+        pv = tuser.post(f"/api/v1/tables/{t.id}/operations/preview", json=op)
+        assert pv.status_code == 200, pv.text
+        job = _table_job(tuser, t.id, {"operation": op, "base_seq": 0})
+        assert job["status"] == "succeeded", (name, job.get("error"))
+        made[name] = job["result_ref"]
+        rows = _rows(tuser, made[name])
+        assert rows == pv.json()["data"]["rows"], (
+            name
+        )  # the preview showed exactly what the run made
+    assert [r[2] for r in _rows(tuser, made["join"])] == ["A", "B", None]
+    assert sorted(_rows(tuser, made["group_aggregate"])) == sorted(ROWS)
+    assert len(_tables(tuser, ws)) == len(before) + 3 and _qty(tuser, t.id) == [3, 1, 2]
+    # the "undo" of such an operation is deleting the table it made
+    assert (
+        tuser.delete(f"/api/v1/tables/{made['join']}").status_code == 409
+    )  # destructive: needs ?confirm=true
+    assert tuser.delete(f"/api/v1/tables/{made['join']}?confirm=true").status_code == 204
+    assert tuser.get(f"/api/v1/tables/{made['join']}").status_code == 404
+    assert tuser.get(f"/api/v1/tables/{made['join']}/rows").status_code == 404
+    assert (
+        made["join"] not in {x["id"] for x in _tables(tuser, ws)}
+        and len(_tables(tuser, ws)) == len(before) + 2
+    )
+
+
+def test_a_failing_table_creating_operation_leaves_no_table_behind(tuser: Session) -> None:
+    ws = _ws(tuser)
+    t, lk = _make(tuser, ws), _lookup_table(tuser, ws)
+    bad = _op(t.id, "join", [lk.id], how="left", left_on=["name"], right_on=["nope"])
+    job = _table_job(tuser, t.id, {"operation": bad, "base_seq": 0})
+    assert job["status"] == "failed" and job["error"]["code"] == "validation_failed", job
+    ghost = _op(
+        t.id,
+        "join",
+        ["00000000-0000-0000-0000-000000000000"],
+        how="left",
+        left_on=["name"],
+        right_on=["name"],
+    )
+    assert _table_job(tuser, t.id, {"operation": ghost, "base_seq": 0})["status"] == "failed"
+    assert sorted(x["id"] for x in _tables(tuser, ws)) == sorted([t.id, lk.id])
+
+
+def test_a_tool_can_clean_in_place_then_build_a_new_table_in_one_transaction(
+    tuser: Session,
+) -> None:
+    ws = _ws(tuser)
+    t = _make(tuser, ws)
+    tool = {
+        **TABLE_TOOL,
+        "inputs": TABLE_TOOL["inputs"],
+        "pipeline": {
+            "name": "p",
+            "input_kind": "data_table",
+            "steps": [TABLE_TOOL["pipeline"]["steps"][0], GROUP_STEP],
+        },
+    }
+    tid = tuser.post("/api/v1/tools", json=tool).json()["data"]["id"]
+    job = _table_tool_run(tuser, t.id, tid, {"col": "qty", "min": 1})
+    assert job["status"] == "succeeded", job.get("error")
+    created = next(x for x in _tables(tuser, ws) if x["id"] != t.id)
+    assert job["result_ref"] == created["id"]
+    assert _qty(tuser, t.id) == [3, 2]  # the filter step changed the source, one undoable entry
+    assert [
+        h["operation"]["type"] for h in tuser.get(f"/api/v1/tables/{t.id}/history").json()["data"]
+    ] == ["filter"]
+    assert sorted(_rows(tuser, created["id"])) == sorted([["علی", 3], ["ب", 2]])
+    # a later failure keeps neither the filter nor the table
+    t2 = _make(tuser, ws)
+    broken = {
+        **tool,
+        "name": "broken",
+        "pipeline": {
+            **tool["pipeline"],
+            "steps": [
+                TABLE_TOOL["pipeline"]["steps"][0],
+                {
+                    **GROUP_STEP,
+                    "params": {"by": ["zzz"], "aggregations": [{"column": "qty", "fn": "sum"}]},
+                },
+            ],
+        },
+    }
+    bid = tuser.post("/api/v1/tools", json=broken)
+    assert bid.status_code == 201, (
+        bid.text
+    )  # the unknown column of step 2 is only visible at run time
+    bad = _table_tool_run(tuser, t2.id, bid.json()["data"]["id"], {"col": "qty", "min": 1})
+    assert bad["status"] == "failed" and bad["error"]["code"] == "validation_failed", bad
+    assert _qty(tuser, t2.id) == [3, 1, 2] and len(_tables(tuser, ws)) == 3
+
+
+def test_a_creating_step_in_the_middle_of_a_tool_is_refused_before_anything_runs(
+    tuser: Session,
+) -> None:
+    ws = _ws(tuser)
+    t = _make(tuser, ws)
+    mid = {
+        **TABLE_TOOL,
+        "inputs": [],
+        "pipeline": {
+            "name": "p",
+            "input_kind": "data_table",
+            "steps": [GROUP_STEP, {"type": "sort", "params": {"keys": [{"column": "name"}]}}],
+        },
+    }
+    tid = tuser.post("/api/v1/tools", json=mid).json()["data"]["id"]
+    job = _table_tool_run(tuser, t.id, tid, {})
+    assert job["status"] == "failed" and job["error"]["code"] == "operation_conflict", job
+    assert job["error"]["details"][0]["path"] == "/pipeline/steps/0/type"
+    assert len(_tables(tuser, ws)) == 1 and _qty(tuser, t.id) == [3, 1, 2]
+
+
+# ---------------------- table-making operations on a sheet range (they used to corrupt history)
+def _sheet_op(d: Doc, type_: str, **params: Any) -> dict[str, Any]:
+    rng = {"sheet_id": d.sheet, "r0": 0, "c0": 0, "r1": 2, "c1": 2}
+    return {
+        "base_seq": 0,
+        "operation": {
+            "type": type_,
+            "params": params,
+            "target": {"kind": "sheet_range", "range": rng},
+        },
+    }
+
+
+def _sheet_job(s: Session, d: Doc, body: dict[str, Any]) -> dict[str, Any]:
+    """200 {table} when the job finishes inline, else 202 and the job is polled: the same shape."""
+    r = s.post(f"/api/v1/documents/{d.wb}/operations", json=body)
+    if r.status_code == 200:
+        return {"status": "succeeded", "result_ref": r.json()["data"]["table"]["id"]}
+    assert r.status_code == 202, r.text
+    return dict(wait_job(s, r.json()["data"]["id"]))
+
+
+def test_a_table_making_operation_on_a_sheet_range_creates_a_table_and_leaves_the_sheet_alone(
+    tuser: Session,
+) -> None:
+    d = Doc(tuser, "real")  # نام,تعداد,شهر / علی,3,تهران / رضا,4.5,شیراز
+    ws = tuser.get("/api/v1/workspaces").json()["data"][0]["id"]
+    before = d.cells()
+    for type_, params, rows in (
+        (
+            "group_aggregate",
+            {"by": ["شهر"], "aggregations": [{"column": "تعداد", "fn": "sum"}]},
+            [["تهران", 3.0], ["شیراز", 4.5]],
+        ),
+        (
+            "filter",
+            {"where": {"kind": "condition", "column": "تعداد", "op": "gt", "value": 3}},
+            [["رضا", 4.5, "شیراز"]],
+        ),
+    ):
+        job = _sheet_job(tuser, d, _sheet_op(d, type_, **params))
+        assert job["status"] == "succeeded", (type_, job.get("error"))
+        made = tuser.get(f"/api/v1/tables/{job['result_ref']}").json()["data"]
+        assert made["workspace_id"] == ws and made["source"]["kind"] == "sheet_range"
+        assert (
+            made["source"]["workbook_id"] == d.wb and made["source"]["range"]["sheet_id"] == d.sheet
+        )
+        assert made["name"].endswith(" — t.csv")
+        assert _rows(tuser, made["id"]) == rows, type_
+    assert (
+        d.cells() == before and d.history().json()["data"] == []
+    )  # nothing in the workbook changed
+    undo = (
+        d.undo()
+    )  # used to be 400 delta.unsupported_kind: a history entry that could never be undone
+    assert (
+        undo.status_code == 409
+        and undo.json()["error"]["details"][0]["code"] == "history.nothing_to_undo"
+    )
+    assert len(_tables(tuser, ws)) == 2
+
+
+def test_a_failing_table_making_sheet_operation_leaves_nothing_and_the_history_usable(
+    tuser: Session,
+) -> None:
+    d = Doc(tuser, "real")
+    ws = tuser.get("/api/v1/workspaces").json()["data"][0]["id"]
+    body = _sheet_op(
+        d, "group_aggregate", by=["nope"], aggregations=[{"column": "تعداد", "fn": "sum"}]
+    )
+    bad = tuser.post(f"/api/v1/documents/{d.wb}/operations", json=body)
+    assert bad.status_code == 400 and bad.json()["error"]["code"] == "validation_failed", bad.text
+    assert bad.json()["error"]["details"][0]["path"] == "/params/by/0"
+    assert _tables(tuser, ws) == []
+    # the workbook still edits and undoes normally
+    assert d.edit([{"r": 0, "c": 0, "value": {"k": "str", "s": "X"}}]).status_code == 200
+    assert d.undo().status_code == 200
