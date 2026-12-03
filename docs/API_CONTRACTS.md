@@ -50,6 +50,8 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | POST | `/workspaces/{id}/files` | multipart upload → returns `{ file, job_id }` |
 | POST | `/workspaces/{id}/files/new` | `{ name, rtl? }` → an empty workbook, imported like an upload → `{ file, job_id }` |
 | GET | `/files/{id}/download` | streams a stored version |
+| PATCH | `/files/{id}` | `{name}` → renames the card: the file and all its versions (the format ending is kept) |
+| DELETE | `/files/{id}?confirm=true` | 204; deletes the file, all its versions, the open workbook, charts and tools; 409 without `confirm` |
 
 ## 4. Jobs
 
