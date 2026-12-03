@@ -8,8 +8,10 @@ import polars as pl
 from gridora_contracts.models import ChartData, ChartSpec
 
 from ..errors import DataOpsError, pointer
-from .adapters import ADAPTERS
+from .adapters import ADAPTERS, register_matrix
 from .common import MAX_CATEGORIES, MAX_SCATTER_POINTS, MAX_SERIES, apply_filters
+
+register_matrix()
 
 __all__ = ["MAX_CATEGORIES", "MAX_SCATTER_POINTS", "MAX_SERIES", "build_chart_data"]
 

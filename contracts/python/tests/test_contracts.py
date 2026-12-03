@@ -196,3 +196,63 @@ def test_chart_new_models_validate_and_round_trip():
     assert ChartData.model_validate_json(data.model_dump_json()).notes[0].code == "rows_excluded"
     with pytest.raises(Exception):
         ChartLimit(top_n=0)
+
+
+def test_chart_profile_models_and_optional_protocol():
+    from gridora_contracts import ChartProfiler
+    from gridora_contracts.models import (
+        ChartColumnProfile, ChartProfile, ChartProfileRequest, ChartSeries, ChartSuggestion)
+    col = ChartColumnProfile(index=0, name="when", kind="date", nulls=0, distinct=3, min="2025-01-01", max="2025-03-01",
+                             looks_like="time")
+    prof = ChartProfile(rows=3, columns=[col], suggestions=[ChartSuggestion(
+        type="line", series=[ChartSeries(value_col=1, category_col=0, aggregate="sum")], reason="time_and_number")])
+    assert ChartProfile.model_validate_json(prof.model_dump_json()) == prof
+    assert ChartProfileRequest(source=DataTableTarget(table_id="t")).source.kind == "data_table"
+
+    class Impl:
+        def chart_profile(self, source, ctx):  # noqa: ANN001
+            return prof
+    assert isinstance(Impl(), ChartProfiler) and not isinstance(object(), ChartProfiler)
+
+
+def test_distribution_chart_types_and_options():
+    from gridora_contracts.models import ChartOptions, ChartSeries
+    for kind in ("histogram", "boxplot"):
+        spec = ChartSpec(document_id="d", type=kind, source=DataTableTarget(table_id="t"),
+                         series=[ChartSeries(value_col="v")], options=ChartOptions(bins=10, as_percent=True, outliers=False))
+        assert ChartSpec.model_validate_json(spec.model_dump_json()) == spec
+    assert ChartOptions().bins is None and ChartOptions().outliers is True and ChartOptions().as_percent is False
+    for bad in ({"bins": 1}, {"bins": 201}, {"bin_width": 0}, {"bin_width": -1}):
+        with pytest.raises(Exception):
+            ChartOptions(**bad)
+
+
+def test_matrix_chart_types_and_second_dimension_controls():
+    from gridora_contracts.models import ChartLimit, ChartSeries, ChartSort, ChartSuggestion
+    for kind in ("heatmap", "treemap"):
+        spec = ChartSpec(document_id="d", type=kind, source=DataTableTarget(table_id="t"),
+                         series=[ChartSeries(value_col="v", category_col="r", aggregate="sum")], series_by="c",
+                         series_sort=ChartSort(by="value", direction="desc"), series_limit=ChartLimit(top_n=5, other=True))
+        assert ChartSpec.model_validate_json(spec.model_dump_json()) == spec
+    old = ChartSpec(document_id="d", type="bar", source=DataTableTarget(table_id="t"), series=[ChartSeries(value_col="v")])
+    assert old.series_sort is None and old.series_limit is None
+    sug = ChartSuggestion(type="heatmap", series=[ChartSeries(value_col=2, category_col=0, aggregate="sum")], series_by=1,
+                          reason="two_categories_and_number")
+    assert ChartSuggestion.model_validate_json(sug.model_dump_json()).series_by == 1
+
+
+def test_waterfall_type_and_options():
+    from gridora_contracts.models import ChartOptions, ChartSeries
+    spec = ChartSpec(document_id="d", type="waterfall", source=DataTableTarget(table_id="t"),
+                     series=[ChartSeries(value_col="v", category_col="s")], options=ChartOptions(show_total=True, totals=["Q1"]))
+    assert ChartSpec.model_validate_json(spec.model_dump_json()) == spec
+    assert ChartOptions().show_total is False and ChartOptions().totals == []
+    with pytest.raises(Exception):
+        ChartOptions(totals=[str(i) for i in range(51)])
+
+
+def test_chart_time_calendars_include_hijri():
+    from gridora_contracts.models import ChartTime
+    assert [ChartTime(calendar=c).calendar for c in ("gregorian", "jalali", "hijri")] == ["gregorian", "jalali", "hijri"]
+    with pytest.raises(Exception):
+        ChartTime(calendar="julian")

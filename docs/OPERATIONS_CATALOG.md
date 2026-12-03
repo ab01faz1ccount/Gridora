@@ -1,6 +1,6 @@
 # Gridora — Operations Catalog (initial scope)
 
-Every operation is registered via an `OperationDescriptor`. All are previewable unless noted. "Destructive" ones require explicit confirmation. All fifteen operations are implemented in `packages/dataops` and reachable from the task bar and operation panel; see [REFERENCE.md](REFERENCE.md). Three additions (keep rules for `remove_duplicates`, `map_values`, `compare_tables`) exist on branch `agent3/api-new-tables` and are not on `main` yet (see ROADMAP.md).
+Every operation is registered via an `OperationDescriptor`. All are previewable unless noted. "Destructive" ones require explicit confirmation. All seventeen operations are implemented in `packages/dataops` and reachable from the task bar and operation panel; see [REFERENCE.md](REFERENCE.md). `remove_duplicates` also has keep rules (first, last, largest/smallest of a column, most filled); `map_values` (translate codes with a mapping table) and `compare_tables` (what changed between two versions, matched by keys) are the two operations beyond the initial fifteen listed below.
 
 | Category | Operation `type` | What the user sees | Targets | Destructive |
 |---|---|---|---|---|

@@ -33,7 +33,8 @@ export function stackOf(o: Options): "none" | "stacked" | "percent" {
   return o.stack ?? (o.stacked ? "stacked" : "none");
 }
 
-export function variantOf(spec: Pick<ChartSpec, "type" | "options">): VariantId {
+/** The look of a chart, or null for kinds that have no look to pick (histogram, box plot, heatmap, treemap, waterfall). */
+export function variantOf(spec: Pick<ChartSpec, "type" | "options">): VariantId | null {
   const o = spec.options;
   const stack = stackOf(o);
   if (spec.type === "bar") {
@@ -43,7 +44,7 @@ export function variantOf(spec: Pick<ChartSpec, "type" | "options">): VariantId 
   }
   if (spec.type === "area") return stack === "none" ? "area" : "area_stacked";
   if (spec.type === "pie") return o.donut ? "donut" : "pie";
-  return spec.type;
+  return spec.type === "line" || spec.type === "scatter" ? spec.type : null;
 }
 
 /** The spec's type and options after choosing a look; other options (legend, labels...) are kept. */
