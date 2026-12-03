@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Request
@@ -20,7 +21,7 @@ from ...services import audit, blank, quotas
 from ...services import files as file_service
 from ...services import tables as table_service
 from ...services.auth import AuthContext
-from ...services.uploads import StoredUpload
+from ...services.uploads import StoredUpload, clean_display_name, extension_of
 from ..deps import auth, client_ip
 
 router = APIRouter(tags=["workspaces"])
@@ -160,6 +161,94 @@ async def list_files(id: str, request: Request, ctx: Ctx, db: Db) -> Envelope[li
     w = await get_owned(db, Workspace, ctx.user.id, id)
     rows = await list_owned(db, StoredFile, ctx.user.id, StoredFile.workspace_id == w.id)
     return ok(request, [file_out(f) for f in rows])
+
+
+async def _lineage(db: AsyncSession, ctx: AuthContext, f: StoredFile) -> list[StoredFile]:
+    """The file and every version saved from it (and what was derived): one card on Home."""
+    same_workspace = StoredFile.workspace_id == f.workspace_id
+    files = await list_owned(db, StoredFile, ctx.user.id, same_workspace, limit=100_000)
+    by_id = {x.id: x for x in files}
+    root = f
+    for _ in range(100):
+        if root.parent_id is None or root.parent_id not in by_id:
+            break
+        root = by_id[root.parent_id]
+
+    def root_of(x: StoredFile) -> uuid.UUID:
+        cur = x
+        for _ in range(100):
+            if cur.parent_id is None or cur.parent_id not in by_id:
+                break
+            cur = by_id[cur.parent_id]
+        return cur.id
+
+    return [x for x in files if root_of(x) == root.id]
+
+
+@router.patch("/files/{id}", response_model=Envelope[FileRecord])
+async def rename_file(
+    id: str, body: NameBody, request: Request, ctx: Ctx, db: Db
+) -> Envelope[FileRecord]:
+    """Renames a file card: the upload and every version saved from it share the new name."""
+    f = await get_owned(db, StoredFile, ctx.user.id, id)
+    name = clean_display_name(body.name)
+    ext = extension_of(f.display_name)
+    if ext and not name.lower().endswith(f".{ext.lower()}"):
+        name = f"{name}.{ext}"  # the format is the file's, not the name's
+    group = await _lineage(db, ctx, f)
+    for x in group:
+        if x.kind in ("workbook", "original"):
+            x.display_name = name
+    ids = [x.id for x in group]
+    for wb in (await db.execute(select(WorkbookRow).where(WorkbookRow.file_id.in_(ids)))).scalars():
+        wb.name = name
+        wb.meta_json = {**wb.meta_json, "name": name}  # the workbook's own copy of the name
+    audit.record(
+        db,
+        action="file.rename",
+        outcome="success",
+        actor_id=ctx.user.id,
+        target_kind="file",
+        target_id=str(f.id),
+        ip=client_ip(request),
+        request_id=request_id_of(request),
+    )
+    await db.commit()
+    return ok(request, file_out(f))
+
+
+@router.delete("/files/{id}", status_code=204)
+async def delete_file(id: str, request: Request, ctx: Ctx, db: Db, confirm: bool = False) -> None:
+    """Deletes a file card for good: its versions, the open workbook, charts and tools of it."""
+    f = await get_owned(db, StoredFile, ctx.user.id, id)
+    if not confirm:
+        raise DomainError(
+            "operation_conflict", "Deleting a file is destructive; resend with ?confirm=true."
+        )
+    group = await _lineage(db, ctx, f)
+    ids = [x.id for x in group]
+    keys = [x.storage_key for x in group]
+    doc_ids = (
+        (await db.execute(select(WorkbookRow.id).where(WorkbookRow.file_id.in_(ids))))
+        .scalars()
+        .all()
+    )
+    await db.execute(delete(Document).where(Document.id.in_(list(doc_ids))))
+    await db.execute(delete(StoredFile).where(StoredFile.id.in_(ids)))
+    audit.record(
+        db,
+        action="file.delete",
+        outcome="success",
+        actor_id=ctx.user.id,
+        target_kind="file",
+        target_id=str(f.id),
+        ip=client_ip(request),
+        request_id=request_id_of(request),
+    )
+    await db.commit()
+    for d in doc_ids:
+        request.app.state.copies.drop(str(d))
+    file_service.remove_stored(request.app.state.layout, keys)
 
 
 async def _register_upload(

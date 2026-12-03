@@ -12,8 +12,7 @@ import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { ChartView } from "./ChartView";
-
-const TYPES: ChartSpec["type"][] = ["bar", "line", "area", "pie", "scatter"];
+import { VARIANT_IDS, variantOf, withVariant, type VariantId } from "./variants";
 
 export function ChartPage({ workbookId, chartId }: { workbookId: string; chartId: string }) {
   const t = useT();
@@ -39,12 +38,16 @@ function ChartEditor({ workbookId, chartId, spec }: { workbookId: string; chartI
   const push = useUi((s) => s.pushToast);
   const data = useChartData(chartId);
   const [title, setTitle] = useState(spec.title ?? "");
-  const [type, setType] = useState<ChartSpec["type"]>(spec.type);
-  const [stacked, setStacked] = useState(Boolean(spec.options.stacked));
+  const [look, setLook] = useState<VariantId>(variantOf(spec));
+  const [values, setValues] = useState(spec.options.labels === "value");
   const [legend, setLegend] = useState(spec.options.legend !== false);
   const [saving, setSaving] = useState(false);
   const back = () => navigate(`/workbooks/${workbookId}`);
-  const current: ChartSpec = { ...spec, title: title || undefined, type, options: { ...spec.options, stacked, legend } };
+  const shape = withVariant(spec, look);
+  const current: ChartSpec = {
+    ...spec, title: title || undefined, type: shape.type,
+    options: { ...shape.options, legend, labels: values ? "value" : "none" },
+  };
 
   function save() {
     setSaving(true);
@@ -81,13 +84,11 @@ function ChartEditor({ workbookId, chartId, spec }: { workbookId: string; chartI
             <input value={title} onChange={(e) => setTitle(e.target.value)} dir="auto" />
           </label>
           <label className="field">{t("charts.kind")}
-            <select value={type} onChange={(e) => setType(e.target.value as ChartSpec["type"])}>
-              {TYPES.map((k) => <option key={k} value={k}>{t(`charts.type.${k}` as "charts.type.bar")}</option>)}
+            <select value={look} onChange={(e) => setLook(e.target.value as VariantId)}>
+              {VARIANT_IDS.map((k) => <option key={k} value={k}>{t(`charts.look.${k}` as "charts.look.bar")}</option>)}
             </select>
           </label>
-          {type === "bar" || type === "area" ? (
-            <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> {t("charts.stacked")}</label>
-          ) : null}
+          <label className="check"><input type="checkbox" checked={values} onChange={(e) => setValues(e.target.checked)} /> {t("charts.valueLabels")}</label>
           <label className="check"><input type="checkbox" checked={legend} onChange={(e) => setLegend(e.target.checked)} /> {t("chartPage.legend")}</label>
           <div className="panel-actions">
             <Button type="submit" variant="primary" disabled={saving}>{t("chartPage.save")}</Button>

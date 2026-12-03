@@ -75,7 +75,7 @@ input:focus-visible, select:focus-visible { outline-color: var(--lime); }
   background: color-mix(in srgb, var(--hi) 12%, transparent); border: 1px solid color-mix(in srgb, var(--hi) 35%, transparent); font-size: 1.2rem; }
 .file-name { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
 .file-meta { font-size: 0.75rem; }
-.file-actions { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s ease; }
+.file-actions { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; display: flex; gap: 4px; opacity: 0.75; transition: opacity 0.2s ease; }
 .file-card:hover .file-actions, .file-card:focus-within .file-actions { opacity: 1; }
 @media (hover: none) { .file-actions { opacity: 1; } }
 .file-history { inline-size: 28px; block-size: 28px; font: inherit; cursor: pointer; color: var(--muted-strong); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
@@ -218,3 +218,10 @@ html.theme-anim .tt-sun, html.theme-anim .tt-cut, html.theme-anim .tt-rays { tra
 @media (max-width: 860px) { .chart-page-body { grid-template-columns: 1fr; } }
 
 .op-search { inline-size: 100%; margin-block-end: 10px; }
+
+/* ---- chart: wide charts scroll instead of cutting labels ---- */
+.chart-scroll { overflow-x: auto; }
+.chart-hole { fill: var(--surface, var(--bg, #fff)); }
+.chart-on-fill { fill: #fff; font-weight: 600; paint-order: stroke; stroke: rgb(0 0 0 / 0.35); stroke-width: 2px; }
+
+.file-delete:hover, .file-delete:focus-visible { color: var(--danger, #e5484d); border-color: var(--danger, #e5484d); }

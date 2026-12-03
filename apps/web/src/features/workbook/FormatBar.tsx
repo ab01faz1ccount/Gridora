@@ -4,6 +4,7 @@ import type { FormatChange, StyleInfo } from "@contracts";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
+import { AUTO_FUNCTIONS, type AutoFunction } from "./autoSum";
 import { ColorPicker } from "./ColorPicker";
 
 /** A short list of fonts that exist on most computers, plus the one the app ships (Vazirmatn). */
@@ -20,8 +21,8 @@ export const isDateCode = (code: string | null | undefined): boolean => Boolean(
 
 const ALIGN_KEY = { left: "format.align.left", center: "format.align.center", right: "format.align.right" } as const;
 
-export function FormatBar({ look, onChange, disabled }: {
-  look: StyleInfo | undefined; onChange: (change: FormatChange) => void; disabled?: boolean;
+export function FormatBar({ look, onChange, onAuto, disabled }: {
+  look: StyleInfo | undefined; onChange: (change: FormatChange) => void; onAuto?: (fn: AutoFunction) => void; disabled?: boolean;
 }) {
   const t = useT();
   const font = look?.font_name ?? "";
@@ -35,6 +36,13 @@ export function FormatBar({ look, onChange, disabled }: {
   };
   return (
     <div className="wbs-format" role="toolbar" aria-label={t("format.label")}>
+      {onAuto ? (
+        <select aria-label={t("auto.label")} title={t("auto.label")} value="" disabled={disabled} className="wbs-auto"
+          onChange={(e) => e.target.value && onAuto(e.target.value as AutoFunction)}>
+          <option value="">{t("auto.pick")}</option>
+          {AUTO_FUNCTIONS.map((f) => <option key={f} value={f}>{t(`auto.${f}` as "auto.SUM")}</option>)}
+        </select>
+      ) : null}
       <select aria-label={t("format.font")} value={font} disabled={disabled}
         onChange={(e) => onChange({ font_name: e.target.value || null })}>
         <option value="">{t("format.fontDefault")}</option>

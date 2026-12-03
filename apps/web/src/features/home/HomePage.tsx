@@ -17,6 +17,9 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { useRecentFiles, type RecentFile } from "./recent";
 
+/** The name without its format ending: the server keeps the format when a file is renamed. */
+const stem = (name: string): string => name.replace(/\.(xlsx|xlsm|csv)$/i, "");
+
 /**
  * Home: two big actions (new file, upload), then the recent files as cards. Each card opens the file and has a
  * History button that shows the latest changes in place. There is no workspace screen: files live in the
@@ -34,6 +37,8 @@ export function HomePage() {
   const createNew = useImports((s) => s.createNew);
   const [naming, setNaming] = useState<string | null>(null);
   const [historyOf, setHistoryOf] = useState<{ item: RecentFile; workbookId?: string; failed?: boolean } | null>(null);
+  const [renaming, setRenaming] = useState<{ item: RecentFile; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<RecentFile | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const refreshFiles = () => void qc.invalidateQueries({ queryKey: ["files"] });
@@ -88,6 +93,33 @@ export function HomePage() {
       setHistoryOf({ item, workbookId: wb.id });
     } catch {
       setHistoryOf({ item, failed: true });
+    }
+  }
+
+  async function onRename(e: FormEvent) {
+    e.preventDefault();
+    if (!renaming || !renaming.name.trim()) return;
+    const { item, name } = renaming;
+    setRenaming(null);
+    try {
+      await api.patch(`/files/${item.file.id}`, { name: name.trim() });
+      push("info", t("home.renamed"));
+      refreshFiles();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function onDelete() {
+    const item = deleting;
+    setDeleting(null);
+    if (!item) return;
+    try {
+      await api.delete(`/files/${item.file.id}`, { query: { confirm: "true" } });
+      push("info", t("home.deleted"));
+      refreshFiles();
+    } catch (err) {
+      fail(err);
     }
   }
 
@@ -149,6 +181,10 @@ export function HomePage() {
               <div className="file-actions">
                 <button type="button" className="file-history" onClick={() => void showHistory(r)}
                   aria-label={t("home.historyOf", { name: r.file.display_name })} title={t("home.history")}>◷</button>
+                <button type="button" className="file-history" onClick={() => setRenaming({ item: r, name: stem(r.file.display_name) })}
+                  aria-label={t("home.renameOf", { name: r.file.display_name })} title={t("home.rename")}>✎</button>
+                <button type="button" className="file-history file-delete" onClick={() => setDeleting(r)}
+                  aria-label={t("home.deleteOf", { name: r.file.display_name })} title={t("home.delete")}>✕</button>
               </div>
             </li>
           ))}
@@ -166,6 +202,30 @@ export function HomePage() {
               <Button type="submit" variant="primary" disabled={!naming.trim()}>{t("newFile.create")}</Button>
             </div>
           </form>
+        </Dialog>
+      ) : null}
+
+      {renaming ? (
+        <Dialog title={t("home.renameOf", { name: renaming.item.file.display_name })} onClose={() => setRenaming(null)}>
+          <form onSubmit={(e) => void onRename(e)}>
+            <label className="field">{t("home.nameField")}
+              <input value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} dir="auto" maxLength={120} autoFocus />
+            </label>
+            <div className="dialog-actions">
+              <Button onClick={() => setRenaming(null)}>{t("common.cancel")}</Button>
+              <Button type="submit" variant="primary" disabled={!renaming.name.trim()}>{t("common.save")}</Button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
+
+      {deleting ? (
+        <Dialog title={t("home.deleteTitle", { name: deleting.file.display_name })} onClose={() => setDeleting(null)}>
+          <p>{t("home.deleteBody")}</p>
+          <div className="dialog-actions">
+            <Button onClick={() => setDeleting(null)}>{t("common.cancel")}</Button>
+            <Button variant="danger" onClick={() => void onDelete()}>{t("home.delete")}</Button>
+          </div>
         </Dialog>
       ) : null}
 
