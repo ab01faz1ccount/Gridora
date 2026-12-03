@@ -1,11 +1,8 @@
 # Roadmap and module status
 
-Last updated 2026-12-03, checked against `main` at commit `c0c4fdc` (after PR #111) and against every open branch. This file is the single place that says what is done, what is verified and what remains. Details of what each module does: [REFERENCE.md](REFERENCE.md); measured limits: [LIMITS.md](LIMITS.md).
+Last updated 2026-12-03. This file is the single place that says what is done, what is verified and what remains. Details of what each module does: [REFERENCE.md](REFERENCE.md); measured limits: [LIMITS.md](LIMITS.md).
 
-**Two things to know before reading the tables.**
-
-1. Everything under "On `main`" below is what a fresh `docker compose up --build` of `main` gives you.
-2. Two long chains of work were merged into *each other's branches* (stacked PRs) and never reached `main`. They are complete, tested and listed under [Built, merged into a branch, not yet on `main`](#built-merged-into-a-branch-not-yet-on-main). Until they are merged, the features in that section are **not** in the application you get from `main`.
+**History note.** Between 2026-11-27 and 2026-12-02 two long chains of stacked PRs (#87-#104) were merged into each other's branches and never reached `main`. They were integrated into `main` on 2026-12-03 (merge of `agent3/api-new-tables` and `claude/charts-hijri`, with the conflicts against PR #112 resolved); `main` now contains everything listed below. When stacking PRs again, retarget each PR to `main` after its parent merges, or merge the last PR of the chain.
 
 ## Status by module (on `main`)
 
@@ -13,30 +10,23 @@ Last updated 2026-12-03, checked against `main` at commit `c0c4fdc` (after PR #1
 | --- | --- | --- |
 | `contracts/` | 0.8.0, Python and TypeScript mirrored | contract tests in CI |
 | `packages/engine` | CSV and XLSX import (lazy), edits with undo deltas, columnar access, range snapshots, 419 registered functions (arithmetic, statistics and distributions, finance, text, dates with Jalali/Hijri, lookup, dynamic arrays with spill, LET/LAMBDA family, engineering/base conversion), cell formats (`FormattingEngine`), fill, find, insert/delete rows and columns on plain sheets, frozen panes, header filter, XLSX/CSV export | unit tests, corpus tests on 31 real and 18 hostile files, replay-determinism tests; CI |
-| `packages/dataops` | 15 operations with preview and effect summary, pipelines, saved tools, Data Tables (Parquet versions), chart data for bar/line/area/pie/scatter, Persian search and text folding, Jalali calendar | tests, golden files, benchmarks; CI |
+| `packages/dataops` | 17 operations with preview and effect summary, pipelines, saved tools, Data Tables (Parquet versions), chart data for bar/line/area/pie/scatter/histogram/box plot/heatmap/treemap/waterfall, Persian search and text folding, Jalali calendar | tests, golden files, benchmarks; CI |
 | `apps/api` | Accounts with self-service sign-up and per-account quotas, workspaces, upload, jobs, windows, edits, undo/redo, operations, Data Tables with history, charts, saved tools, save, export, calendar setting, frozen panes, filter, find, fill, format, row/column structure | API tests on stub and real engine; CI |
 | `apps/web` | Sign-in/sign-up/account, home page (new file, upload, recent files), workspaces, import with compatibility panel, virtualised RTL grid, editing, copy/paste, undo/redo, history panel, conflict banner, format toolbar, Find, header filter, freeze panes, insert/delete rows and columns, column resize, fill handle, Ctrl multi-selection, task bar and operation panel (search, generated form, preview, confirm, Undo), Data Table panel, chart panel and full-screen chart page, saved-tool panel with tool builder, save/export with report, Jalali/Gregorian/Hijri calendar and digit-set preferences, light/dark theme | unit and component tests; real-browser scripts in `apps/web/e2e` |
 | `deploy/` | Compose stack with real engine, backup and restore, TLS guide, runbook | smoke, backup and restore scripts; `deploy-stack` workflow |
 
 Documentation that exists: [ADMIN_GUIDE.md](ADMIN_GUIDE.md), [USER_GUIDE.fa.md](USER_GUIDE.fa.md), [UX_SPEC.md](UX_SPEC.md), [REFERENCE.md](REFERENCE.md).
 
-## Built, merged into a branch, not yet on `main`
+## Integrated on 2026-12-03
 
-Checked with `git rev-list origin/main..<branch>` and by trial merges on 2026-12-03.
-
-### Chart series (branch `claude/charts-hijri`, 16 commits, PRs #90, #92, #94, #97, #98, #99, #100, #103)
-
-Contract 0.7.0 and the layered chart engine (PR #88) *are* on `main`. The rest of the series is not: the renderer on a pure layout layer (gaps are not zeros, stacked/percent, horizontal bars, donut, notes), live preview and column-profile endpoints, the guided **Chart Builder** (live preview, per-column aggregation, edit, Data Table charts), **histogram, box plot, heatmap, treemap, waterfall**, the integration/performance pass and **Hijri** date axes.
-Trial merge: after the other chain below it conflicts in 6 files (`services/tables.py`, `tests/isolation_cases.py`, `web/src/api/panels.ts`, `ChartsPanel.tsx`, `WorkbookPage.tsx`, `contracts/README.md`). Open PR #112 (chart looks, labels, whole-column chart fix, Sigma auto function, file rename/delete) edits the same chart files on the old base and will conflict with it too.
-
-### Tools and operations series (branch `agent3/api-new-tables`, 19 commits, PRs #87, #89, #91, #93, #96, #101, #102, #104)
-
-Saved tools on Data Tables, multi-input steps and table inputs, tool versions with optimistic concurrency and input defaults, **keep rules for `remove_duplicates`, new operations `map_values` and `compare_tables`**, API support for operations that create a table, fixes found by audit (wrong joins on long ids, Jalali dates read as year 1403, `computed_column` rounding/crashes/null booleans, 15-digit number comparison, English month-name dates), and the 1M/3M-row benchmark with the memory fixes it found. Trial merge into `main`: clean.
+- **Charts** (PRs #88, #90, #92, #94, #97-#100, #103, #112): layered chart engine; renderer on a pure layout layer (empty values are gaps, not zeros; stacked and 100 %; horizontal bars; donut; notes about what was left out); the guided **Chart Builder** with live preview and column profile; **histogram, box plot, heatmap, treemap, waterfall**; Hijri date axes; charts of Data Tables; the full-screen chart page (looks, value labels, legend); every category keeps its label (labels turn, the chart scrolls sideways).
+- **Tools and operations** (PRs #86, #87, #89, #91, #93, #96, #101, #102, #104): saved tools on Data Tables, multi-input steps and table inputs, tool versions with optimistic concurrency and input defaults, keep rules for `remove_duplicates`, operations `map_values` and `compare_tables` (17 operations in total), table-making operations through the API, audit fixes (joins on long ids, Jalali dates, `computed_column` rounding, 15-digit comparison, English month names), 1M/3M-row benchmark.
+- Resolution notes: the full-screen button was re-added to the new chart list; kinds without a "look" (histogram, box plot, heatmap, treemap, waterfall) hide the look selector on the chart page.
 
 ## Remaining work that does not need the owner
 
 ### Interface
-1. Merge the two chains above (see the conflict list) and retarget #112.
+1. Chart page: edit a chart with the Chart Builder instead of the short settings form; Data Table charts from the Data Table panel.
 2. Conditional formatting, borders, merged cells, row heights, whole-column formats, theme/indexed colours in the grid. Today these are read from XLSX, kept byte for byte, and not editable or shown.
 3. Data validation (drop-down lists) is only preserved from files, not creatable.
 4. Pivot table as a drag-and-drop screen (the `pivot` operation exists).

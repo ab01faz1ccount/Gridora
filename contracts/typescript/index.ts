@@ -62,7 +62,10 @@ export interface ToSheetRequest { workbook_id: string; sheet_id: string; row?: n
 export interface TablePreview { columns: Column[]; rows: unknown[][]; row_count: number; warnings: Warning[] }
 export interface TableRows { table_id: string; version: number; columns: Column[]; row_count: number; offset: number; rows: unknown[][] }
 export interface TableChangedResult { history_entry: HistoryEntry; table: DataTable }
-export interface ToolRunRequest { workbook_id: string; target: Target; inputs?: Record<string, unknown>; base_seq: number; confirm_destructive?: boolean }
+/** v0.8.0: answer of POST /documents/{id}/operations for an operation that makes a NEW table. */
+export interface TableCreatedResult { table: DataTable }
+export interface TableToolRunRequest { inputs?: Record<string, unknown>; base_seq: number; confirm_destructive?: boolean; tool_version?: number }
+export interface ToolRunRequest { workbook_id: string; target: Target; inputs?: Record<string, unknown>; base_seq: number; confirm_destructive?: boolean; tool_version?: number }
 export interface ExportRequest { format: "xlsx" | "csv"; sheet_id?: string }
 export interface SetCalendarRequest { calendar: CalendarMode }
 
@@ -118,8 +121,8 @@ export interface PreviewResult { columns: string[]; rows: unknown[][]; total_row
 
 export interface PipelineStep { type: string; schema_version: number; params: Record<string, unknown>; label?: string; extra_targets?: Target[]; extra_target_inputs?: string[] }
 export interface Pipeline { id?: string; name: string; input_kind: "sheet_range" | "data_table"; steps: PipelineStep[] }
-export interface ToolInput { name: string; kind: "column" | "range" | "value" | "table"; label: string; required: boolean }
-export interface Tool { id?: string; owner_id?: string; name: string; description: string; pipeline: Pipeline; inputs: ToolInput[]; created_at?: string }
+export interface ToolInput { name: string; kind: "column" | "range" | "value" | "table"; label: string; required: boolean; default?: unknown }
+export interface Tool { id?: string; owner_id?: string; name: string; description: string; pipeline: Pipeline; inputs: ToolInput[]; created_at?: string; version?: number; updated_at?: string }
 
 export interface HistoryEntry {
   id: string; document_id: string; seq: number; operation: Operation; delta: Delta;
@@ -128,6 +131,7 @@ export interface HistoryEntry {
 
 export type ChartColumn = string | number;
 export type ChartAggregate = "sum" | "avg" | "count" | "min" | "max" | "count_distinct" | "median";
+export type ChartType = "bar" | "line" | "pie" | "scatter" | "area" | "histogram" | "boxplot" | "heatmap" | "treemap" | "waterfall";
 export interface ChartSeries { name?: string; value_col: ChartColumn; category_col?: ChartColumn; aggregate?: ChartAggregate }
 /** v0.7.0: one row test; all filters of a chart are AND-ed (same operators as the `filter` operation). */
 export interface ChartFilter {
@@ -140,27 +144,44 @@ export interface ChartSort { by: "source" | "category" | "value"; direction: "as
 /** v0.7.0: keep the top/bottom N categories; `other` merges the rest into one category. */
 export interface ChartLimit { top_n: number; end: "top" | "bottom"; other: boolean }
 /** v0.7.0: how a date category is read and grouped (`granularity` null keeps every date). */
-export interface ChartTime { granularity?: "day" | "month" | "quarter" | "year" | null; calendar: "gregorian" | "jalali" }
+export interface ChartTime { granularity?: "day" | "month" | "quarter" | "year" | null; calendar: "gregorian" | "jalali" | "hijri" }
 export interface ChartOptions {
   stacked: boolean; legend: boolean; axis_titles?: Record<string, string> | null;
   stack?: "none" | "stacked" | "percent" | null; orientation?: "vertical" | "horizontal";
   labels?: "none" | "value" | "percent"; nulls?: "gap" | "zero"; donut?: boolean;
+  bins?: number | null; bin_width?: number | null; as_percent?: boolean; outliers?: boolean; // v0.7.0 histogram / boxplot
+  show_total?: boolean; totals?: string[]; // v0.7.0 waterfall
 }
 export interface ChartSpec {
   schema_version: number; id?: string; document_id: string;
-  type: "bar" | "line" | "pie" | "scatter" | "area"; title?: string; source: Target;
+  type: ChartType; title?: string; source: Target;
   series: ChartSeries[];
   options: ChartOptions;
-  series_by?: ChartColumn | null; filters?: ChartFilter[]; sort?: ChartSort | null; limit?: ChartLimit | null; time?: ChartTime | null;
+  series_by?: ChartColumn | null; // one series per value (heatmap: the columns; treemap: the second level)
+  series_sort?: ChartSort | null; series_limit?: ChartLimit | null; // order / Top N of those series (v0.7.0)
+  filters?: ChartFilter[]; sort?: ChartSort | null; limit?: ChartLimit | null; time?: ChartTime | null;
 }
 /** v0.7.0: something to tell the person about what the chart shows. Codes: rows_excluded, empty_values,
- *  negative_values, categories_limited, other_merged, sampled, dates_unreadable. */
+ *  negative_values, categories_limited, other_merged, sampled, dates_unreadable, extra_series_ignored,
+ *  small_sample, outliers_limited, zero_values, totals_unmatched. */
 export interface ChartNote { code: string; params: Record<string, unknown> }
 export interface ChartData {
   categories: (string | number)[]; series: { name: string; values: (number | null)[] }[];
   categories_kind?: "category" | "time" | "number" | null; labels?: string[] | null;
   notes?: ChartNote[]; meta?: Record<string, unknown> | null;
 }
+
+/** v0.7.0: cheap facts about one source column; `looks_like` and `default_aggregate` are hints, never verdicts. */
+export interface ChartColumnProfile {
+  index: number; name: string; kind: "number" | "text" | "date" | "bool" | "empty";
+  nulls: number; distinct: number; min?: number | string | null; max?: number | string | null; mean?: number | null;
+  date_text?: "gregorian" | "jalali" | null; looks_like?: "category" | "measure" | "time" | "identifier" | null;
+  default_aggregate?: ChartAggregate | null;
+}
+/** A chart that fits the columns, mapping filled in (column indexes). `reason` is a stable key to translate. */
+export interface ChartSuggestion { type: ChartSpec["type"]; series: ChartSeries[]; time?: ChartTime | null; limit?: ChartLimit | null; series_by?: ChartColumn | null; reason: string }
+export interface ChartProfile { rows: number; columns: ChartColumnProfile[]; suggestions: ChartSuggestion[] }
+export interface ChartProfileRequest { source: Target }
 
 export interface ErrorDetail { code: string; path?: string; message: string; hint?: string }
 export interface ApiError { code: string; message: string; details: ErrorDetail[]; request_id: string }

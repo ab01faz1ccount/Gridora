@@ -10,6 +10,7 @@ from gridora_contracts.models import (
     DataTableTarget,
     Pipeline,
     PipelineStep,
+    Range,
     SheetRangeTarget,
     TableVersionDelta,
     Tool,
@@ -363,3 +364,23 @@ def test_an_unbound_table_input_cannot_run_and_table_inputs_are_checked_at_desig
     assert any(e.path == "/pipeline/steps/0/extra_target_inputs" for e in EX.validate_tool(undeclared, tgt))
     assert any(e.path == "/inputs/lookup" for e in EX.validate_tool(unused, tgt))
     assert any("table input" in e.message for e in EX.validate_tool(misplaced, tgt))
+
+
+# ------------------------------------------------------------ input defaults (contract 0.8.0)
+def test_an_input_default_stands_in_for_a_missing_value_and_a_given_value_wins() -> None:
+    t = tool(step("fill", mode="constant", value=ph("v")), inputs=[ToolInput(name="v", kind="value", label="v", required=False, default=0)])
+    assert EX.bind_tool(t, {}).steps[0].params["value"] == 0
+    assert EX.bind_tool(t, {"v": 5}).steps[0].params["value"] == 5
+    assert EX.bind_tool(t, {"v": None}).steps[0].params["value"] == 0
+    required_with_default = tool(step("fill", mode="constant", value=ph("v")),
+                                 inputs=[ToolInput(name="v", kind="value", label="v", required=True, default="n/a")])
+    assert EX.bind_tool(required_with_default, {}).steps[0].params["value"] == "n/a"  # a default satisfies "required"
+
+
+def test_a_default_is_checked_when_the_tool_is_saved_not_when_it_is_run() -> None:
+    bad_col = tool(step("sort", keys=[{"column": ph("c")}]), inputs=[ToolInput(name="c", kind="column", label="c", default=["x"])])
+    errs = EX.validate_tool(bad_col, SheetRangeTarget(range=Range(sheet_id="s", r0=0, c0=0, r1=0, c1=0)), None)
+    assert [e.path for e in errs] == ["/inputs/0/default"]
+    tbl = tool(join_step(extra_target_inputs=["l"]), inputs=[ToolInput(name="l", kind="table", label="l", default={"kind": "data_table", "table_id": "t2"})],
+               kind="data_table")
+    assert any("table input cannot have a default" in e.message for e in EX.validate_tool(tbl, DataTableTarget(table_id="t1"), None))

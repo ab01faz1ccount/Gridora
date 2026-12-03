@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Optional, Union
 
 import polars as pl
@@ -13,11 +14,13 @@ from gridora_contracts.models import ChartFilter, ChartNote, ChartTime
 from ..analytics import NULL_CATEGORY, AggSpec, aggregate
 from ..errors import DataOpsError, pointer
 from ..ops.filter import Condition, condition_predicate
+from ..persian import hijri
 from ..persian.chars import variant_fold
 from ..persian.jalali import format_jalali, from_jalali, to_jalali
 
 MAX_CATEGORIES = 5000
 MAX_SERIES = 30
+MAX_GROUPS_LIMITED = 500  # series that Top N may still cut down (more than this is refused)
 MAX_SCATTER_POINTS = 5000
 OTHER_CATEGORY = "سایر"
 COUNT_LIKE = ("count", "count_distinct")
@@ -114,11 +117,41 @@ def _to_dates(s: pl.Series, time: Optional[ChartTime]) -> pl.Series:
     if isinstance(s.dtype, pl.Datetime):
         return s.dt.date()
     text = s.to_frame("t").select(variant_fold(pl.col("t").str.strip_chars()).str.replace_all(r"[-.]", "/").alias("t"))["t"]
-    if time is not None and time.calendar == "jalali":
-        m = text.str.extract_groups(_JALALI_TEXT)
+    if time is not None and time.calendar in ("jalali", "hijri"):
+        m = text.str.extract_groups(_JALALI_TEXT)  # y/m/d in that calendar
         y, mo, d = (m.struct.field(str(i)).cast(pl.Int64, strict=False) for i in (1, 2, 3))
-        return from_jalali(y, mo, d)
+        return from_jalali(y, mo, d) if time.calendar == "jalali" else _hijri_to_dates(y, mo, d)
     return text.str.replace_all("/", "-").str.to_date(strict=False)
+
+
+def _hijri_to_dates(y: pl.Series, mo: pl.Series, d: pl.Series) -> pl.Series:
+    """Hijri y/m/d columns -> Gregorian dates, converting each DISTINCT triple once."""
+    ymd = pl.DataFrame({"y": y, "m": mo, "d": d})
+    uniq = ymd.unique()
+    dates = [hijri.to_date(a, b, c) if a is not None and b is not None and c is not None else None
+             for a, b, c in uniq.iter_rows()]
+    lookup = uniq.with_columns(pl.Series("date", dates, dtype=pl.Date))
+    return ymd.join(lookup, on=["y", "m", "d"], how="left", maintain_order="left")["date"]
+
+
+def _hijri_bucket(dates: pl.Series, gran: str) -> tuple[pl.Series, pl.Series]:
+    start: list[Optional[date]] = []
+    labs: list[Optional[str]] = []
+    for d in dates.to_list():
+        ymd = hijri.from_date(d) if d is not None else None
+        if ymd is None:
+            start.append(None)
+            labs.append(None)
+            continue
+        yy, mm, dd = ymd
+        if gran == "day":
+            start.append(d)
+            labs.append(f"{yy:04d}/{mm:02d}/{dd:02d}")
+            continue
+        first = 1 if gran == "year" else (mm - 1) // 3 * 3 + 1 if gran == "quarter" else mm
+        start.append(hijri.to_date(yy, first, 1))
+        labs.append(f"{yy:04d}" if gran == "year" else f"{yy:04d}/{mm:02d}" if gran == "month" else f"{yy:04d}-Q{(mm - 1) // 3 + 1}")
+    return pl.Series("s", start, dtype=pl.Date), pl.Series("l", labs, dtype=pl.String)
 
 
 def _bucket(dates: pl.Series, time: ChartTime) -> tuple[pl.Series, pl.Series]:
@@ -132,6 +165,8 @@ def _bucket(dates: pl.Series, time: ChartTime) -> tuple[pl.Series, pl.Series]:
         else:
             lab = df.select(pl.col("d").dt.strftime({"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}[gran]).alias("l"))["l"]
         return start, lab
+    if time.calendar == "hijri":
+        return _hijri_bucket(dates, gran)
     parts = to_jalali(dates)
     y, mo, d = parts["year"], parts["month"], parts["day"]
     if gran == "day":
@@ -156,7 +191,10 @@ def time_axis(frame: pl.DataFrame, ccol: str, time: Optional[ChartTime], notes: 
     src = frame[ccol]
     dates = _to_dates(src, cfg)
     nonblank = src.is_not_null() if src.dtype != pl.String else (src.is_not_null() & (src.str.strip_chars() != ""))
-    start, lab = _bucket(dates, cfg)
+    distinct = dates.drop_nulls().unique()
+    d_start, d_lab = _bucket(distinct, cfg)  # the calendar maths runs on distinct dates only, then maps back
+    start = dates.replace_strict(distinct, d_start, default=None, return_dtype=pl.Date)
+    lab = dates.replace_strict(distinct, d_lab, default=None, return_dtype=pl.String)
     unreadable = nonblank & start.is_null()
     empty = ~nonblank
     n_bad, n_empty = int(unreadable.sum()), int(empty.sum())
@@ -167,5 +205,6 @@ def time_axis(frame: pl.DataFrame, ccol: str, time: Optional[ChartTime], notes: 
         notes.add("rows_excluded", count=n_empty, reason="empty_date")
     keep = start.is_not_null()
     out = frame.with_columns(start.alias(ccol)).filter(keep)
-    labels = dict(zip((d.isoformat() for d in start.filter(keep).to_list()), lab.filter(keep).to_list(), strict=True))
+    pairs = pl.DataFrame({"s": start, "l": lab}).filter(keep).unique()  # a handful of periods, not a million rows
+    labels = dict(zip((d.isoformat() for d in pairs["s"].to_list()), pairs["l"].to_list(), strict=True))
     return out, labels

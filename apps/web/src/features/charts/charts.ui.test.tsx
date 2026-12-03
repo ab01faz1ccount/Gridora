@@ -1,13 +1,12 @@
 import type { ChartSpec } from "@contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseRoute } from "@/app/routes";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { mockApi, ok } from "@/test/mockApi";
-import { BlockCache } from "@/grid/block-cache";
 import { ChartPage } from "./ChartPage";
 import { ChartsPanel } from "./ChartsPanel";
 
@@ -34,16 +33,13 @@ describe("routes", () => {
 });
 
 describe("charts popup", () => {
-  it("the charts already made open in a second popup under the first, with a full-screen button", async () => {
+  it("lists the charts made, each with a full-screen button that opens its own page", async () => {
     mockApi({ [`GET /documents/${WB}/charts`]: () => ok([SPEC]) });
     const bounds = { r0: 0, c0: 0, r1: 0, c1: 0 };
-    wrap(<ChartsPanel workbookId={WB} sheet={SHEET} bounds={bounds} cache={new BlockCache({ rowCount: 1, colCount: 1, fetchBlock: async () => [] })} onClose={() => {}} />);
+    wrap(<ChartsPanel workbookId={WB} sheet={SHEET} bounds={bounds} onClose={() => {}} />);
     const user = userEvent.setup();
-    expect(screen.queryByText("Sales by month")).toBeNull(); // not shown until asked for
-    await user.click(await screen.findByRole("button", { name: /Charts made \(1\)/ }));
-    const below = screen.getByRole("region", { name: "Charts made" });
-    expect(within(below).getByText("Sales by month")).toBeInTheDocument();
-    await user.click(within(below).getByRole("button", { name: "Full screen" }));
+    expect(await screen.findByText("Sales by month")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
     expect(window.location.pathname).toBe(`/workbooks/${WB}/charts/${CH}`);
   });
 });

@@ -95,8 +95,9 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | POST | `/tables/from-range` | `{workbook_id, range, header_row, dtype_overrides?}` (supports `preview:true` → `TablePreview`, nothing stored); `name?`; a snapshot table whose `source` records the workbook and range |
 | POST | `/tables/{id}/to-sheet` | v0.6.3: `{workbook_id, sheet_id, row?, col?, base_seq?}` → `CellsChangedResult`; one undoable history entry; refuses to overwrite non-empty cells (`would_overwrite`); a new sheet is not supported yet |
 | POST | `/tables/{id}/export` | v0.6.6: 202 `Job` (like a workbook export); **csv only** (UTF-8 with BOM, text starting with `= + - @` gets an apostrophe, reported at `GET /jobs/{id}/compatibility`); for xlsx use `to-sheet` then export the workbook; parquet is not offered |
+| DELETE | `/tables/{id}` | v0.8.0: `?confirm=true` required → 204; removes the table with its history, charts and files. This is how a table that an operation created is undone |
 | POST | `/tables/{id}/operations/preview` | `Operation` whose target is `{kind:"data_table", table_id}` → `PreviewResult` |
-| POST | `/tables/{id}/operations` | `OperationRequest` → 202 `Job` (result_ref = history seq); writes a new immutable version of the same table; destructive operations need `confirm_destructive`; an operation that would create another table is refused (`operation.unsupported_output`) |
+| POST | `/tables/{id}/operations` | `OperationRequest` → 202 `Job` (result_ref = history seq); writes a new immutable version of the same table; destructive operations need `confirm_destructive`. v0.8.0: an operation with `creates_table` (join, group_aggregate, pivot, unpivot, compare_tables) leaves the source untouched, adds the result as a NEW table of the same workspace named "<operation> — <source>" and returns that table's id as `result_ref`; no history entry on the source |
 | POST | `/tables/{id}/undo` | `?base_seq` → `TableChangedResult`; only moves the current-version pointer (nothing is rewritten) |
 | POST | `/tables/{id}/redo` | same, forward |
 | GET | `/tables/{id}/history` | `HistoryEntry[]`, newest first |
@@ -125,8 +126,11 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/tools` | v0.6.5: `Tool`; validated statically (known operations, parameters, declared inputs); ≤ 200 per user |
-| GET/PUT/DELETE | `/tools/{id}` | |
-| POST | `/tools/{id}/run` | `ToolRunRequest {workbook_id, target, inputs, base_seq, confirm_destructive}` → 202 `Job` (kind `operation`; `result_ref` = the last history seq). Sheet-range tools on a workbook only; one history entry per step; a run that does not produce plain cell changes is rolled back (`tool.unsupported_output`) |
+| GET/PUT/DELETE | `/tools/{id}` | v0.8.0: every response carries `version` (1 at creation, +1 per update) and `updated_at`. A PUT body may name the `version` it edited: any other number gives 409 `version_conflict` (`tool.version_conflict`), null skips the check. The definition an update replaces is kept |
+| GET | `/tools/{id}/versions` | v0.8.0: the earlier definitions, newest first, each a `Tool` whose `version` is its old number |
+| GET | `/tools/{id}/versions/{version}` | v0.8.0: one version (the current one included); 404 for an unknown number |
+| POST | `/tools/{id}/run` | `ToolRunRequest {workbook_id, target, inputs, base_seq, confirm_destructive, tool_version?}` (`tool_version`: run exactly the reviewed version, else 409) → 202 `Job` (kind `operation`; `result_ref` = the last history seq). Sheet-range tools on a workbook only; one history entry per step; a run that does not produce plain cell changes is refused before it runs (`tool.unsupported_output`) |
+| POST | `/tables/{table_id}/tools/{id}/run` | v0.8.0: `TableToolRunRequest {inputs, base_seq, confirm_destructive, tool_version?}` → 202 `Job` (kind `operation`; `result_ref` = the last history seq of the table). `data_table` tools only; every step writes one table version and one undoable history entry; a failure keeps none; a step that creates a table (`creates_table`) may only be the LAST step: it adds that table in the same transaction as the history entries of the steps before it and `result_ref` is its id; anywhere else it is refused before anything runs (`tool.unsupported_output`) |
 
 ## 10. Charts
 
@@ -135,6 +139,8 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | GET/POST | `/documents/{id}/charts` | v0.6.4: `ChartSpec`; the path decides the document; the source must live in it (sheet range for a workbook, that table for a table); ≤ 50 per document |
 | PUT/DELETE | `/charts/{id}` | PUT replaces the spec (same source checks) |
 | GET | `/charts/{id}/data` | `ChartData`, computed on demand (needs the real dataops; a table source reads its current version) |
+| POST | `/documents/{id}/charts/preview` | v0.7.0: body `ChartSpec`, returns `ChartData` for a chart that is not saved (live preview); same source checks; nothing is stored |
+| POST | `/documents/{id}/charts/profile` | v0.7.0: body `ChartProfileRequest` (`source`), returns `ChartProfile`: column facts and suggested charts (optional, editable); needs the real dataops |
 
 ## 11. Internal module interfaces (Python)
 

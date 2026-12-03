@@ -38,12 +38,12 @@ function ChartEditor({ workbookId, chartId, spec }: { workbookId: string; chartI
   const push = useUi((s) => s.pushToast);
   const data = useChartData(chartId);
   const [title, setTitle] = useState(spec.title ?? "");
-  const [look, setLook] = useState<VariantId>(variantOf(spec));
+  const [look, setLook] = useState<VariantId | null>(variantOf(spec));
   const [values, setValues] = useState(spec.options.labels === "value");
   const [legend, setLegend] = useState(spec.options.legend !== false);
   const [saving, setSaving] = useState(false);
   const back = () => navigate(`/workbooks/${workbookId}`);
-  const shape = withVariant(spec, look);
+  const shape = look ? withVariant(spec, look) : { type: spec.type, options: spec.options };
   const current: ChartSpec = {
     ...spec, title: title || undefined, type: shape.type,
     options: { ...shape.options, legend, labels: values ? "value" : "none" },
@@ -83,11 +83,13 @@ function ChartEditor({ workbookId, chartId, spec }: { workbookId: string; chartI
           <label className="field">{t("charts.titleField")}
             <input value={title} onChange={(e) => setTitle(e.target.value)} dir="auto" />
           </label>
-          <label className="field">{t("charts.kind")}
-            <select value={look} onChange={(e) => setLook(e.target.value as VariantId)}>
-              {VARIANT_IDS.map((k) => <option key={k} value={k}>{t(`charts.look.${k}` as "charts.look.bar")}</option>)}
-            </select>
-          </label>
+          {look ? (
+            <label className="field">{t("charts.kind")}
+              <select value={look} onChange={(e) => setLook(e.target.value as VariantId)}>
+                {VARIANT_IDS.map((k) => <option key={k} value={k}>{t(`charts.look.${k}` as "charts.look.bar")}</option>)}
+              </select>
+            </label>
+          ) : null}
           <label className="check"><input type="checkbox" checked={values} onChange={(e) => setValues(e.target.checked)} /> {t("charts.valueLabels")}</label>
           <label className="check"><input type="checkbox" checked={legend} onChange={(e) => setLegend(e.target.checked)} /> {t("chartPage.legend")}</label>
           <div className="panel-actions">

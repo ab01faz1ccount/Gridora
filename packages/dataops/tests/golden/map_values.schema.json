@@ -1,0 +1,139 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "case_sensitive": {
+      "default": true,
+      "title": "ops.map_values.params.case_sensitive.title",
+      "type": "boolean"
+    },
+    "column": {
+      "title": "ops.map_values.params.column.title",
+      "type": "string",
+      "x-gridora-column": true,
+      "x-gridora-order": 1
+    },
+    "duplicates": {
+      "default": "error",
+      "enum": [
+        "error",
+        "first",
+        "last"
+      ],
+      "title": "ops.map_values.params.duplicates.title",
+      "type": "string",
+      "x-gridora-enum-labels": {
+        "error": "ops.map_values.params.duplicates.options.error",
+        "first": "ops.map_values.params.duplicates.options.first",
+        "last": "ops.map_values.params.duplicates.options.last"
+      }
+    },
+    "formulas": {
+      "default": "refuse",
+      "enum": [
+        "refuse",
+        "convert_to_values"
+      ],
+      "title": "ops.map_values.params.formulas.title",
+      "type": "string",
+      "x-gridora-enum-labels": {
+        "convert_to_values": "ops.map_values.params.formulas.options.convert_to_values",
+        "refuse": "ops.map_values.params.formulas.options.refuse"
+      },
+      "x-gridora-group": "ops.groups.advanced"
+    },
+    "has_header": {
+      "default": true,
+      "title": "ops.map_values.params.has_header.title",
+      "type": "boolean",
+      "x-gridora-order": 0
+    },
+    "ignore_variants": {
+      "default": false,
+      "title": "ops.map_values.params.ignore_variants.title",
+      "type": "boolean",
+      "x-gridora-persian-option": true
+    },
+    "lookup_key": {
+      "title": "ops.map_values.params.lookup_key.title",
+      "type": "string",
+      "x-gridora-column": true,
+      "x-gridora-column-of": "extra_targets/0",
+      "x-gridora-order": 2
+    },
+    "lookup_value": {
+      "title": "ops.map_values.params.lookup_value.title",
+      "type": "string",
+      "x-gridora-column": true,
+      "x-gridora-column-of": "extra_targets/0",
+      "x-gridora-order": 3
+    },
+    "output": {
+      "default": "new_column",
+      "enum": [
+        "new_column",
+        "replace"
+      ],
+      "title": "ops.map_values.params.output.title",
+      "type": "string",
+      "x-gridora-enum-labels": {
+        "new_column": "ops.map_values.params.output.options.new_column",
+        "replace": "ops.map_values.params.output.options.replace"
+      }
+    },
+    "output_name": {
+      "default": "mapped",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "ops.map_values.params.output_name.title",
+      "type": "string"
+    },
+    "trim": {
+      "default": false,
+      "title": "ops.map_values.params.trim.title",
+      "type": "boolean"
+    },
+    "unmatched": {
+      "default": "keep",
+      "enum": [
+        "keep",
+        "empty",
+        "constant"
+      ],
+      "title": "ops.map_values.params.unmatched.title",
+      "type": "string",
+      "x-gridora-enum-labels": {
+        "constant": "ops.map_values.params.unmatched.options.constant",
+        "empty": "ops.map_values.params.unmatched.options.empty",
+        "keep": "ops.map_values.params.unmatched.options.keep"
+      }
+    },
+    "unmatched_value": {
+      "anyOf": [
+        {
+          "title": "ops.map_values.params.unmatched_value.title",
+          "type": "boolean"
+        },
+        {
+          "title": "ops.map_values.params.unmatched_value.title",
+          "type": "number"
+        },
+        {
+          "title": "ops.map_values.params.unmatched_value.title",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "ops.map_values.params.unmatched_value.title"
+    }
+  },
+  "required": [
+    "column",
+    "lookup_key",
+    "lookup_value"
+  ],
+  "type": "object",
+  "x-gridora-vocab": 1
+}

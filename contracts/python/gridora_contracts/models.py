@@ -460,6 +460,8 @@ class ToolInput(_Base):
     kind: Literal["column", "range", "value", "table"]
     label: str
     required: bool = True
+    # v0.8.0: used when the run does not supply the input (column and value inputs only)
+    default: Optional[Any] = None
 
 
 class Tool(_Base):
@@ -470,6 +472,29 @@ class Tool(_Base):
     pipeline: Pipeline
     inputs: list[ToolInput] = []
     created_at: Optional[datetime] = None
+    # v0.8.0: server-managed. A response always carries the current `version` (1 at creation, +1 per update);
+    # in a PUT body it is the version the client edited: another number gives 409 version_conflict, null skips
+    # the check. Earlier versions stay readable (GET /tools/{id}/versions).
+    version: Optional[int] = None
+    updated_at: Optional[datetime] = None
+
+
+class TableCreatedResult(_Base):
+    """v0.8.0: the 200 answer of POST /documents/{id}/operations when the operation makes a NEW table (join,
+    group_aggregate, pivot, unpivot, compare_tables, a sheet-range filter ...): the workbook did not change
+    and has no history entry; `table` is the table that was added to the workspace."""
+
+    table: DataTable
+
+
+class TableToolRunRequest(_Base):
+    """v0.8.0: POST /tables/{id}/tools/{tool_id}/run (a job). Runs a `data_table` tool on that table: every step
+    writes one table version and becomes its own undoable history entry; a failure keeps none of them."""
+
+    inputs: dict[str, Any] = {}
+    base_seq: int
+    confirm_destructive: bool = False
+    tool_version: Optional[int] = None  # run exactly the version that was reviewed; another current version: 409
 
 
 class ToolRunRequest(_Base):
@@ -481,6 +506,7 @@ class ToolRunRequest(_Base):
     inputs: dict[str, Any] = {}
     base_seq: int
     confirm_destructive: bool = False
+    tool_version: Optional[int] = None  # as in TableToolRunRequest
 
 
 # -------------------------------------------------------------- history ----
@@ -505,6 +531,9 @@ class TableChangedResult(_Base):
 # --------------------------------------------------------------- charts ----
 ChartColumn = Union[str, int]
 ChartAggregate = Literal["sum", "avg", "count", "min", "max", "count_distinct", "median"]
+
+
+ChartType = Literal["bar", "line", "pie", "scatter", "area", "histogram", "boxplot", "heatmap", "treemap", "waterfall"]
 
 
 class ChartSeries(_Base):
@@ -544,7 +573,7 @@ class ChartTime(_Base):
     """v0.7.0: how a date category is read and grouped. `granularity` None keeps every date as it is."""
 
     granularity: Optional[Literal["day", "month", "quarter", "year"]] = None
-    calendar: Literal["gregorian", "jalali"] = "gregorian"
+    calendar: Literal["gregorian", "jalali", "hijri"] = "gregorian"
 
 
 class ChartOptions(_Base):
@@ -556,18 +585,27 @@ class ChartOptions(_Base):
     labels: Literal["none", "value", "percent"] = "none"  # v0.7.0
     nulls: Literal["gap", "zero"] = "gap"  # v0.7.0: empty values are gaps unless the user asks for zero
     donut: bool = False  # v0.7.0 (pie)
+    bins: Optional[int] = Field(default=None, ge=2, le=200)  # v0.7.0 histogram: number of bins (auto when unset)
+    bin_width: Optional[float] = Field(default=None, gt=0)  # v0.7.0 histogram: width of a bin (instead of `bins`)
+    as_percent: bool = False  # v0.7.0 histogram: percent of values instead of counts
+    outliers: bool = True  # v0.7.0 boxplot: draw the points beyond the whiskers
+    show_total: bool = False  # v0.7.0 waterfall: add a final bar with the running total
+    totals: list[str] = Field(default_factory=list, max_length=50)  # v0.7.0 waterfall: steps (by name) that are totals
 
 
 class ChartSpec(_Base):
     schema_version: int = SCHEMA_VERSION
     id: Optional[str] = None
     document_id: str
-    type: Literal["bar", "line", "pie", "scatter", "area"]
+    type: ChartType
     title: Optional[str] = None
     source: Target
     series: list[ChartSeries]
     options: ChartOptions = ChartOptions()
-    series_by: Optional[ChartColumn] = None  # v0.7.0: one series per value of this column (one `series` entry)
+    series_by: Optional[ChartColumn] = None  # v0.7.0: one series per value of this column (one `series` entry);
+    # heatmap: the column categories (required); treemap: the second level inside each first-level box (optional)
+    series_sort: Optional[ChartSort] = None  # v0.7.0: order of those series (heatmap columns)
+    series_limit: Optional[ChartLimit] = None  # v0.7.0: keep the top/bottom N of them (heatmap columns; treemap: per parent)
     filters: list[ChartFilter] = Field(default_factory=list, max_length=20)  # v0.7.0
     sort: Optional[ChartSort] = None  # v0.7.0
     limit: Optional[ChartLimit] = None  # v0.7.0
@@ -577,7 +615,8 @@ class ChartSpec(_Base):
 class ChartNote(_Base):
     """v0.7.0: something the person should know about what the chart shows (never an error).
     `code` is a stable key the UI translates; `params` fills the text. Codes: rows_excluded, empty_values,
-    negative_values, categories_limited, other_merged, sampled, dates_unreadable."""
+    negative_values, categories_limited, other_merged, sampled, dates_unreadable, extra_series_ignored,
+    small_sample, outliers_limited, zero_values, totals_unmatched."""
 
     code: str
     params: dict[str, Any] = Field(default_factory=dict)
@@ -592,6 +631,45 @@ class ChartData(_Base):
     labels: Optional[list[str]] = None  # v0.7.0: display text per category (e.g. Jalali dates); same length
     notes: list[ChartNote] = Field(default_factory=list)  # v0.7.0
     meta: Optional[dict[str, Any]] = None  # v0.7.0: extra payload of chart types that are not category/value
+
+
+class ChartColumnProfile(_Base):
+    """v0.7.0: cheap facts about one source column, to suggest a chart. Deterministic, never a verdict:
+    the person can always choose another role."""
+
+    index: int
+    name: str
+    kind: Literal["number", "text", "date", "bool", "empty"]
+    nulls: int
+    distinct: int
+    min: Optional[Union[float, str]] = None  # numbers, or ISO dates
+    max: Optional[Union[float, str]] = None
+    mean: Optional[float] = None
+    date_text: Optional[Literal["gregorian", "jalali"]] = None  # a text column whose values read as dates
+    looks_like: Optional[Literal["category", "measure", "time", "identifier"]] = None
+    default_aggregate: Optional[ChartAggregate] = None
+
+
+class ChartSuggestion(_Base):
+    """v0.7.0: a chart that fits the columns, with its mapping already filled in (column indexes).
+    `reason` is a stable key the UI translates: time_and_number, category_and_number, two_numbers, ..."""
+
+    type: ChartType
+    series: list[ChartSeries]
+    time: Optional[ChartTime] = None
+    limit: Optional[ChartLimit] = None  # set when the category column has many distinct values
+    series_by: Optional[ChartColumn] = None  # heatmap columns / treemap second level
+    reason: str
+
+
+class ChartProfile(_Base):
+    rows: int
+    columns: list[ChartColumnProfile]
+    suggestions: list[ChartSuggestion] = Field(default_factory=list)
+
+
+class ChartProfileRequest(_Base):
+    source: Target
 
 
 # ------------------------------------------------- columnar range (v0.4.0) ----

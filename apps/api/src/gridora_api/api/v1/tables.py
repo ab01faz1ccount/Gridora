@@ -56,6 +56,17 @@ async def create_table(
     return ok(request, dt)
 
 
+@router.delete("/tables/{id}", status_code=204)
+async def delete_table(id: str, request: Request, ctx: Ctx, db: Db, confirm: bool = False) -> None:
+    """Delete a table (history, charts, files). How the table an operation created is undone."""
+    await get_owned(db, DataTableRow, ctx.user.id, id)
+    if not confirm:
+        raise DomainError(
+            "operation_conflict", "Deleting a table is destructive; resend with ?confirm=true."
+        )
+    await table_service.delete_table(db, request.app.state, ctx.user.id, id)
+
+
 @router.post("/tables/from-range", response_model=Envelope[DataTable | TablePreview])
 async def table_from_range(
     body: FromRangeRequest, request: Request, ctx: Ctx, db: Db
@@ -81,9 +92,7 @@ async def get_rows(
     sort: Annotated[str | None, Query(max_length=300)] = None,
 ) -> Envelope[TableRows]:
     """`sort`: a column name, or `-name` for descending (Persian-aware text order)."""
-    res = await table_service.read_rows(
-        db, request.app.state, ctx.user.id, id, offset, limit, sort
-    )
+    res = await table_service.read_rows(db, request.app.state, ctx.user.id, id, offset, limit, sort)
     return ok(request, res)
 
 

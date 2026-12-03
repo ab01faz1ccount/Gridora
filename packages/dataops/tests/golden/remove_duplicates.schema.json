@@ -1,6 +1,21 @@
 {
   "additionalProperties": false,
   "properties": {
+    "by_column": {
+      "anyOf": [
+        {
+          "title": "ops.remove_duplicates.params.by_column.title",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "ops.remove_duplicates.params.by_column.title",
+      "x-gridora-column": true,
+      "x-gridora-order": 2
+    },
     "case_sensitive": {
       "default": false,
       "title": "ops.remove_duplicates.params.case_sensitive.title",
@@ -49,13 +64,19 @@
       "default": "first",
       "enum": [
         "first",
-        "last"
+        "last",
+        "max",
+        "min",
+        "most_filled"
       ],
       "title": "ops.remove_duplicates.params.keep.title",
       "type": "string",
       "x-gridora-enum-labels": {
         "first": "ops.remove_duplicates.params.keep.options.first",
-        "last": "ops.remove_duplicates.params.keep.options.last"
+        "last": "ops.remove_duplicates.params.keep.options.last",
+        "max": "ops.remove_duplicates.params.keep.options.max",
+        "min": "ops.remove_duplicates.params.keep.options.min",
+        "most_filled": "ops.remove_duplicates.params.keep.options.most_filled"
       }
     }
   },

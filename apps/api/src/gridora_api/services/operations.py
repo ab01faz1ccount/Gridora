@@ -19,6 +19,7 @@ from gridora_contracts.models import (
     OperationRequest,
     PreviewResult,
     SheetRangeTarget,
+    TableSource,
     Target,
     ValidationError,
 )
@@ -28,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..composition.exec_context import EngineExecContext
 from ..composition.wiring import Services
 from ..core.errors import DomainError
-from ..db.models import Document, WorkbookRow
+from ..db.models import Document, StoredFile, WorkbookRow
 from ..db.repos.owned import get_owned
 from . import history as history_service
 from . import tables as table_service
@@ -160,6 +161,55 @@ async def preview(
             raise
         raise mapped from None
     return result
+
+
+def makes_a_table(desc: OperationDescriptor, op: Operation) -> bool:
+    """The result is a NEW table (always, or because the source is a sheet range), not a change."""
+    if desc.creates_table:
+        return True
+    return desc.sheet_output == "new_table" and op.target.kind == "sheet_range"
+
+
+async def run_table_making_operation(
+    st: Any, owner_id: uuid.UUID, doc_id: str, req: OperationRequest
+) -> str:
+    """A job body. The workbook is not changed and gets no history entry (there is nothing to undo
+    in it); the result is a new table of the workspace and the job's result_ref is its id."""
+    from . import tables as table_service  # tables imports this module
+
+    op = req.operation
+    async with st.sessionmaker() as db:
+        row = await history_service.lock_workbook(db, owner_id, doc_id)
+        await verify_targets(db, owner_id, row, op)
+        history_service.check_base(req.base_seq, await history_service.head_seq(db, row.id))
+        entry = await wb_service.ensure_open(
+            db,
+            st.services,
+            st.copies,
+            st.layout,
+            row,
+            time_limit=st.settings.import_timeout_seconds,
+        )
+        ctx = exec_context(st.services, row, entry)
+        errors = await st.copies.call(entry, st.services.executor.validate, op, ctx)
+        if errors:
+            raise DomainError("validation_failed", details=details_of(errors))
+        result = await st.copies.call(entry, st.services.executor.apply, op, ctx)
+        source = (
+            TableSource(workbook_id=str(row.id), range=op.target.range)
+            if isinstance(op.target, SheetRangeTarget)
+            else None
+        )
+        label = (await db.get(StoredFile, row.file_id)) if row.file_id else None
+        return await table_service.adopt_created_table(
+            db,
+            st,
+            owner_id,
+            workspace_id=row.workspace_id,
+            source_name=label.display_name if label else "",
+            source=source,
+            result=result,
+        )
 
 
 async def run_operation(

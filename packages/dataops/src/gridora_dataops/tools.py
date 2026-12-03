@@ -83,6 +83,8 @@ def bind_tool(tool: Tool, inputs: dict[str, Any]) -> Pipeline:
             errs.append(verr("invalid_param", pointer("inputs", name), f"unknown input '{name}'"))
     values: dict[str, Any] = {}
     for name, decl in declared.items():
+        if (name not in inputs or inputs[name] is None) and decl.default is not None:
+            inputs = {**inputs, name: decl.default}  # the saved default stands in for a missing input
         if name not in inputs or inputs[name] is None:
             if decl.required:
                 errs.append(verr("invalid_param", pointer("inputs", name), f"required input '{name}' is missing"))
@@ -204,6 +206,11 @@ def validate_tool(ex: Any, tool: Tool, target: Target, ctx: Optional[ExecContext
         if names.count(n) > 1 and names.index(n) != i:
             errs.append(verr("invalid_param", pointer("inputs", i, "name"), f"input '{n}' is declared twice"))
     declared = {i.name: i for i in tool.inputs}
+    for k, inp in enumerate(tool.inputs):
+        if inp.default is not None:  # a default must be a value the input would accept at run time
+            problem = "a table input cannot have a default" if inp.kind == "table" else _check_value(inp.kind, inp.default)
+            if problem:
+                errs.append(verr("invalid_param", pointer("inputs", k, "default"), problem))
     used: set[str] = set()
     for i, st in enumerate(pl_.steps):
         base = pointer("pipeline", "steps", i)
