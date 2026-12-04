@@ -3,6 +3,7 @@
 import type { SheetMeta, Suggestion } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { readHidden, suggestionKey, writeHidden } from "./dismissed";
 import { errorKey } from "@/api/errors";
 import { suggest } from "@/api/panels";
 import { Button } from "@/components/Button";
@@ -22,6 +23,8 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose }: Props) 
   const setOpSeed = useUi((s) => s.setOpSeed);
   const range = targetRange(sheet, bounds);
   const [round, setRound] = useState(0);
+  const [hidden, setHidden] = useState(() => readHidden(workbookId));
+  const [showHidden, setShowHidden] = useState(false);
   const q = useQuery({
     queryKey: ["suggestions", workbookId, sheet.id, range.r0, range.c0, range.r1, range.c1, round],
     staleTime: 0, gcTime: 0, retry: false,
@@ -33,8 +36,21 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose }: Props) 
   const num = (v: unknown) => localizeDigits(String(v ?? ""), digits);
   const fill = (s: Suggestion) => ({
     n: num(s.evidence["n"]), share: num(Math.round(Number(s.evidence["share"] ?? 0) * 100)),
-    d: String(s.evidence["d"] ?? ""), columns: num(s.evidence["columns"] ?? s.columns.length),
+    d: String(s.evidence["d"] ?? ""), columns: num(s.evidence["columns"] ?? s.columns.length), groups: num(s.evidence["groups"] ?? 1),
   });
+  const hide = (s: Suggestion) => {
+    const next = new Set(hidden).add(suggestionKey(s));
+    setHidden(next);
+    writeHidden(workbookId, next);
+  };
+  const unhideAll = () => {
+    setHidden(new Set());
+    writeHidden(workbookId, new Set());
+    setShowHidden(false);
+  };
+  const all = q.data?.suggestions ?? [];
+  const shown = all.filter((s) => showHidden || !hidden.has(suggestionKey(s)));
+  const hiddenCount = all.filter((s) => hidden.has(suggestionKey(s))).length;
   const open = (s: Suggestion) => {
     setOpSeed({ type: s.operation, params: s.params });
     setPanel("operations");
@@ -50,24 +66,28 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose }: Props) 
       <p className="muted">{t(range.whole ? "health.scopeWhole" : "health.scopeSelection")}</p>
       {q.isPending ? <p className="muted" role="status">{t("health.checking")}</p> : null}
       {q.isError ? <p role="alert">{t(errorKey(q.error))}</p> : null}
-      {q.data && q.data.suggestions.length === 0 ? <p role="status">{t("health.clean")}</p> : null}
-      {q.data && q.data.suggestions.length > 0 ? (
+      {q.data && shown.length === 0 ? <p role="status">{t("health.clean")}</p> : null}
+      {q.data && shown.length > 0 ? (
         <>
-          <p role="status">{t("health.found", { count: num(q.data.suggestions.length), rows: num(q.data.rows) })}</p>
+          <p role="status">{t("health.found", { count: num(shown.length), rows: num(q.data.rows) })}</p>
           {q.data.sampled ? <p className="muted">{t("health.sampled")}</p> : null}
           <ul className="op-list">
-            {q.data.suggestions.map((s) => (
+            {shown.map((s) => (
               <li key={`${s.rule}:${s.columns.join(",")}`}>
                 <div className="op-item">
                   <strong>{t(`suggest.${s.rule}.title` as MessageKey)}</strong>
                   <span>{t(`suggest.${s.rule}.reason` as MessageKey, fill(s))}</span>
                   {s.columns.length ? <span className="muted"><bdi>{s.columns.join("، ")}</bdi></span> : null}
                   <Button onClick={() => open(s)}>{t("health.open")}</Button>
+                  {hidden.has(suggestionKey(s)) ? null : <Button onClick={() => hide(s)}>{t("health.hide")}</Button>}
                 </div>
               </li>
             ))}
           </ul>
         </>
+      ) : null}
+      {hiddenCount > 0 ? (
+        <p><Button onClick={() => (showHidden ? unhideAll() : setShowHidden(true))}>{t("health.showHidden", { count: num(hiddenCount) })}</Button></p>
       ) : null}
       <p className="muted">{t("health.note")}</p>
     </section>

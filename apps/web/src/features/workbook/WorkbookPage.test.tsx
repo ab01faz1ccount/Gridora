@@ -210,8 +210,9 @@ describe("WorkbookPage rows and columns", () => {
     await ready();
     await user.click(screen.getByRole("button", { name: catalogs.en["structure.label"] }));
     await user.click(await screen.findByRole("button", { name: catalogs.en["structure.insertRowAbove"] }));
-    await waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
-    expect(api.calls.find((c) => c.method === "POST")!.body).toEqual({ base_seq: 0, axis: "row", op: "insert", at: 0, count: 1 });
+    const structure = (c: { method: string; path: string }) => c.method === "POST" && c.path.endsWith("/structure");
+    await waitFor(() => expect(api.calls.some(structure)).toBe(true));
+    expect(api.calls.find(structure)!.body).toEqual({ base_seq: 0, axis: "row", op: "insert", at: 0, count: 1 });
     // the answer carries no cells, so the grid asks for the window again
     await waitFor(() => expect(api.calls.filter((c) => c.path.includes("/cells?r0=0")).length).toBeGreaterThan(1));
   });

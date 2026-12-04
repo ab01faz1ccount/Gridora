@@ -655,5 +655,10 @@
   "suggest.delimited.title": "شکستن ستون به چند ستون",
   "suggest.delimited.reason": "{share}٪ این ستون چند مقدار دارد که با «{d}» جدا شده‌اند.",
   "suggest.name_parts.title": "یکی کردن نام و نام خانوادگی",
-  "suggest.name_parts.reason": "این دو ستون کنار هم شبیه نام و نام خانوادگی‌اند."
+  "suggest.name_parts.reason": "این دو ستون کنار هم شبیه نام و نام خانوادگی‌اند.",
+  "suggest.similar_spelling.title": "اصلاح املای متفاوت",
+  "suggest.similar_spelling.reason": "{n} خانه فقط در یک حرف با املای رایج‌تر فرق دارد ({groups} مورد). این کار پرتکرارترین مورد را اصلاح می‌کند؛ برای مورد بعدی دوباره بررسی کنید.",
+  "health.hide": "پنهان کن",
+  "health.showHidden": "نمایش پنهان‌ها ({count})",
+  "health.badge": "سلامت داده: {count}"
 }
