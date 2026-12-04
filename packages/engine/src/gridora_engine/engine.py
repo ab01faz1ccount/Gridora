@@ -12,6 +12,7 @@ from typing import Any, cast
 from gridora_contracts.models import (
     Cell,
     CellEdit,
+    CellExplanation,
     CellPatchDelta,
     CellWindow,
     ColumnarRange,
@@ -140,6 +141,14 @@ class GridoraEngine:
         from .find import find_cells
 
         return find_cells(self, wb, sheet_id, query, **opts)
+
+    def explain_cell(self, wb: WorkbookHandle, sheet_id: str, r: int, c: int) -> CellExplanation:
+        """v0.10.0 (optional extension, FormulaExplainer): what a cell holds and, for an error, the likely reasons."""
+        from .explain import explain_cell
+
+        if self._state(wb).sheet(sheet_id) is None:
+            raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
+        return explain_cell(self, wb, sheet_id, r, c)
 
     def fill_edits(self, wb: WorkbookHandle, sheet_id: str, source: tuple[int, int, int, int],
                    target: tuple[int, int, int, int]) -> list[CellEdit]:

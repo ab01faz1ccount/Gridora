@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
+from gridora_contracts import FormulaExplainer
 from gridora_contracts.models import (
     CellEditRequest,
+    CellExplanation,
     CellsChangedResult,
     CellWindow,
     CompatibilityReport,
@@ -189,6 +191,44 @@ async def find_in_sheet(
         limit=limit,
     )
     return ok(request, FindResult(matches=[FindMatch(r=r, c=c) for r, c in found], truncated=more))
+
+
+@router.get(
+    "/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain",
+    response_model=Envelope[CellExplanation],
+)
+async def explain_cell(
+    id: str,
+    sheet_id: str,
+    r: Annotated[int, Path(ge=0, le=1_048_575)],
+    c: Annotated[int, Path(ge=0, le=16_383)],
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+) -> Envelope[CellExplanation]:
+    """What a cell holds and, for an error, the likely reasons (rule based, read only)."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    engine = st.services.engine
+    if not isinstance(engine, FormulaExplainer):
+        raise DomainError("bad_request", "Explaining a cell needs the real engine.")
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    ex: CellExplanation = await st.copies.call(
+        entry, engine.explain_cell, entry.handle, entry.to_engine(sheet_id), r, c
+    )
+    # sheet ids inside the answer are the engine's; the screen knows the public ones
+    ex.sheet_id = sheet_id
+    for ref in ex.references:
+        if ref.sheet_id is not None:
+            ref.sheet_id = entry.to_public(ref.sheet_id)
+    for cause in ex.causes:
+        if cause.sheet_id is not None:
+            cause.sheet_id = entry.to_public(cause.sheet_id)
+    return ok(request, ex)
 
 
 @router.post("/workbooks/{id}/sheets/{sheet_id}/fill", response_model=Envelope[CellsChangedResult])

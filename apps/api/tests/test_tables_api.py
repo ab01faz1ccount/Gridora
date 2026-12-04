@@ -376,6 +376,30 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# ------------------------------------------------------------------------------ explain a cell
+def test_explain_a_cell_with_an_error(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    assert d.edit([{"r": 0, "c": 8, "formula": "=SUMM(1,2)"}]).status_code == 200
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/cells"
+    r = tuser.get(f"{base}/0/8/explain")
+    assert r.status_code == 200, r.text
+    data = r.json()["data"]
+    assert data["error"] == "#NAME?" and data["sheet_id"] == d.sheet and data["formula"]
+    assert data["causes"] == [
+        {
+            "kind": "unknown_function",
+            "sheet_id": None,
+            "r": None,
+            "c": None,
+            "detail": {"function": "SUMM"},
+        }
+    ]
+    plain = tuser.get(f"{base}/0/0/explain").json()["data"]
+    assert plain["error"] is None and plain["causes"] == []
+    assert tuser.get(f"{base}/0/99999/explain").status_code == 400
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/cells/0/0/explain").status_code == 404
+
+
 # ------------------------------------------------------------------------------------- tools
 SORT_TOOL: dict[str, Any] = {
     "name": "مرتب‌سازی",

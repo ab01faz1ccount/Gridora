@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, ValidationError, Window, Workbook,
+    CellExplanation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, ValidationError, Window, Workbook,
 )
 
 # path_for(owner_id, table_id, version) -> absolute path chosen by apps/api (owner of storage layout).
@@ -194,6 +194,13 @@ class ChartProfiler(Protocol):
     apps/api feature-detects it with isinstance(executor, ChartProfiler)."""
 
     def chart_profile(self, source: Target, ctx: ExecContext) -> ChartProfile: ...
+
+
+@runtime_checkable
+class FormulaExplainer(Protocol):
+    """Optional engine extension (v0.10.0): what a cell holds and why an error happened. Read only."""
+
+    def explain_cell(self, wb: WorkbookHandle, sheet_id: str, r: int, c: int) -> CellExplanation: ...
 
 
 @runtime_checkable
