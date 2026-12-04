@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.8.0"
+CONTRACT_VERSION = "0.9.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -670,6 +670,35 @@ class ChartProfile(_Base):
 
 class ChartProfileRequest(_Base):
     source: Target
+
+
+# ------------------------------------------------- suggestions (v0.9.0) ----
+class SuggestionRequest(_Base):
+    """v0.9.0: look at a source and say which operations would help. `columns` are the names the person selected
+    (None = the whole source). Rule based, deterministic, no network, nothing is applied."""
+
+    source: Target
+    columns: Optional[list[str]] = None
+    limit: int = Field(default=8, ge=1, le=20)
+
+
+class Suggestion(_Base):
+    """One suggested operation with its params already filled in. `rule` is a stable key the UI translates
+    (suggest.<rule>.title / .reason); `evidence` holds the numbers the reason sentence needs ({n}, {share}, {d}).
+    It never carries cell values (counts only)."""
+
+    rule: str
+    operation: str
+    params: dict[str, Any]
+    columns: list[str] = Field(default_factory=list)
+    score: float
+    evidence: dict[str, Any] = Field(default_factory=dict)
+
+
+class SuggestionResult(_Base):
+    rows: int
+    sampled: bool = False
+    suggestions: list[Suggestion] = Field(default_factory=list)
 
 
 # ------------------------------------------------- columnar range (v0.4.0) ----

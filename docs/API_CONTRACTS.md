@@ -141,6 +141,7 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | GET | `/charts/{id}/data` | `ChartData`, computed on demand (needs the real dataops; a table source reads its current version) |
 | POST | `/documents/{id}/charts/preview` | v0.7.0: body `ChartSpec`, returns `ChartData` for a chart that is not saved (live preview); same source checks; nothing is stored |
 | POST | `/documents/{id}/charts/profile` | v0.7.0: body `ChartProfileRequest` (`source`), returns `ChartProfile`: column facts and suggested charts (optional, editable); needs the real dataops |
+| POST | `/documents/{id}/suggestions` | v0.9.0: body `SuggestionRequest` (`source`, optional `columns`, `limit` 1-20), returns `SuggestionResult`: rule based suggestions of operations with parameters filled in (counts only, nothing is applied); needs the real dataops |
 
 ## 11. Internal module interfaces (Python)
 

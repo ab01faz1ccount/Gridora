@@ -18,6 +18,8 @@ from gridora_contracts.models import (
     Pipeline,
     PreviewResult,
     SheetRangeTarget,
+    SuggestionRequest,
+    SuggestionResult,
     TableVersionDelta,
     Target,
     Tool,
@@ -254,6 +256,31 @@ class DataOpsExecutor:
 
         src = self._load_target(source, ctx, has_header=True, allow_formulas=True, lenient=True)
         return profile_frame(src.frame)
+
+    def suggest(self, req: SuggestionRequest, ctx: ExecContext) -> SuggestionResult:
+        """Rule based suggestions (contract 0.9.0, Suggester extension). Every suggestion is checked against the real
+        operation first: params that would not validate, or an operation that would change nothing, are not shown."""
+        from gridora_contracts.models import SuggestionResult
+
+        from .suggest import suggest_frame
+
+        src = self._load_target(req.source, ctx, has_header=True, allow_formulas=True, lenient=True)
+        found, rows, sampled = suggest_frame(src.frame, req.columns, max(req.limit * 2, 6))
+        kept = []
+        for sg in found:
+            op = Operation(type=sg.operation, target=req.source, params=dict(sg.params))
+            if self.validate(op, ctx):
+                continue
+            try:
+                effect = self.preview_with_effect(op, ctx, 1)[1]
+            except DataOpsError:
+                effect = None  # e.g. formulas in the range: the operation panel explains it, so the hint stays
+            if effect is not None and effect.no_change:
+                continue
+            kept.append(sg)
+            if len(kept) >= req.limit:
+                break
+        return SuggestionResult(rows=rows, sampled=sampled, suggestions=kept)
 
     def validate_tool(self, tool: Tool, target: Target, ctx: ExecContext | None = None) -> list[ValidationError]:
         from .tools import validate_tool

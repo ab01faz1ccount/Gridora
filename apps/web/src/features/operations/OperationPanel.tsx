@@ -51,7 +51,10 @@ export function OperationPanel(props: PanelProps) {
   const locale = usePrefs((s) => s.locale);
   const descriptors = useOperationDescriptors();
   const catalog = useOperationCatalog(locale);
-  const [chosen, setChosen] = useState<string | null>(null);
+  // a suggested task opens here with its parameters filled in (taken once, then cleared)
+  const [seed] = useState(() => useUi.getState().opSeed);
+  useEffect(() => { if (seed) useUi.getState().setOpSeed(null); }, [seed]);
+  const [chosen, setChosen] = useState<string | null>(seed?.type ?? null);
   const entries = useMemo(
     () =>
       descriptors.data && catalog.data
@@ -74,7 +77,8 @@ export function OperationPanel(props: PanelProps) {
           placeholder={t("taskbar.placeholder")} onChange={(e) => props.onQuery?.(e.target.value)} />
       ) : null}
       {entry && catalog.data ? (
-        <OperationForm key={entry.type} {...props} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)} />
+        <OperationForm key={entry.type} {...props} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)}
+          seed={seed && seed.type === entry.type ? seed.params : null} />
       ) : (
         <OperationList entries={entries} query={props.query} onPick={setChosen} />
       )}
@@ -112,13 +116,16 @@ type PreviewState =
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function OperationForm({
-  entry, catalog, workbookId, sheet, bounds, cache, editor, onBack, onClose,
-}: PanelProps & { entry: OpEntry; catalog: Record<string, string>; onBack: () => void }) {
+  entry, catalog, workbookId, sheet, bounds, cache, editor, onBack, onClose, seed,
+}: PanelProps & { entry: OpEntry; catalog: Record<string, string>; onBack: () => void; seed?: Record<string, unknown> | null }) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
   const push = useUi((s) => s.pushToast);
   const root = entry.descriptor.params_schema as Schema;
-  const [value, setValue] = useState<Value>(() => defaultFor(root, root));
+  const [value, setValue] = useState<Value>(() => {
+    const base = defaultFor(root, root);
+    return seed && isObj(base) ? { ...base, ...seed } : base;
+  });
   const [touched, setTouched] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [applying, setApplying] = useState(false);

@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.7.0";
+export const CONTRACT_VERSION = "0.9.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -182,6 +182,15 @@ export interface ChartColumnProfile {
 export interface ChartSuggestion { type: ChartSpec["type"]; series: ChartSeries[]; time?: ChartTime | null; limit?: ChartLimit | null; series_by?: ChartColumn | null; reason: string }
 export interface ChartProfile { rows: number; columns: ChartColumnProfile[]; suggestions: ChartSuggestion[] }
 export interface ChartProfileRequest { source: Target }
+
+/** v0.9.0: rule based suggestions of operations. `rule` is a stable key to translate (suggest.<rule>.title / .reason);
+ *  `evidence` holds numbers only ({n}, {share}, {d}), never cell values. */
+export interface SuggestionRequest { source: Target; columns?: string[] | null; limit?: number }
+export interface Suggestion {
+  rule: string; operation: string; params: Record<string, unknown>; columns: string[]; score: number;
+  evidence: Record<string, number | string>;
+}
+export interface SuggestionResult { rows: number; sampled: boolean; suggestions: Suggestion[] }
 
 export interface ErrorDetail { code: string; path?: string; message: string; hint?: string }
 export interface ApiError { code: string; message: string; details: ErrorDetail[]; request_id: string }

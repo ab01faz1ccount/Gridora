@@ -33,7 +33,7 @@ Documentation that exists: [ADMIN_GUIDE.md](ADMIN_GUIDE.md), [USER_GUIDE.fa.md](
 5. Paste fidelity: shift relative references in pasted formulas; convert pasted date text to dates.
 6. Keyboard help, density setting, automated accessibility checks (axe) in the scripted browser run.
 7. Cross-browser scripted checks (Chromium and WebKit besides Firefox) in CI.
-8. Suggestions: `suggest()` (column profile → recommended operations or charts) per `packages/dataops/docs/SUGGESTIONS.md`; its open questions in §8 are the owner's.
+8. Suggestions, first slice done ("Data health" panel, rules R1-R10, contract 0.9.0). Still open: fuzzy names, dismissal, corpus evaluation, chart suggestions in the same panel. The broader plan to solve the common Excel problems is in [PROBLEMS_PLAN.md](PROBLEMS_PLAN.md).
 
 ### Engine
 9. `SUBTOTAL` for rows hidden by an AutoFilter; `A1#` spill references.
