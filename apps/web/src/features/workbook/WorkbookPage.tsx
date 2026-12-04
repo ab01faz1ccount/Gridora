@@ -22,6 +22,7 @@ import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
+import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
 import { ChartsPanel } from "@/features/charts/ChartsPanel";
 import { ExportPanel } from "@/features/export/ExportPanel";
 import { TablesPanel } from "@/features/tables/TablesPanel";
@@ -398,7 +399,7 @@ function WorkbookView({
               title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
             { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
             { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
-            ...(["tables", "charts", "tools", "export"] as const).map((k) => ({
+            ...(["health", "tables", "charts", "tools", "export"] as const).map((k) => ({
               key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
             })),
             ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
@@ -447,6 +448,11 @@ function WorkbookView({
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "health" ? (
+        <PanelModal label={t("health.title")} onClose={() => setPanel(null)}>
+          <SuggestionsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "export" ? (

@@ -7,11 +7,16 @@ export interface Toast {
   text: string;
 }
 
-export type PanelKind = "report" | "history" | "operations" | "export" | "charts" | "tables" | "tools" | null;
+export type PanelKind = "report" | "history" | "operations" | "export" | "charts" | "tables" | "tools" | "health" | null;
+
+/** A suggested task: the operation panel opens on it with its parameters already filled in. */
+export interface OpSeed { type: string; params: Record<string, unknown> }
 
 interface UiState {
   panel: PanelKind;
   setPanel: (p: PanelKind) => void;
+  opSeed: OpSeed | null;
+  setOpSeed: (s: OpSeed | null) => void;
   implementation: Implementation;
   setImplementation: (i: Implementation) => void;
   toasts: Toast[];
@@ -24,6 +29,8 @@ let nextId = 1;
 export const useUi = create<UiState>((set) => ({
   panel: null,
   setPanel: (panel) => set({ panel }),
+  opSeed: null,
+  setOpSeed: (opSeed) => set({ opSeed }),
   implementation: {},
   setImplementation: (i) => set({ implementation: i }),
   toasts: [],

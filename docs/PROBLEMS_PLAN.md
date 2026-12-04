@@ -1,0 +1,81 @@
+# Plan: solving the problems people have with Excel
+
+Source: the owner's list "Excel User Problems and Opinions" (2026-12-03). Everything except real-time collaboration and
+multi-user access (planned for later) is in scope. Rule for every item: **rule based, no AI, nothing is applied without the
+person's click, every change goes through the normal preview and can be undone.**
+
+Each phase ends in something the person can use, has its own tests, and keeps the boundaries (contracts first, dataops and
+engine never import each other, apps/api wires them). Order = value for a non-expert divided by effort.
+
+## P1. Data health: "what is wrong with my file?" (first slice DONE)
+Pain: dirty data is the biggest time sink (spaces, text numbers, mixed dates, duplicates, Arabic letters, mixed digits).
+- Done (contract 0.9.0): `Suggester.suggest`, `POST /documents/{id}/suggestions`, rules R1-R10 of `SUGGESTIONS.md`
+  (duplicates, spaces, Arabic ی/ک, mixed digits, numbers as text, dates as text, Jalali text dates, fill-down, delimited,
+  first/last name), the "Data health" panel, a suggestion opens the usual operation form with parameters filled in.
+- Next: (a) near-duplicate names (normalised key + edit distance, Persian-aware) as `fuzzy_names`; (b) unit-aware numbers
+  ("1,200 تومان"); (c) dismiss and remember per browser; (d) a small badge on the task bar after import ("5 things to check");
+  (e) a corpus of messy Persian tables with expected top-3 operation, report the hit rate; (f) chart suggestions in the same
+  panel (the column profile of the Chart Builder is reused).
+- Done when: on the corpus the right operation is in the top 3 for at least 80% of cases and wrong chips stay under 1 per 5
+  selections on clean data.
+
+## P2. Formula errors in plain words
+Pain: `#REF!`, `#N/A`, `#VALUE!` say nothing; nobody can follow a long formula.
+1. Engine: expose the error kind and, where the engine knows it, the cause (which reference is missing, which lookup value is not
+   found, which operand is text) without changing results.
+2. Web: a cell with an error shows a short Persian explanation and the usual fixes (a card under the formula bar and a tooltip).
+3. "Explain this formula": a template renderer over the parsed formula (functions have a catalogue sentence) in Persian/English.
+4. "Where does this come from / what uses this": precedents and dependents of the selected cell (the engine already has the graph).
+- Done when: every error kind has a tested explanation, and a 5-function nested formula reads as sentences.
+
+## P3. Merged cells
+Pain: merged cells break sort, filter, pivot and paste. Today they are kept from files but neither shown nor editable.
+1. Engine: report merged ranges of a sheet; let the grid draw them.
+2. Operation `unmerge_fill` (unmerge and copy the value into every cell, or only fill down), through the normal preview.
+3. Import report lists merges and offers the operation; health panel suggests it when a sorted/pivoted range crosses a merge.
+- Done when: a file with merged headers becomes a clean table in two clicks, undoable.
+
+## P4. Lookups and joins that explain themselves
+Pain: VLOOKUP returns #N/A and nobody knows why (trailing space, text vs number, ی/ي).
+1. `join` and `compare_tables` preview: counts of unmatched rows on both sides plus the likely cause per sample group
+   (edge spaces, number-vs-text, Arabic/Persian letters, case), counts only.
+2. One-click "make the keys comparable" (clean_text + change_type pre-filled).
+3. `XLOOKUP` error explanation from P2 uses the same classifier.
+- Done when: the join preview names the reason for at least the four causes above, tested on hand-built cases.
+
+## P5. Versions you can trust
+Pain: "final_v7_REAL.xlsx", nobody knows what changed.
+1. Named versions ("before cleaning"), restore a saved version as a new history step (never destructive).
+2. Per-cell change log: who/when/old value for the selected cell; history panel groups steps by task.
+3. Compare two versions (reuse `compare_tables` for tables; a cell diff for sheets).
+- Done when: a person can name, compare and restore a version without leaving the file.
+
+## P6. Fewer silent mistakes
+Pain: hard-coded numbers inside formula columns, inconsistent formulas, text numbers in sums.
+1. Engine/dataops scan: a typed number inside a column or row of formulas, a formula that differs from its neighbours,
+   a SUM that skips text numbers.
+2. Reported in the health panel with "go to cell" and a fix (restore the neighbour formula).
+- Done when: the three patterns are detected with tests that include false-positive guards.
+
+## P7. Everyday spreadsheet gaps
+Conditional formatting (simple rules: greater/less/between/contains/duplicates, one colour), data validation (drop-down list,
+number range) that people can create, borders, merge/unmerge as a format action, row heights. Engine `FormattingEngine`
+extension plus UI; XLSX round-trip tests. Done when each survives export/import and shows in the grid.
+
+## P8. Pivot, automation, sharing
+- Pivot as a screen: choose rows/columns/values from the column list, live preview, refresh; builds on the `pivot` operation.
+- Automation: saved tools can run on a new file, on import ("apply my cleaning tool"), and later on a schedule. VBA stays
+  preserved and never executed.
+- Read-only share link (not multi-user editing, which is planned separately).
+
+## P9. A categorised interface
+With this many features the screen needs structure, not more buttons. Proposal to test with 3-5 non-expert users:
+five areas: **Data** (clean, fix, join, split), **Analyze** (pivot, group, charts, suggestions), **Format** (cells, conditional
+formats, validation), **Review** (history, versions, compare, errors), **Share** (export, links, tools). One search box and
+the data-health badge stay on top; every task keeps its plain-language name and keywords. Build it after P1-P4 so there is
+something real to organise, and measure with the test script in `UX_SPEC.md` section 12.
+
+## Decisions taken in P1 (owner can change them)
+Rules run when the person opens "Data health" (not on every selection); thresholds as in `SUGGESTIONS.md` (80%); suggestions
+carry counts only, never cell values; dismissal is not stored yet (browser only, later); chart suggestions stay in the chart
+builder for now.

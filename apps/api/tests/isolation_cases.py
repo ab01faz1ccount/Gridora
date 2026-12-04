@@ -176,6 +176,9 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("POST", "/api/v1/documents/{id}/charts/profile"): lambda c, ids: c.post(
         f"/api/v1/documents/{ids['wb']}/charts/profile", json={"source": _CHART(ids)["source"]}
     ),
+    ("POST", "/api/v1/documents/{id}/suggestions"): lambda c, ids: c.post(
+        f"/api/v1/documents/{ids['wb']}/suggestions", json={"source": _CHART(ids)["source"]}
+    ),
     ("PUT", "/api/v1/charts/{id}"): lambda c, ids: c.put(
         f"/api/v1/charts/{ids['chart']}", json=_CHART(ids)
     ),

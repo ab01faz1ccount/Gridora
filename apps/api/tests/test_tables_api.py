@@ -334,6 +334,48 @@ def test_chart_profile_and_preview_over_a_data_table(tuser: Session) -> None:
     )
 
 
+# --------------------------------------------------------------------------------- suggestions
+def test_suggestions_of_a_data_table_and_a_sheet_range(tuser: Session) -> None:
+    ws = _ws(tuser)
+    t = _make(tuser, ws)
+    src = {"kind": "data_table", "table_id": t.id}
+    r = tuser.post(f"/api/v1/documents/{t.id}/suggestions", json={"source": src, "limit": 5})
+    assert r.status_code == 200, r.text
+    data = r.json()["data"]
+    assert data["rows"] == 3 and isinstance(data["suggestions"], list)
+    d = Doc(tuser, "real")
+    r2 = tuser.post(
+        f"/api/v1/documents/{d.wb}/suggestions", json={"source": _sheet_chart(d)["source"]}
+    )
+    assert r2.status_code == 200, r2.text
+    for s in r2.json()["data"]["suggestions"]:
+        assert (
+            s["rule"] and s["operation"] and "params" in s
+        )  # counts only: no cell values in evidence
+        assert all(isinstance(v, int | float | str) for v in s["evidence"].values())
+
+
+def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session) -> None:
+    ws = _ws(tuser)
+    t = _make(tuser, ws)
+    nope = "00000000-0000-0000-0000-000000000000"
+    src = {"kind": "data_table", "table_id": t.id}
+    assert (
+        tuser.post(f"/api/v1/documents/{nope}/suggestions", json={"source": src}).status_code == 404
+    )
+    wrong = {"kind": "data_table", "table_id": nope}
+    assert (
+        tuser.post(f"/api/v1/documents/{t.id}/suggestions", json={"source": wrong}).status_code
+        == 400
+    )
+    assert (
+        tuser.post(
+            f"/api/v1/documents/{t.id}/suggestions", json={"source": src, "limit": 99}
+        ).status_code
+        == 400
+    )
+
+
 # ------------------------------------------------------------------------------------- tools
 SORT_TOOL: dict[str, Any] = {
     "name": "مرتب‌سازی",

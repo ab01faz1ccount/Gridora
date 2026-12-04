@@ -1,6 +1,7 @@
 // Calls behind the Save/Export, Data Table, chart and saved-tool panels.
 import type {
   ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
+  SuggestionRequest, SuggestionResult,
 } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
@@ -51,6 +52,9 @@ export const previewChart = (documentId: string, spec: ChartSpec) => api.post<Ch
 /** Column facts and suggested charts for a source (docs/DATA_MODEL.md section 8). */
 export const profileChartSource = (documentId: string, source: ChartSpec["source"]) =>
   api.post<ChartProfile>(`/documents/${documentId}/charts/profile`, { source });
+// ---- suggestions (rule based, read only)
+export const suggest = (documentId: string, req: SuggestionRequest) =>
+  api.post<SuggestionResult>(`/documents/${documentId}/suggestions`, req);
 export const deleteChart = (id: string) => api.delete<void>(`/charts/${id}`);
 
 // ---- saved tools
