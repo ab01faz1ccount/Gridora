@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.9.0"
+CONTRACT_VERSION = "0.10.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -699,6 +699,49 @@ class SuggestionResult(_Base):
     rows: int
     sampled: bool = False
     suggestions: list[Suggestion] = Field(default_factory=list)
+
+
+# ------------------------------------------------- cell explanation (v0.10.0) ----
+class ExplainRef(_Base):
+    """A reference the formula reads. `sheet_id` None = the formula's own sheet. A single cell carries its `value`; a
+    range carries counts over (at most) its first 200 cells."""
+
+    sheet_id: Optional[str] = None
+    r0: int
+    c0: int
+    r1: int
+    c1: int
+    value: Optional[CellValue] = None
+    cells: int = 1
+    blanks: int = 0
+    numbers: int = 0
+    texts: int = 0
+    errors: int = 0
+
+
+class ExplainCause(_Base):
+    """One likely reason for an error. `kind` is a stable key the UI translates (explain.cause.<kind>); `detail` holds
+    short facts for the sentence ({function}, {error}). Rule based: it may be empty when the cause is not recognised."""
+
+    kind: str
+    sheet_id: Optional[str] = None
+    r: Optional[int] = None
+    c: Optional[int] = None
+    detail: dict[str, Union[str, int]] = Field(default_factory=dict)
+
+
+class CellExplanation(_Base):
+    """v0.10.0: what a cell holds and, for an error, why. Read only; nothing is evaluated again."""
+
+    sheet_id: str
+    r: int
+    c: int
+    formula: Optional[str] = None
+    value: Optional[CellValue] = None
+    error: Optional[str] = None
+    functions: list[str] = Field(default_factory=list)
+    references: list[ExplainRef] = Field(default_factory=list)
+    causes: list[ExplainCause] = Field(default_factory=list)
 
 
 # ------------------------------------------------- columnar range (v0.4.0) ----

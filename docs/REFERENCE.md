@@ -491,6 +491,7 @@ tuned, and 60 fps is **not** claimed.
   changing it makes text. The fill handle and Ctrl+D/R exist; there is no formatted (HTML) clipboard.
 
 #### Known limits of the interface
+- Explain a cell (`GET /workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain`, "Why this error?" on the task bar, "Explain cell" in the feature menu): formula functions, what it reads, and for an error the likely reasons with a fix.
 - Data health (`POST /documents/{id}/suggestions`, panel "Data health" in the feature menu): suggestions for the whole sheet table or the selected range; a suggestion opens the operation panel with its parameters filled in.
 - Cancelling a running import is impossible (no API; the card says so).
 - The task bar and operation panel, Data Tables, charts, saved tools (with the tool builder), Save/Export, Find, header filter, freeze panes, insert/delete rows and columns, column resize, fill handle and the format toolbar are in the interface (PRs #73-#85, #95, #105-#111).
