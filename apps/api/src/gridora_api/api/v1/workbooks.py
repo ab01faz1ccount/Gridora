@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
+from gridora_contracts import FormulaExplainer, MergeEngine
 from gridora_contracts.models import (
     CellEditRequest,
+    CellExplanation,
     CellsChangedResult,
     CellWindow,
     CompatibilityReport,
@@ -19,10 +21,12 @@ from gridora_contracts.models import (
     FormatRequest,
     FrozenRequest,
     Job,
+    MergeList,
     SetCalendarRequest,
     SheetMeta,
     StructureRequest,
     StyleInfo,
+    UnmergeRequest,
     Window,
     Workbook,
 )
@@ -189,6 +193,104 @@ async def find_in_sheet(
         limit=limit,
     )
     return ok(request, FindResult(matches=[FindMatch(r=r, c=c) for r, c in found], truncated=more))
+
+
+@router.get(
+    "/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain",
+    response_model=Envelope[CellExplanation],
+)
+async def explain_cell(
+    id: str,
+    sheet_id: str,
+    r: Annotated[int, Path(ge=0, le=1_048_575)],
+    c: Annotated[int, Path(ge=0, le=16_383)],
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+) -> Envelope[CellExplanation]:
+    """What a cell holds and, for an error, the likely reasons (rule based, read only)."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    engine = st.services.engine
+    if not isinstance(engine, FormulaExplainer):
+        raise DomainError("bad_request", "Explaining a cell needs the real engine.")
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    ex: CellExplanation = await st.copies.call(
+        entry, engine.explain_cell, entry.handle, entry.to_engine(sheet_id), r, c
+    )
+    # sheet ids inside the answer are the engine's; the screen knows the public ones
+    ex.sheet_id = sheet_id
+    for ref in ex.references:
+        if ref.sheet_id is not None:
+            ref.sheet_id = entry.to_public(ref.sheet_id)
+    for cause in ex.causes:
+        if cause.sheet_id is not None:
+            cause.sheet_id = entry.to_public(cause.sheet_id)
+    return ok(request, ex)
+
+
+def _need_merges(st: Any) -> None:
+    if not isinstance(st.services.engine, MergeEngine):
+        raise DomainError(
+            "bad_request",
+            "This engine version does not support merged cells.",
+            details=[ErrorDetail(code="engine.not_implemented", message="merges")],
+        )
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/merges", response_model=Envelope[MergeList])
+async def list_merges(
+    id: str,
+    sheet_id: str,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+    limit: Annotated[int, Query(ge=1, le=10_000)] = 2000,
+) -> Envelope[MergeList]:
+    """The merged ranges of a sheet: `total` is how many there are, `ranges` the first `limit`."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_merges(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    found = await st.copies.call(
+        entry, st.services.engine.get_merges, entry.handle, entry.to_engine(sheet_id)
+    )
+    public = [m.model_copy(update={"sheet_id": sheet_id}) for m in found[:limit]]
+    return ok(request, MergeList(total=len(found), ranges=public))
+
+
+@router.post(
+    "/workbooks/{id}/sheets/{sheet_id}/unmerge", response_model=Envelope[CellsChangedResult]
+)
+async def unmerge_cells(
+    id: str,
+    sheet_id: str,
+    body: UnmergeRequest,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+) -> Envelope[CellsChangedResult]:
+    """Remove merged ranges, copying each top-left value into the cells it covered (one entry)."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_merges(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    result = await history_service.apply_unmerge(
+        db, st.services, st.copies, row, entry, sheet_id, body
+    )
+    return ok(request, result)
 
 
 @router.post("/workbooks/{id}/sheets/{sheet_id}/fill", response_model=Envelope[CellsChangedResult])

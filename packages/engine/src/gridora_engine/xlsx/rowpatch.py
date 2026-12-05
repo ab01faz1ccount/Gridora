@@ -166,7 +166,7 @@ def _array_ref(sheet: SheetState, key: int) -> str | None:
 
 def sheet_chunks(
     src: SheetSource, sheet: SheetState, strings: StringTable, new_dimension: str | None,
-    hidden_rows: dict[int, bool] | None = None, autofilter: bytes | None = None,
+    hidden_rows: dict[int, bool] | None = None, autofilter: bytes | None = None, merge_cells: bytes | None = None,
 ) -> Iterator[bytes]:
     """The patched worksheet XML: original bytes with the rows that contain edits rebuilt. `hidden_rows` maps
     rows whose hidden state changed (a header filter) to their new state; `autofilter` is the sheet's new
@@ -222,10 +222,15 @@ def sheet_chunks(
     for a in range(cursor, src.data_end, _COPY):
         yield bytes(mm[a : min(a + _COPY, src.data_end)])
     yield b"</sheetData>"  # the original closing tag (or the one the self-closing form lacked)
-    if autofilter is not None:  # what follows sheetData is small (merges, page setup, ...): read whole
-        from .afxml import patch_tail
+    if autofilter is not None or merge_cells is not None:  # what follows sheetData is small: read whole
+        from .afxml import patch_merges, patch_tail
 
-        yield patch_tail(bytes(mm[src.close_end : src.size]), autofilter)
+        tail = bytes(mm[src.close_end : src.size])
+        if autofilter is not None:
+            tail = patch_tail(tail, autofilter)
+        if merge_cells is not None:
+            tail = patch_merges(tail, merge_cells)
+        yield tail
         return
     for a in range(src.close_end, src.size, _COPY):
         yield bytes(mm[a : min(a + _COPY, src.size)])

@@ -111,6 +111,10 @@ class SheetState:
     filter_released: set[int] = field(default_factory=set)
     hidden_cache: set[int] | None = None
     view_dirty: bool = False
+    # Merged ranges (r0, c0, r1, c1) as the file declares them, minus the ones removed since (`merges_dirty`: export must
+    # rewrite <mergeCells>). Cells are never moved by a merge: only the top-left one holds a value.
+    merges: list[tuple[int, int, int, int]] = field(default_factory=list)
+    merges_dirty: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:

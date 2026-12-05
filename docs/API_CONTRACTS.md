@@ -72,6 +72,9 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | PATCH | `/workbooks/{id}/sheets/{sheet_id}/cells` | body `{ edits: [{r,c,value?|formula?}] }` → one history entry |
 | GET | `/workbooks/{id}/sheets/{sheet_id}/date-columns` | v0.6.0: `DateColumns` (columns that hold dates; detection only) |
 | GET | `/workbooks/{id}/sheets/{sheet_id}/find` | `q`, `match_case`, `whole_cell`, `in_formulas`, `after_row`/`after_col`, `limit` → `FindResult {matches:[{r,c}], truncated}`; row-major; Persian/Arabic digits and yeh/kaf match their Latin/Persian forms |
+| GET | `/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain` | v0.10.0: returns `CellExplanation`: the cell's formula, functions, what the references hold and, for an error, the likely causes (rule based, read only); needs the real engine |
+| GET | `/workbooks/{id}/sheets/{sheet_id}/merges` | v0.11.0: returns `MergeList` (`total`, and the first `limit` ranges, default 2000); needs the real engine |
+| POST | `/workbooks/{id}/sheets/{sheet_id}/unmerge` | v0.11.0: body `UnmergeRequest` (`base_seq`, `fill`, optional `ranges`), returns `CellsChangedResult`: removes the merges and copies each top-left value into the cells it covered, as ONE undoable history entry (`CellPatchDelta.merges_removed`) |
 | POST | `/workbooks/{id}/sheets/{sheet_id}/fill` | body `{ base_seq, source: Range, target: Range }` (target adjacent to source, same columns or rows) → `CellsChangedResult`; one history entry; series for numbers, formulas shift relative refs |
 | GET | `/workbooks/{id}/styles` | `ids` (comma separated `Cell.s` values, at most 500) → `StyleInfo[]`: font, colours, alignment and number format of each cell format |
 | POST | `/workbooks/{id}/sheets/{sheet_id}/format` | body `{ base_seq, range: Range, change: FormatChange }` (only the sent properties change, `null` restores the default; at most 50,000 cells) → `CellsChangedResult`; one history entry |

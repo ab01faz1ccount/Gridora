@@ -33,9 +33,10 @@ from gridora_contracts.models import (
     SheetRangeTarget,
     SheetStructureDelta,
     StructureRequest,
+    UnmergeRequest,
     Workbook,
 )
-from gridora_contracts.protocols import StructureEngine
+from gridora_contracts.protocols import MergeEngine, StructureEngine
 from pydantic import TypeAdapter
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -271,6 +272,52 @@ async def apply_format(
         params={"properties": sorted(change)},
     )
     h = await record_entry(db, copies, row, op, delta, "history.format_cells")
+    await commit_or_drop(db, copies, row.id)
+    return CellsChangedResult(
+        history_entry=entry_out(h), sheet_id=sheet_id, cells=_cells_of(delta, after=True), others=[]
+    )
+
+
+async def apply_unmerge(
+    db: AsyncSession,
+    services: Services,
+    copies: WorkingCopies,
+    row: WorkbookRow,
+    entry: Entry,
+    sheet_id: str,
+    req: UnmergeRequest,
+) -> CellsChangedResult:
+    """Remove merged ranges, copying each top-left value into the cells they covered.
+    One history entry: one undo gives the merges and the empty cells back."""
+    await check_capacity(db, row, req.base_seq)
+    ranges = (
+        [r.model_copy(update={"sheet_id": entry.to_engine(sheet_id)}) for r in req.ranges]
+        if req.ranges is not None
+        else None
+    )
+    engine_delta = await copies.call(
+        entry,
+        cast(MergeEngine, services.engine).unmerge,
+        entry.handle,
+        entry.to_engine(sheet_id),
+        ranges,
+        req.fill,
+    )
+    delta = _public_delta(engine_delta, entry)
+    merges = cast(CellPatchDelta, delta).merges_removed
+    box = Range(
+        sheet_id=sheet_id,
+        r0=min((m[0] for m in merges), default=0),
+        c0=min((m[1] for m in merges), default=0),
+        r1=max((m[2] for m in merges), default=0),
+        c1=max((m[3] for m in merges), default=0),
+    )
+    op = Operation(
+        type="unmerge",
+        target=SheetRangeTarget(range=box),
+        params={"merges": len(merges), "fill": req.fill},
+    )
+    h = await record_entry(db, copies, row, op, delta, "history.unmerge")
     await commit_or_drop(db, copies, row.id)
     return CellsChangedResult(
         history_entry=entry_out(h), sheet_id=sheet_id, cells=_cells_of(delta, after=True), others=[]

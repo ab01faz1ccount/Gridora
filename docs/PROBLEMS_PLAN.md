@@ -19,7 +19,8 @@ Pain: dirty data is the biggest time sink (spaces, text numbers, mixed dates, du
 - Done when: on the corpus the right operation is in the top 3 for at least 80% of cases and wrong chips stay under 1 per 5
   selections on clean data.
 
-## P2. Formula errors in plain words
+## P2. Formula errors in plain words (DONE, first version)
+Done (contract 0.10.0): `engine/explain.py`, `FormulaExplainer.explain_cell`, `GET /workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain`, a "Why this error?" button on the task bar for an error cell and an "Explain cell" entry in the feature menu. The panel gives the error in plain words, the likely reasons (error that comes from another cell and where it started, divide by empty/zero, text that looks like a number and why, text in a calculation, unknown function or name, deleted reference, lookup that fails because of a space, Arabic letters or text-vs-number, or because the value is not in the list), a fix for each, the functions with a one-line description (about 70) and what the formula reads. Left: a sentence-by-sentence rendering of nested formulas, precedents/dependents of any cell, causes for SUMIF/INDEX style functions, the cause lists of #SPILL! and #NUM!.
 Pain: `#REF!`, `#N/A`, `#VALUE!` say nothing; nobody can follow a long formula.
 1. Engine: expose the error kind and, where the engine knows it, the cause (which reference is missing, which lookup value is not
    found, which operand is text) without changing results.
@@ -28,7 +29,8 @@ Pain: `#REF!`, `#N/A`, `#VALUE!` say nothing; nobody can follow a long formula.
 4. "Where does this come from / what uses this": precedents and dependents of the selected cell (the engine already has the graph).
 - Done when: every error kind has a tested explanation, and a 5-function nested formula reads as sentences.
 
-## P3. Merged cells
+## P3. Merged cells (DONE, first version)
+Done (contract 0.11.0): the engine reads every `<mergeCell>` into the sheet state, `MergeEngine` (`get_merges`, `unmerge_plan`, `unmerge`), `GET .../merges`, `POST .../unmerge` and a card "Unmerge cells" at the top of the Data health panel. Unmerging copies each top-left value into the cells it covered and removes the merge as ONE history entry (`CellPatchDelta.merges_removed`): undo brings the merges and the empty cells back, redo removes them again; export rewrites `<mergeCells>` (the other merges stay, the rest of the sheet is untouched). Left: drawing merged cells in the grid, unmerging a selection only from the grid menu, rows/columns insert and delete right after an unmerge (they ask to save first), "merge cells" as a format action.
 Pain: merged cells break sort, filter, pivot and paste. Today they are kept from files but neither shown nor editable.
 1. Engine: report merged ranges of a sheet; let the grid draw them.
 2. Operation `unmerge_fill` (unmerge and copy the value into every cell, or only fill down), through the normal preview.

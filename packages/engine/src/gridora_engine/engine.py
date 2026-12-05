@@ -12,6 +12,7 @@ from typing import Any, cast
 from gridora_contracts.models import (
     Cell,
     CellEdit,
+    CellExplanation,
     CellPatchDelta,
     CellWindow,
     ColumnarRange,
@@ -19,6 +20,7 @@ from gridora_contracts.models import (
     Delta,
     Range,
     SheetPatch,
+    UnmergePlan,
     Window,
     Workbook,
 )
@@ -140,6 +142,57 @@ class GridoraEngine:
         from .find import find_cells
 
         return find_cells(self, wb, sheet_id, query, **opts)
+
+    # ------------------------------------------------------------------------------------ merged cells (v0.11.0)
+    def get_merges(self, wb: WorkbookHandle, sheet_id: str) -> list[Range]:
+        sheet = self._merge_sheet(wb, sheet_id)
+        return [Range(sheet_id=sheet_id, r0=a, c0=b, r1=c, c1=d) for a, b, c, d in sorted(sheet.merges)]
+
+    def unmerge_plan(self, wb: WorkbookHandle, sheet_id: str, ranges: list[Range] | None, fill: bool) -> UnmergePlan:
+        """The merges concerned and the edits that copy each top-left value into the cells it covered. Nothing changes."""
+        from .merges import plan_unmerge
+
+        sheet = self._merge_sheet(wb, sheet_id)
+        return plan_unmerge(self, wb, sheet, sheet_id, ranges, fill)
+
+    def unmerge(self, wb: WorkbookHandle, sheet_id: str, ranges: list[Range] | None, fill: bool) -> Delta:
+        """Remove merges (optionally copying each top-left value into the cells it covered) as one undoable delta."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "merge.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        plan = self.unmerge_plan(wb, sheet_id, ranges, fill)
+        if plan.edits:
+            delta = self.apply_cell_edits(wb, sheet_id, plan.edits)
+        else:
+            delta = CellPatchDelta(sheet_id=sheet_id, before=[], after=[])
+        gone = [(m.r0, m.c0, m.r1, m.c1) for m in plan.merges]
+        self._set_merges(sheet, gone, remove=True)
+        assert isinstance(delta, CellPatchDelta)
+        return delta.model_copy(update={"merges_removed": gone})
+
+    @staticmethod
+    def _set_merges(sheet: SheetState, merges: list[tuple[int, int, int, int]], *, remove: bool) -> None:
+        wanted = {(m[0], m[1], m[2], m[3]) for m in merges}
+        if remove:
+            sheet.merges = [m for m in sheet.merges if m not in wanted]
+        else:
+            have = set(sheet.merges)
+            sheet.merges = sorted(have | wanted)
+        sheet.merges_dirty = True
+
+    def _merge_sheet(self, wb: WorkbookHandle, sheet_id: str) -> SheetState:
+        sheet = self._state(wb).sheet(sheet_id)
+        if sheet is None:
+            raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
+        return sheet
+
+    def explain_cell(self, wb: WorkbookHandle, sheet_id: str, r: int, c: int) -> CellExplanation:
+        """v0.10.0 (optional extension, FormulaExplainer): what a cell holds and, for an error, the likely reasons."""
+        from .explain import explain_cell
+
+        if self._state(wb).sheet(sheet_id) is None:
+            raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
+        return explain_cell(self, wb, sheet_id, r, c)
 
     def fill_edits(self, wb: WorkbookHandle, sheet_id: str, source: tuple[int, int, int, int],
                    target: tuple[int, int, int, int]) -> list[CellEdit]:
@@ -297,6 +350,8 @@ class GridoraEngine:
             changes.append((cell.r, cell.c, (tag, val, style, text)))
         apply_all(sheet, changes)
         self._sync_calc(state, sheet, [(c.r, c.c) for c in cells])
+        if delta.merges_removed:
+            self._set_merges(sheet, list(delta.merges_removed), remove=not inverse)
         for other in delta.others:
             osheet = state.sheet(other.sheet_id)
             if osheet is None:

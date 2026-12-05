@@ -18,7 +18,8 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, ValidationError, Window, Workbook,
+    CellExplanation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
+    Workbook,
 )
 
 # path_for(owner_id, table_id, version) -> absolute path chosen by apps/api (owner of storage layout).
@@ -194,6 +195,30 @@ class ChartProfiler(Protocol):
     apps/api feature-detects it with isinstance(executor, ChartProfiler)."""
 
     def chart_profile(self, source: Target, ctx: ExecContext) -> ChartProfile: ...
+
+
+@runtime_checkable
+class MergeEngine(Protocol):
+    """Optional engine extension (v0.11.0): read and remove merged ranges. A merge never moves cells; removing one only
+    changes what the file declares, and the values of the covered cells are written with it."""
+
+    def get_merges(self, wb: WorkbookHandle, sheet_id: str) -> list[Range]: ...
+
+    def unmerge_plan(
+        self, wb: WorkbookHandle, sheet_id: str, ranges: list[Range] | None, fill: bool
+    ) -> UnmergePlan: ...
+
+    def unmerge(self, wb: WorkbookHandle, sheet_id: str, ranges: list[Range] | None, fill: bool) -> Delta:
+        """Remove the merges (and copy the top-left values into the covered cells when `fill`) as ONE undoable
+        cell_patch delta whose `merges_removed` lists what was removed."""
+        ...
+
+
+@runtime_checkable
+class FormulaExplainer(Protocol):
+    """Optional engine extension (v0.10.0): what a cell holds and why an error happened. Read only."""
+
+    def explain_cell(self, wb: WorkbookHandle, sheet_id: str, r: int, c: int) -> CellExplanation: ...
 
 
 @runtime_checkable

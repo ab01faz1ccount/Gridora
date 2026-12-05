@@ -100,6 +100,26 @@ def autofilter_xml(state: WorkbookState, sheet: SheetState) -> bytes:
     return f'<autoFilter ref="{ref}">{"".join(cols)}</autoFilter>'.encode()
 
 
+_MERGECELLS = re.compile(rb"<mergeCells\b[^>]*?/>|<mergeCells\b.*?</mergeCells>", re.DOTALL)
+
+
+def merge_cells_xml(merges: list[tuple[int, int, int, int]]) -> bytes:
+    """The sheet's <mergeCells> element for these ranges (b"" when none are left)."""
+    if not merges:
+        return b""
+    body = "".join(f'<mergeCell ref="{col_letters(c0)}{r0 + 1}:{col_letters(c1)}{r1 + 1}"/>' for r0, c0, r1, c1 in merges)
+    return f'<mergeCells count="{len(merges)}">{body}</mergeCells>'.encode()
+
+
+def patch_merges(tail: bytes, element: bytes) -> bytes:
+    """The bytes after </sheetData> with <mergeCells> replaced by `element` (b"" removes it). Merges are only ever
+    removed or shrunk by this program, so an element that is not there is left alone."""
+    m = _MERGECELLS.search(tail)
+    if not m:
+        return tail
+    return tail[: m.start()] + element + tail[m.end():]
+
+
 def patch_tail(tail: bytes, element: bytes) -> bytes:
     """The bytes after </sheetData> with the sheet's <autoFilter> replaced, added (in schema order) or removed."""
     m = _AUTOFILTER.search(tail)

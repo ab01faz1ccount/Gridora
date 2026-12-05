@@ -4,7 +4,7 @@ import type { SheetMeta, Suggestion } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorKey } from "@/api/errors";
-import { suggest } from "@/api/panels";
+import { listMerges, suggest } from "@/api/panels";
 import { Button } from "@/components/Button";
 import type { RangeBounds } from "@/grid/selection";
 import { localizeDigits } from "@/grid/cellText";
@@ -13,9 +13,13 @@ import { targetRange } from "@/features/operations/OperationPanel";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 
-interface Props { workbookId: string; sheet: SheetMeta; bounds: RangeBounds; onClose: () => void }
+interface Props {
+  workbookId: string; sheet: SheetMeta; bounds: RangeBounds; onClose: () => void;
+  /** Remove the sheet's merges and copy each top-left value into the cells it covered (one undoable step). */
+  onUnmerge?: () => Promise<void>;
+}
 
-export function SuggestionsPanel({ workbookId, sheet, bounds, onClose }: Props) {
+export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge }: Props) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
   const setPanel = useUi((s) => s.setPanel);
@@ -30,6 +34,17 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose }: Props) 
       limit: 10,
     }),
   });
+  const merges = useQuery({
+    queryKey: ["merges", workbookId, sheet.id, round], staleTime: 0, gcTime: 0, retry: false,
+    queryFn: () => listMerges(workbookId, sheet.id),
+  });
+  const mergeCount = merges.data?.total ?? 0;
+  const [unmerging, setUnmerging] = useState(false);
+  const unmerge = () => {
+    if (!onUnmerge) return;
+    setUnmerging(true);
+    onUnmerge().finally(() => { setUnmerging(false); setRound((x) => x + 1); });
+  };
   const num = (v: unknown) => localizeDigits(String(v ?? ""), digits);
   const fill = (s: Suggestion) => ({
     n: num(s.evidence["n"]), share: num(Math.round(Number(s.evidence["share"] ?? 0) * 100)),
@@ -48,6 +63,13 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose }: Props) 
         <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
       </header>
       <p className="muted">{t(range.whole ? "health.scopeWhole" : "health.scopeSelection")}</p>
+      {mergeCount > 0 && onUnmerge ? (
+        <div className="op-item" role="group" aria-label={t("health.merges.title")}>
+          <strong>{t("health.merges.title")}</strong>
+          <span>{t("health.merges.reason", { count: num(mergeCount) })}</span>
+          <Button onClick={unmerge} disabled={unmerging}>{t("health.merges.open")}</Button>
+        </div>
+      ) : null}
       {q.isPending ? <p className="muted" role="status">{t("health.checking")}</p> : null}
       {q.isError ? <p role="alert">{t(errorKey(q.error))}</p> : null}
       {q.data && q.data.suggestions.length === 0 ? <p role="status">{t("health.clean")}</p> : null}

@@ -376,6 +376,77 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# --------------------------------------------------------------------------------- merged cells
+def _merged_xlsx() -> bytes:
+    """A sheet whose A1:A2 ("North") and A3:A4 ("South") are merged."""
+    import io
+
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    for ref, val in (("A1", "North"), ("B1", 1), ("B2", 2), ("A3", "South"), ("B3", 3), ("B4", 4)):
+        ws[ref] = val
+    ws.merge_cells("A1:A2")
+    ws.merge_cells("A3:A4")
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def test_merges_are_listed_and_unmerged_in_one_undoable_step(tuser: Session) -> None:
+    d = Doc(tuser, "real", _merged_xlsx(), "m.xlsx")
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}"
+    got = tuser.get(f"{base}/merges").json()["data"]
+    assert got["total"] == 2 and [(m["r0"], m["c0"], m["r1"], m["c1"]) for m in got["ranges"]] == [
+        (0, 0, 1, 0),
+        (2, 0, 3, 0),
+    ]
+    r = tuser.post(f"{base}/unmerge", json={"base_seq": 0, "fill": True})
+    assert r.status_code == 200, r.text
+    cells = {(c["r"], c["c"]): c["v"] for c in r.json()["data"]["cells"]}
+    assert cells[(1, 0)] == {"k": "str", "s": "North"} and cells[(3, 0)] == {
+        "k": "str",
+        "s": "South",
+    }
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0
+    assert d.undo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 2
+    assert d.redo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0
+
+
+def test_merges_validate_the_sheet_and_the_base_version(tuser: Session) -> None:
+    d = Doc(tuser, "real", _merged_xlsx(), "m.xlsx")
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/merges").status_code == 404
+    bad = tuser.post(f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/unmerge", json={"base_seq": 99})
+    assert bad.status_code == 409
+
+
+# ------------------------------------------------------------------------------ explain a cell
+def test_explain_a_cell_with_an_error(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    assert d.edit([{"r": 0, "c": 8, "formula": "=SUMM(1,2)"}]).status_code == 200
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/cells"
+    r = tuser.get(f"{base}/0/8/explain")
+    assert r.status_code == 200, r.text
+    data = r.json()["data"]
+    assert data["error"] == "#NAME?" and data["sheet_id"] == d.sheet and data["formula"]
+    assert data["causes"] == [
+        {
+            "kind": "unknown_function",
+            "sheet_id": None,
+            "r": None,
+            "c": None,
+            "detail": {"function": "SUMM"},
+        }
+    ]
+    plain = tuser.get(f"{base}/0/0/explain").json()["data"]
+    assert plain["error"] is None and plain["causes"] == []
+    assert tuser.get(f"{base}/0/99999/explain").status_code == 400
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/cells/0/0/explain").status_code == 404
+
+
 # ------------------------------------------------------------------------------------- tools
 SORT_TOOL: dict[str, Any] = {
     "name": "مرتب‌سازی",
