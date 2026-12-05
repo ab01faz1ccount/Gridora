@@ -128,3 +128,20 @@ def test_selected_columns_limit_the_look() -> None:
     ctx, tgt = sheet([[txt("a"), txt("b")], [txt("x "), txt("1")], [txt("y"), txt("2")]])
     res = ex.suggest(SuggestionRequest(source=tgt, columns=["b"]), ctx)
     assert all(s.rule != "spaces" for s in res.suggestions)  # column a was not asked about
+
+
+def test_similar_spelling_finds_a_rare_one_letter_variant() -> None:
+    usual = ["محمدرضا کریمی"] * 8 + ["سارا احمدی"] * 5
+    f = pl.DataFrame({"n": usual + ["محمدرضا کریمي"]})  # one stray Arabic yeh, once
+    found = [s for s in suggest_frame(f, None, 10)[0] if s.rule == "similar_spelling"]
+    assert found and found[0].params["replace"] == "محمدرضا کریمی" and found[0].params["find"] == "محمدرضا کریمي"
+    assert found[0].operation == "find_replace" and found[0].evidence["n"] == 1
+
+
+def test_similar_spelling_guards() -> None:
+    # two real, equally common short names one letter apart stay alone
+    assert "similar_spelling" not in rules(pl.DataFrame({"n": ["رضا"] * 5 + ["رضی"] * 5 + ["سارا"] * 5}))
+    # numbered things are different things
+    assert "similar_spelling" not in rules(pl.DataFrame({"n": ["Room 101"] * 9 + ["Room 102"] * 1 + ["Hall"] * 4}))
+    # equally common long spellings are not a typo
+    assert "similar_spelling" not in rules(pl.DataFrame({"n": ["Alexandra"] * 4 + ["Alexandre"] * 4 + ["Bernard"] * 4}))

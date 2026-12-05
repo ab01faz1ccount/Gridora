@@ -655,5 +655,10 @@
   "suggest.delimited.title": "Split into columns",
   "suggest.delimited.reason": "{share}% of this column holds several values separated by «{d}».",
   "suggest.name_parts.title": "Join first and last name",
-  "suggest.name_parts.reason": "These two neighbouring columns look like first and last name."
+  "suggest.name_parts.reason": "These two neighbouring columns look like first and last name.",
+  "suggest.similar_spelling.title": "Fix a different spelling",
+  "suggest.similar_spelling.reason": "{n} cells are spelled one letter differently from a much more common spelling ({groups} cases). This task fixes the most frequent one; check again for the next.",
+  "health.hide": "Hide",
+  "health.showHidden": "Show hidden ({count})",
+  "health.badge": "Data health: {count}"
 }
