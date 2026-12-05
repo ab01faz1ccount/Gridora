@@ -797,5 +797,10 @@
   "health.merges.title": "Unmerge cells",
   "health.merges.reason": "{count} merged ranges in this sheet. Sorting, filtering and pivot tables do not work well with merged cells. This copies each top-left value into the cells it covered and removes the merge; one undo brings both back.",
   "health.merges.open": "Unmerge and fill",
-  "history.unmerge": "Unmerged cells"
+  "history.unmerge": "Unmerged cells",
+  "warning.apply": "Turn this on",
+  "warning.join_unmatched": "{left} of {left_total} rows of the first table and {right} of {right_total} rows of the second table found no match.",
+  "warning.join_cause_edge_space": "{rows} of the unmatched rows would match if extra spaces at the start or end were ignored.",
+  "warning.join_cause_variant": "{rows} of the unmatched rows would match if Arabic and Persian letter variants (ی/ي, ک/ك) were treated as the same.",
+  "warning.join_cause_case": "{rows} of the unmatched rows would match if capital and small letters were treated as the same."
 }

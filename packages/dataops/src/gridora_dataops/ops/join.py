@@ -8,6 +8,7 @@ from gridora_contracts.models import Warning_
 from pydantic import Field
 
 from ..errors import DataOpsError, pointer, verr
+from ..keydiag import diagnose_join
 from ..ops_common import text_key
 from ..spec import OperationSpec, OpOutput, ParamsModel, PlanEnv
 
@@ -78,7 +79,9 @@ class JoinOp(OperationSpec):
             fa, fb = _family(frame.schema[a]), _family(right.schema[b])
             if fa != fb:
                 raise DataOpsError("type_mismatch", f"key '{a}' ({fa}) cannot be matched with '{b}' ({fb})",
-                                   path=pointer("params", "right_on", i))
+                                   path=pointer("params", "right_on", i),
+                                   hint="make both columns the same kind first: use the task that changes a column's type "
+                                        "(for example text to number), then join again")
             ex_l, ex_r = pl.col(a), pl.col(b)
             if fa == "number":
                 if frame.schema[a].is_integer() and right.schema[b].is_integer():
@@ -97,6 +100,9 @@ class JoinOp(OperationSpec):
             lk.append(ex_l.alias(f"__jk{i}"))
             rk.append(ex_r.alias(f"__jk{i}"))
         names = [f"__jk{i}" for i in range(len(lk))]
+        warns += diagnose_join(frame, right, lk, rk, names, params.left_on, params.right_on, params.how,
+                               trim=params.trim, case_sensitive=params.case_sensitive,
+                               ignore_variants=params.ignore_variants)
         lcount = frame.select(lk).group_by(names).len().rename({"len": "l"})
         rcount = right.select(rk).group_by(names).len().rename({"len": "r"})
         pairs = lcount.join(rcount, on=names, how="inner").select((pl.col("l") * pl.col("r")).sum()).item() or 0

@@ -39,9 +39,9 @@ def test_join_keeps_long_integer_ids_apart_instead_of_merging_them_as_floats() -
 
 def test_join_integer_against_decimal_keys_warns_when_precision_cannot_be_kept() -> None:
     rows, warns = run("join", pl.DataFrame({"k": [2**60, 1]}), pl.DataFrame({"k": [1.0]}), how="left", left_on=["k"], right_on=["k"])
-    assert len(rows) == 2 and warns == ["join_key_precision"]
+    assert len(rows) == 2 and warns == ["join_key_precision", "join_unmatched"]
     assert run("join", pl.DataFrame({"k": [1, 2]}), pl.DataFrame({"k": [1.0]}), how="inner", left_on=["k"], right_on=["k"]) == (
-        [{"k": 1}], [])
+        [{"k": 1}], ["join_unmatched"])  # the 2 had no partner: said, not silent
 
 
 def test_join_text_keys_can_ignore_spaces_case_and_arabic_letter_variants() -> None:

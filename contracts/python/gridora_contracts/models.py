@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.11.0"
+CONTRACT_VERSION = "0.12.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -251,6 +251,8 @@ class Warning_(_Base):
     severity: Literal["info", "warn"]
     message: str
     location: Optional[str] = None
+    # v0.12.0: numbers/words the screen needs to say it in its own language ({left}, {rows}, {option}, ...)
+    params: dict[str, Union[str, int, bool]] = Field(default_factory=dict)
 
 
 class CreateTableRequest(_Base):

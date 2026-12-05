@@ -55,3 +55,40 @@ describe("task bar and operation panel", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Apply" })).toBeInTheDocument());
   });
 });
+
+describe("warnings that carry a fix", () => {
+  it("says the warning in the person's language and turns the helping option on with one click", async () => {
+    const bodies: Array<{ params?: Record<string, unknown> }> = [];
+    const warn = {
+      code: "join_cause_edge_space", severity: "info", message: "raw english", location: "k",
+      params: { side: "left", rows: 4, option: "trim", value: true, column: "k" },
+    };
+    mockApi({
+      "GET /workbooks/w1": () => ok(WORKBOOK),
+      "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () =>
+        ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
+      "GET /documents/w1/history?limit=100": () => ok([]),
+      "GET /operations": () => ok([{
+        ...DESCRIPTOR, supports_preview: true,
+        params_schema: { type: "object", properties: { trim: { type: "boolean", default: false } } },
+      }]),
+      "GET /operations/i18n?locale=en": () => ok(CATALOG),
+      "POST /documents/w1/operations/preview": (req) => {
+        const body = req.body as { params?: Record<string, unknown> };
+        bodies.push(body);
+        const fixed = body.params?.["trim"] === true;
+        return ok({ columns: ["k"], rows: [["x"]], total_rows: 1, warnings: fixed ? [] : [warn] });
+      },
+    });
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><WorkbookPage id="w1" /></QueryClientProvider>);
+    await user.type(await screen.findByRole("searchbox"), "duplic");
+    await user.click(await screen.findByRole("button", { name: /Remove duplicates/ }));
+    expect(await screen.findByText(/4 of the unmatched rows would match if extra spaces/)).toBeInTheDocument();
+    expect(screen.queryByText("raw english")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Turn this on" }));
+    await waitFor(() => expect(bodies.at(-1)?.params?.["trim"]).toBe(true));
+    await waitFor(() => expect(screen.queryByText(/would match if extra spaces/)).toBeNull());
+  });
+});

@@ -37,7 +37,8 @@ Pain: merged cells break sort, filter, pivot and paste. Today they are kept from
 3. Import report lists merges and offers the operation; health panel suggests it when a sorted/pivoted range crosses a merge.
 - Done when: a file with merged headers becomes a clean table in two clicks, undoable.
 
-## P4. Lookups and joins that explain themselves
+## P4. Lookups and joins that explain themselves (DONE, first version)
+Done (contract 0.12.0): `dataops/keydiag.py`; the join preview now says how many rows of each table found no match and, for text keys, which setting would have matched them (extra spaces, Arabic/Persian letter variants, capital letters) with a "Turn this on" button that sets it in the form; warnings carry `params` so they are translated; a number-vs-text key mismatch says what to do first. The XLOOKUP/VLOOKUP side is the P2 explanation (same causes). Left: the same diagnosis for `compare_tables` and `map_values`, a list of the unmatched rows themselves (kept out: counts only), number-vs-text as a one-click change of type.
 Pain: VLOOKUP returns #N/A and nobody knows why (trailing space, text vs number, ی/ي).
 1. `join` and `compare_tables` preview: counts of unmatched rows on both sides plus the likely cause per sample group
    (edge spaces, number-vs-text, Arabic/Persian letters, case), counts only.
