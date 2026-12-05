@@ -177,6 +177,7 @@ def _load_sheet(
         _add(hits, "xlsx.frozen_panes", 1, ref.name)
     if f.rtl:
         _add(hits, "xlsx.rtl_view", 1, ref.name)
+    sheet.merges = list(f.merges)
     if f.autofilter is not None:
         sheet.autofilter = afxml.from_features(f.autofilter, state.date_system)
         if sheet.autofilter is not None:  # the rows the file hides are what its filter hides: kept as they are

@@ -793,5 +793,9 @@
   "explain.fn.LET": "names intermediate results inside a formula",
   "explain.fn.LAMBDA": "defines a reusable function",
   "explain.fn.JDATE": "converts a date to a Jalali date",
-  "explain.why": "Why this error?"
+  "explain.why": "Why this error?",
+  "health.merges.title": "Unmerge cells",
+  "health.merges.reason": "{count} merged ranges in this sheet. Sorting, filtering and pivot tables do not work well with merged cells. This copies each top-left value into the cells it covered and removes the merge; one undo brings both back.",
+  "health.merges.open": "Unmerge and fill",
+  "history.unmerge": "Unmerged cells"
 }

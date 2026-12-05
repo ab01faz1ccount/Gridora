@@ -22,6 +22,9 @@ from ..limits import Deadline, ResourceLimits
 from ..package import xmlsafe
 from ..package.xmlsafe import local
 from ..package.zipin import SafeZip
+from .cellparse import parse_ref
+
+MAX_MERGES = 200_000  # more are still counted and kept in the file, but not listed
 
 ROW_RE = re.compile(rb"<row\b([^>]*?)(/?)>")
 R_ATTR = re.compile(rb'\br="(\d+)"')
@@ -39,6 +42,7 @@ class SheetFeatures:
     frozen_rows: int = 0
     frozen_cols: int = 0
     merge_cells: int = 0
+    merges: list[tuple[int, int, int, int]] = field(default_factory=list)  # (r0, c0, r1, c1) of each <mergeCell>
     data_validations: int = 0
     conditional_formats: int = 0
     ext_uris: list[str] = field(default_factory=list)
@@ -53,6 +57,18 @@ class FeatureCollector:
         self._depth = 0
         self._af: dict[str, Any] | None = None  # the <autoFilter> being read
         self._col: dict[str, Any] | None = None  # its current <filterColumn>
+
+    def _merge(self, ref: str) -> None:
+        if len(self.f.merges) >= MAX_MERGES:
+            return
+        a, _, b = ref.replace("$", "").partition(":")
+        try:
+            r0, c0 = parse_ref(a)
+            r1, c1 = parse_ref(b or a)
+        except (ValueError, OverflowError):
+            return
+        if (r0, c0) != (r1, c1):
+            self.f.merges.append((min(r0, r1), min(c0, c1), max(r0, r1), max(c0, c1)))
 
     def start(self, name: str, attrs: dict[str, str]) -> None:
         ln = local(name)
@@ -72,6 +88,8 @@ class FeatureCollector:
                 f.protected = attrs.get("sheet", "1") in ("1", "true")
             elif ln == "autoFilter" and f.autofilter is None:
                 self._af = f.autofilter = {"ref": attrs.get("ref", ""), "locked": False, "cols": {}}
+        elif self._depth == 3 and ln == "mergeCell":
+            self._merge(attrs.get("ref", ""))
         elif self._af is not None:
             self._filter_part(ln, attrs)
         elif ln == "sheetView" and self._depth == 3:

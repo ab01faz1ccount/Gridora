@@ -28,6 +28,8 @@ const FOUND = {
 };
 
 let posted: unknown = null;
+let unmergePosted: unknown = null;
+let merged = 0;
 
 function start(result: unknown) {
   mockApi({
@@ -38,11 +40,18 @@ function start(result: unknown) {
     "GET /operations": () => ok([DESCRIPTOR]),
     "GET /operations/i18n?locale=en": () => ok(CATALOG),
     "POST /documents/w1/suggestions": (req: unknown) => { posted = req; return ok(result); },
+    "GET /workbooks/w1/sheets/s1/merges?limit=1": () => ok({ total: merged, ranges: [] }),
+    "POST /workbooks/w1/sheets/s1/unmerge": (req: unknown) => { unmergePosted = req; merged = 0; return ok({
+      history_entry: { seq: 1, label: "history.unmerge", undone: false, created_at: "2026-12-05T00:00:00Z" },
+      sheet_id: "s1", cells: [], others: [],
+    }); },
   });
 }
 
 beforeEach(() => {
   posted = null;
+  unmergePosted = null;
+  merged = 0;
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(764);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(528);
   usePrefs.setState({ digits: "latin", locale: "en" });
@@ -86,5 +95,29 @@ describe("data health", () => {
     const values = screen.getAllByRole("combobox").map((el) => (el as HTMLSelectElement).value);
     expect(values).toContain("last"); // the suggested "keep" choice, not the default "first"
     expect(useUi.getState().opSeed).toBeNull(); // taken once
+  });
+});
+
+describe("merged cells in the data health panel", () => {
+  it("offers to unmerge when the sheet has merges, and asks the server once with fill on", async () => {
+    merged = 3;
+    start({ rows: 5, sampled: false, suggestions: [] });
+    page();
+    const user = userEvent.setup();
+    await screen.findByRole("searchbox");
+    act(() => useUi.getState().setPanel("health"));
+    expect(await screen.findByText(/3 merged ranges in this sheet/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Unmerge and fill" }));
+    await waitFor(() => expect(unmergePosted).toMatchObject({ body: { fill: true } }));
+    await waitFor(() => expect(screen.queryByText(/merged ranges in this sheet/)).toBeNull());
+  });
+
+  it("shows nothing about merges when there are none", async () => {
+    start({ rows: 5, sampled: false, suggestions: [] });
+    page();
+    await screen.findByRole("searchbox");
+    act(() => useUi.getState().setPanel("health"));
+    await screen.findByText(/Nothing to fix was found/);
+    expect(screen.queryByRole("button", { name: "Unmerge and fill" })).toBeNull();
   });
 });
