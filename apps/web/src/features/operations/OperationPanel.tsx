@@ -10,7 +10,7 @@ import type { BlockCache } from "@/grid/block-cache";
 import type { WorkbookEditor } from "@/grid/editing";
 import { columnLetters } from "@/grid/geometry";
 import type { RangeBounds } from "@/grid/selection";
-import { useT } from "@/i18n";
+import { MESSAGE_KEYS, useT, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
@@ -249,7 +249,8 @@ function OperationForm({
       {loose.length > 0 ? (
         <ul className="field-error" role="alert">{loose.map((e, i) => <li key={i}>{e.message}</li>)}</ul>
       ) : null}
-      <PreviewBox state={preview} digits={digits} />
+      <PreviewBox state={preview} digits={digits}
+        onFix={(option, v) => { if (isObj(value)) change({ ...value, [option]: v }); }} />
       {entry.destructive && confirming ? <p className="op-confirm" role="status">{t("opPanel.confirmNote")}</p> : null}
       {problem ? <p className="field-error" role="alert">{problem}</p> : null}
       <Button variant={entry.destructive && confirming ? "danger" : "primary"} onClick={apply} disabled={applying}>
@@ -263,7 +264,9 @@ function OperationForm({
   );
 }
 
-function PreviewBox({ state, digits }: { state: PreviewState; digits: Parameters<typeof formatNumber>[1] }) {
+function PreviewBox({ state, digits, onFix }: {
+  state: PreviewState; digits: Parameters<typeof formatNumber>[1]; onFix?: (option: string, value: boolean) => void;
+}) {
   const t = useT();
   if (state.status === "none") return <p className="muted">{t("opPanel.previewUnavailable")}</p>;
   if (state.status === "loading") return <p className="muted" role="status">{t("opPanel.previewLoading")}</p>;
@@ -292,7 +295,23 @@ function PreviewBox({ state, digits }: { state: PreviewState; digits: Parameters
           : t("opPanel.previewRowsUnknown")}
       </p>
       {warnings.length > 0 ? (
-        <ul className="op-warnings">{warnings.map((w, i) => <li key={i}>{w.message}</li>)}</ul>
+        <ul className="op-warnings">
+          {warnings.map((w, i) => {
+            const key = `warning.${w.code}` as MessageKey;
+            const p = w.params ?? {};
+            const known = MESSAGE_KEYS.includes(key);
+            const text = known
+              ? t(key, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "number" ? formatNumber(v, digits, 0) : String(v)])))
+              : w.message;
+            const fixable = typeof p["option"] === "string" && typeof p["value"] === "boolean" && onFix;
+            return (
+              <li key={i}>
+                {text}{" "}
+                {fixable ? <Button onClick={() => onFix(String(p["option"]), Boolean(p["value"]))}>{t("warning.apply")}</Button> : null}
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
     </div>
   );

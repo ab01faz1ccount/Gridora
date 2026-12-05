@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.11.0";
+export const CONTRACT_VERSION = "0.12.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -84,7 +84,11 @@ export interface FileRecord {
 }
 
 export interface ValidationError { code: string; path: string; message: string; hint?: string }
-export interface Warning { code: string; severity: "info" | "warn"; message: string; location?: string }
+export interface Warning {
+  code: string; severity: "info" | "warn"; message: string; location?: string;
+  /** v0.12.0: the numbers and words a translated sentence needs; `option` + `value` name a setting that would help. */
+  params?: Record<string, string | number | boolean>;
+}
 
 export type Target =
   | { kind: "sheet_range"; range: Range }
