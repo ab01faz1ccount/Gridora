@@ -7,12 +7,14 @@ person's click, every change goes through the normal preview and can be undone.*
 Each phase ends in something the person can use, has its own tests, and keeps the boundaries (contracts first, dataops and
 engine never import each other, apps/api wires them). Order = value for a non-expert divided by effort.
 
-## P1. Data health: "what is wrong with my file?" (first slice DONE)
+## P1. Data health: "what is wrong with my file?" (DONE except chart suggestions)
 Pain: dirty data is the biggest time sink (spaces, text numbers, mixed dates, duplicates, Arabic letters, mixed digits).
 - Done (contract 0.9.0): `Suggester.suggest`, `POST /documents/{id}/suggestions`, rules R1-R10 of `SUGGESTIONS.md`
   (duplicates, spaces, Arabic ی/ک, mixed digits, numbers as text, dates as text, Jalali text dates, fill-down, delimited,
   first/last name), the "Data health" panel, a suggestion opens the usual operation form with parameters filled in.
-- Next: (a) near-duplicate names (normalised key + edit distance, Persian-aware) as `fuzzy_names`; (b) unit-aware numbers
+- Done after the first slice: rule R11 `similar_spelling` (one-letter variant of a much more common spelling, guarded for short names, numbered names and equally common spellings), hide a suggestion (remembered per file in the browser), a "Data health: n" button on the task bar for sheets up to 200,000 rows, and an evaluation corpus (`tests/test_suggest_corpus.py`: 11 messy tables, hit rate in the top 3 must stay at 90% or more; 5 tidy tables must get nothing).
+- Left: chart suggestions in the same panel (the Chart Builder already shows them), unit-aware numbers ("1,200 تومان"), more real files in the corpus.
+- Original list: (a) near-duplicate names (normalised key + edit distance, Persian-aware) as `fuzzy_names`; (b) unit-aware numbers
   ("1,200 تومان"); (c) dismiss and remember per browser; (d) a small badge on the task bar after import ("5 things to check");
   (e) a corpus of messy Persian tables with expected top-3 operation, report the hit rate; (f) chart suggestions in the same
   panel (the column profile of the Chart Builder is reused).

@@ -121,3 +121,19 @@ describe("merged cells in the data health panel", () => {
     expect(screen.queryByRole("button", { name: "Unmerge and fill" })).toBeNull();
   });
 });
+
+describe("data health memory and badge", () => {
+  it("shows how many things to check on the task bar and hides one suggestion for next time", async () => {
+    window.localStorage.clear();
+    start(FOUND);
+    page();
+    const user = userEvent.setup();
+    const badge = await screen.findByRole("button", { name: "Data health: 1" });
+    await user.click(badge);
+    await user.click(await screen.findByRole("button", { name: "Hide" }));
+    expect(await screen.findByText(/Nothing to fix was found/)).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem("gridora.health.hidden.w1") ?? "[]")).toEqual(["duplicates:"]);
+    await user.click(screen.getByRole("button", { name: "Show hidden (1)" }));
+    expect(await screen.findByText("Remove duplicate rows")).toBeInTheDocument();
+  });
+});
