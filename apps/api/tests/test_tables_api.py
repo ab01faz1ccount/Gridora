@@ -376,6 +376,93 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# --------------------------------------------------------------------------------- merged cells
+def _merged_xlsx() -> bytes:
+    """A sheet whose A1:A2 ("North") and A3:A4 ("South") are merged, as raw XML (no library)."""
+    import io
+    import zipfile
+
+    ns = (
+        'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    )
+    hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    rows = (
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>North</t></is></c><c r="B1"><v>1</v></c></row>'
+        '<row r="2"><c r="B2"><v>2</v></c></row>'
+        '<row r="3"><c r="A3" t="inlineStr"><is><t>South</t></is></c><c r="B3"><v>3</v></c></row>'
+        '<row r="4"><c r="B4"><v>4</v></c></row>'
+    )
+    sheet = (
+        f'{hdr}<worksheet {ns}><dimension ref="A1:B4"/><sheetData>{rows}</sheetData>'
+        '<mergeCells count="2"><mergeCell ref="A1:A2"/><mergeCell ref="A3:A4"/>'
+        "</mergeCells></worksheet>"
+    )
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    pkg = "http://schemas.openxmlformats.org/package/2006/relationships"
+    ct_main = "application/vnd.openxmlformats-officedocument.spreadsheetml"
+    parts = {
+        "[Content_Types].xml": (
+            f'{hdr}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" '
+            'ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            f'<Override PartName="/xl/workbook.xml" ContentType="{ct_main}.sheet.main+xml"/>'
+            f'<Override PartName="/xl/worksheets/sheet1.xml" '
+            f'ContentType="{ct_main}.worksheet+xml"/></Types>'
+        ),
+        "_rels/.rels": (
+            f'{hdr}<Relationships xmlns="{pkg}">'
+            f'<Relationship Id="rId1" Type="{rel}/officeDocument" Target="xl/workbook.xml"/>'
+            "</Relationships>"
+        ),
+        "xl/workbook.xml": (
+            f'{hdr}<workbook {ns}><sheets>'
+            '<sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'
+        ),
+        "xl/_rels/workbook.xml.rels": (
+            f'{hdr}<Relationships xmlns="{pkg}">'
+            f'<Relationship Id="rId1" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/>'
+            "</Relationships>"
+        ),
+        "xl/worksheets/sheet1.xml": sheet,
+    }
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def test_merges_are_listed_and_unmerged_in_one_undoable_step(tuser: Session) -> None:
+    d = Doc(tuser, "real", _merged_xlsx(), "m.xlsx")
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}"
+    got = tuser.get(f"{base}/merges").json()["data"]
+    assert got["total"] == 2 and [(m["r0"], m["c0"], m["r1"], m["c1"]) for m in got["ranges"]] == [
+        (0, 0, 1, 0),
+        (2, 0, 3, 0),
+    ]
+    r = tuser.post(f"{base}/unmerge", json={"base_seq": 0, "fill": True})
+    assert r.status_code == 200, r.text
+    cells = {(c["r"], c["c"]): c["v"] for c in r.json()["data"]["cells"]}
+    assert cells[(1, 0)] == {"k": "str", "s": "North"} and cells[(3, 0)] == {
+        "k": "str",
+        "s": "South",
+    }
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0
+    assert d.undo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 2
+    assert d.redo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0
+
+
+def test_merges_validate_the_sheet_and_the_base_version(tuser: Session) -> None:
+    d = Doc(tuser, "real", _merged_xlsx(), "m.xlsx")
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/merges").status_code == 404
+    bad = tuser.post(f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/unmerge", json={"base_seq": 99})
+    assert bad.status_code == 409
+
+
 # ------------------------------------------------------------------------------ explain a cell
 def test_explain_a_cell_with_an_error(tuser: Session) -> None:
     d = Doc(tuser, "real")

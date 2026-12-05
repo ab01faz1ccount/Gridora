@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.10.0"
+CONTRACT_VERSION = "0.11.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -377,6 +377,8 @@ class CellPatchDelta(_Base):
     others: list[SheetPatch] = Field(default_factory=list)  # v0.5.0; empty unless formulas cross sheets
     # Formats made by this change (Cell.s ids it refers to), so a replay can recreate them.
     styles: list[StyleInfo] = Field(default_factory=list)
+    # v0.11.0: merged ranges (r0, c0, r1, c1) this change removed from the sheet; undo puts them back.
+    merges_removed: list[tuple[int, int, int, int]] = Field(default_factory=list)
 
 
 class TableVersionDelta(_Base):
@@ -699,6 +701,30 @@ class SuggestionResult(_Base):
     rows: int
     sampled: bool = False
     suggestions: list[Suggestion] = Field(default_factory=list)
+
+
+# ------------------------------------------------- merged cells (v0.11.0) ----
+class MergeList(_Base):
+    """v0.11.0: the merged ranges of a sheet (at most `limit` listed; `total` is how many there are)."""
+
+    total: int
+    ranges: list[Range] = Field(default_factory=list)
+
+
+class UnmergePlan(_Base):
+    """What unmerging would do: the merges concerned and the cell edits that copy the top-left value into the other
+    cells (empty when `fill` is off or the top-left cell is empty)."""
+
+    merges: list[Range] = Field(default_factory=list)
+    edits: list[CellEdit] = Field(default_factory=list)
+
+
+class UnmergeRequest(_Base):
+    """v0.11.0: `ranges` None = every merge of the sheet; otherwise the merges that touch these ranges."""
+
+    base_seq: int = Field(ge=0)
+    fill: bool = True
+    ranges: Optional[list[Range]] = None
 
 
 # ------------------------------------------------- cell explanation (v0.10.0) ----

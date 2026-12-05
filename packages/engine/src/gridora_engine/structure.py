@@ -52,6 +52,11 @@ def _check_request(eng: GridoraEngine, axis: str, op: str, at: int, count: int) 
 
 
 def _check_package(state: WorkbookState, sheet: SheetState) -> None:
+    if sheet.merges_dirty:
+        raise _refuse(
+            "structure.unsupported_feature",
+            "Merged cells were just removed: save first, then rows and columns can be inserted or deleted.",
+        )
     if sheet.autofilter is not None or sheet.view_dirty:
         raise _refuse(
             "structure.unsupported_feature",
