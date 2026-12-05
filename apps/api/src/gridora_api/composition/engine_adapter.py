@@ -27,6 +27,7 @@ OPTIONAL_METHODS = (
     "detect_date_columns",
     "find_cells",
     "fill_edits",
+    "explain_cell",
     "format_cells",
     "get_autofilter",
     "set_autofilter",

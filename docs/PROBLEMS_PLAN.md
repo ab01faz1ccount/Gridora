@@ -21,7 +21,8 @@ Pain: dirty data is the biggest time sink (spaces, text numbers, mixed dates, du
 - Done when: on the corpus the right operation is in the top 3 for at least 80% of cases and wrong chips stay under 1 per 5
   selections on clean data.
 
-## P2. Formula errors in plain words
+## P2. Formula errors in plain words (DONE, first version)
+Done (contract 0.10.0): `engine/explain.py`, `FormulaExplainer.explain_cell`, `GET /workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain`, a "Why this error?" button on the task bar for an error cell and an "Explain cell" entry in the feature menu. The panel gives the error in plain words, the likely reasons (error that comes from another cell and where it started, divide by empty/zero, text that looks like a number and why, text in a calculation, unknown function or name, deleted reference, lookup that fails because of a space, Arabic letters or text-vs-number, or because the value is not in the list), a fix for each, the functions with a one-line description (about 70) and what the formula reads. Left: a sentence-by-sentence rendering of nested formulas, precedents/dependents of any cell, causes for SUMIF/INDEX style functions, the cause lists of #SPILL! and #NUM!.
 Pain: `#REF!`, `#N/A`, `#VALUE!` say nothing; nobody can follow a long formula.
 1. Engine: expose the error kind and, where the engine knows it, the cause (which reference is missing, which lookup value is not
    found, which operand is text) without changing results.

@@ -22,6 +22,7 @@ import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
+import { ExplainPanel } from "@/features/explain/ExplainPanel";
 import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
 import { useHealthCount } from "@/features/suggestions/useHealthCount";
 import { ChartsPanel } from "@/features/charts/ChartsPanel";
@@ -401,7 +402,7 @@ function WorkbookView({
               title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
             { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
             { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
-            ...(["health", "tables", "charts", "tools", "export"] as const).map((k) => ({
+            ...(["explain", "health", "tables", "charts", "tools", "export"] as const).map((k) => ({
               key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
             })),
             ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
@@ -427,6 +428,9 @@ function WorkbookView({
         <Button onClick={() => setPanel(panel === "operations" ? null : "operations")} aria-pressed={panel === "operations"}>
           {t("taskbar.all")}
         </Button>
+        {activeCell?.v?.k === "err" ? (
+          <Button onClick={() => setPanel("explain")}>{t("explain.why")}</Button>
+        ) : null}
         {healthCount > 0 ? (
           <Button onClick={() => setPanel(panel === "health" ? null : "health")} aria-pressed={panel === "health"}>
             {t("health.badge", { count: healthCount })}
@@ -455,6 +459,12 @@ function WorkbookView({
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "explain" ? (
+        <PanelModal label={t("explain.title", { cell: "" })} onClose={() => setPanel(null)}>
+          <ExplainPanel workbookId={editor.workbookId} sheetId={sheet.id} r={sel.active.r} c={sel.active.c} version={version}
+            onGo={(r, c) => { setPanel(null); gridRef.current?.goTo(r, c); }} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "health" ? (
