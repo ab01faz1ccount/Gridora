@@ -2,7 +2,7 @@
 
 Plain counting over a Polars frame, no model, no network, deterministic. A rule only ever *proposes* an operation with
 its parameters filled in; nothing is applied, and the screen opens the normal operation panel (with its preview) when the
-person accepts. Counts only: a suggestion never carries a cell value.
+person accepts. Evidence is counts only; `params` carry the two spellings of a similar-spelling suggestion, because the operation needs them.
 
 Every rule is one function that returns candidates, so a rule can be read, tested and tuned on its own. A candidate
 that the real operation would reject, or that would change nothing, is dropped by the executor before it is shown.
@@ -277,8 +277,65 @@ def r_name_parts(p: Profile) -> list[Candidate]:
     return []
 
 
+def _within_one(a: str, b: str) -> bool:
+    """True when the strings differ by at most one inserted, deleted or replaced character."""
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1:
+        return False
+    i = 0
+    while i < min(la, lb) and a[i] == b[i]:
+        i += 1
+    if la == lb:
+        return a[i + 1:] == b[i + 1:]
+    return a[i + 1:] == b[i:] if la > lb else a[i:] == b[i + 1:]
+
+
+SIMILAR_MIN_LEN = 6        # shorter names differ by one letter and are still different names (رضا / رضی)
+SIMILAR_RARE_RATIO = 5     # the odd spelling must be at least this many times rarer than the usual one
+SIMILAR_MAX_DISTINCT = 5000
+
+
+def r_similar_spelling(p: Profile) -> list[Candidate]:
+    """One spelling that is one letter away from a much more common one in a repeated-values column: a typo. The suggestion
+    prefills the commonest such pair; a column can need it several times, so \"check again\" shows the next one."""
+    out = []
+    for c in _text_cols(p):
+        live = p.live(c)
+        if len(live) < 6:
+            continue
+        vc = live.value_counts()
+        distinct = vc.height
+        if distinct < 3 or distinct > SIMILAR_MAX_DISTINCT or distinct > len(live) * 0.7:
+            continue
+        items = [(v.strip(), int(n)) for v, n in zip(vc[c].to_list(), vc["count"].to_list(), strict=True)
+                 if isinstance(v, str) and len(v.strip()) >= SIMILAR_MIN_LEN and not any(ch.isdigit() for ch in v)]
+        by_len: dict[int, list[tuple[str, int]]] = {}
+        for v, n in items:
+            by_len.setdefault(len(v), []).append((v, n))
+        pairs: list[tuple[int, str, str]] = []  # (rare count, rare, usual)
+        for v, n in items:
+            best: Optional[tuple[str, int]] = None
+            for length in (len(v) - 1, len(v), len(v) + 1):
+                for w, m in by_len.get(length, []):
+                    if w != v and m >= n * SIMILAR_RARE_RATIO and _within_one(v, w) and (best is None or (m, w) > (best[1], best[0])):
+                        best = (w, m)
+            if best is not None:
+                pairs.append((n, v, best[0]))
+        if not pairs:
+            continue
+        pairs.sort(key=lambda t: (-t[0], t[1]))
+        total = sum(n for n, _, _ in pairs)
+        _, rare, usual = pairs[0]
+        out.append(Candidate("similar_spelling", "find_replace",
+                             {"columns": [c], "find": rare, "replace": usual, "match": "whole", "case_sensitive": True},
+                             [c], total, 0.55, {"n": total, "groups": len(pairs)}))
+    return out
+
+
 RULES: list[Rule] = [r_duplicates, r_spaces, r_arabic_letters, r_mixed_digits, r_numbers_as_text, r_dates_as_text, r_jalali_text,
-                     r_fill_down, r_delimited, r_name_parts]
+                     r_fill_down, r_delimited, r_name_parts, r_similar_spelling]
 
 
 # ------------------------------------------------------------------ ranking

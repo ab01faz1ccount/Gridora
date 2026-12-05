@@ -793,5 +793,10 @@
   "explain.fn.LET": "names intermediate results inside a formula",
   "explain.fn.LAMBDA": "defines a reusable function",
   "explain.fn.JDATE": "converts a date to a Jalali date",
-  "explain.why": "Why this error?"
+  "explain.why": "Why this error?",
+  "suggest.similar_spelling.title": "Fix a different spelling",
+  "suggest.similar_spelling.reason": "{n} cells are spelled one letter differently from a much more common spelling ({groups} cases). This task fixes the most frequent one; check again for the next.",
+  "health.hide": "Hide",
+  "health.showHidden": "Show hidden ({count})",
+  "health.badge": "Data health: {count}"
 }
