@@ -802,5 +802,10 @@
   "warning.join_unmatched": "{left} of {left_total} rows of the first table and {right} of {right_total} rows of the second table found no match.",
   "warning.join_cause_edge_space": "{rows} of the unmatched rows would match if extra spaces at the start or end were ignored.",
   "warning.join_cause_variant": "{rows} of the unmatched rows would match if Arabic and Persian letter variants (ی/ي, ک/ك) were treated as the same.",
-  "warning.join_cause_case": "{rows} of the unmatched rows would match if capital and small letters were treated as the same."
+  "warning.join_cause_case": "{rows} of the unmatched rows would match if capital and small letters were treated as the same.",
+  "suggest.similar_spelling.title": "Fix a different spelling",
+  "suggest.similar_spelling.reason": "{n} cells are spelled one letter differently from a much more common spelling ({groups} cases). This task fixes the most frequent one; check again for the next.",
+  "health.hide": "Hide",
+  "health.showHidden": "Show hidden ({count})",
+  "health.badge": "Data health: {count}"
 }

@@ -24,6 +24,7 @@ import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
 import { ExplainPanel } from "@/features/explain/ExplainPanel";
 import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
+import { useHealthCount } from "@/features/suggestions/useHealthCount";
 import { ChartsPanel } from "@/features/charts/ChartsPanel";
 import { ExportPanel } from "@/features/export/ExportPanel";
 import { TablesPanel } from "@/features/tables/TablesPanel";
@@ -169,6 +170,7 @@ function WorkbookView({
   const version = useSyncExternalStore(cache.subscribe, cache.getVersion);
   const [sel, setSel] = useState<Selection>(single({ r: 0, c: 0 }));
   const [taskQuery, setTaskQuery] = useState("");
+  const healthCount = useHealthCount(editor.workbookId, sheet);
   const [finding, setFinding] = useState(false);
   const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
   const [featuresOpen, setFeaturesOpenState] = useState(() => readFlag("features"));
@@ -428,6 +430,11 @@ function WorkbookView({
         </Button>
         {activeCell?.v?.k === "err" ? (
           <Button onClick={() => setPanel("explain")}>{t("explain.why")}</Button>
+        ) : null}
+        {healthCount > 0 ? (
+          <Button onClick={() => setPanel(panel === "health" ? null : "health")} aria-pressed={panel === "health"}>
+            {t("health.badge", { count: healthCount })}
+          </Button>
         ) : null}
       </form>
       {choice ? (

@@ -802,5 +802,10 @@
   "warning.join_unmatched": "{left} ردیف از {left_total} ردیف جدول اول و {right} ردیف از {right_total} ردیف جدول دوم جفت پیدا نکردند.",
   "warning.join_cause_edge_space": "{rows} ردیفِ بدون جفت، اگر فاصله‌های اضافه‌ی اول و آخر نادیده گرفته شود جفت پیدا می‌کنند.",
   "warning.join_cause_variant": "{rows} ردیفِ بدون جفت، اگر حروف عربی و فارسی یکسان حساب شوند (ی/ي، ک/ك) جفت پیدا می‌کنند.",
-  "warning.join_cause_case": "{rows} ردیفِ بدون جفت، اگر حروف بزرگ و کوچک یکسان حساب شوند جفت پیدا می‌کنند."
+  "warning.join_cause_case": "{rows} ردیفِ بدون جفت، اگر حروف بزرگ و کوچک یکسان حساب شوند جفت پیدا می‌کنند.",
+  "suggest.similar_spelling.title": "اصلاح املای متفاوت",
+  "suggest.similar_spelling.reason": "{n} خانه فقط در یک حرف با املای رایج‌تر فرق دارد ({groups} مورد). این کار پرتکرارترین مورد را اصلاح می‌کند؛ برای مورد بعدی دوباره بررسی کنید.",
+  "health.hide": "پنهان کن",
+  "health.showHidden": "نمایش پنهان‌ها ({count})",
+  "health.badge": "سلامت داده: {count}"
 }

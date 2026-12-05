@@ -94,7 +94,7 @@ per (user, rule, column name) and not shown again; the server stays stateless.
 - A profile reads the user's data. It does so in the same process and with the same permission as `preview`; nothing is stored or logged, and `examples` is the only place values leave the profile.
 
 ## Status (2026-12-03)
-First slice implemented: `gridora_dataops/suggest.py` (R1-R10; R11-R14 not yet), `Suggester` extension (contract 0.9.0), `POST /documents/{id}/suggestions`, the "Data health" panel. Decisions taken for now: run when the panel is opened; counts only (no example values); thresholds as in section 4; dismissal not stored yet; at most 3 suggestions per operation (clean_text has three rules). Not done: ranking evaluation on a corpus, R11-R14, chart suggestions.
+First slice implemented (plus R11 `similar_spelling`, 2026-12-04): `gridora_dataops/suggest.py` (R1-R10; R11-R14 not yet), `Suggester` extension (contract 0.9.0), `POST /documents/{id}/suggestions`, the "Data health" panel. Decisions taken for now: run when the panel is opened; counts only (no example values); thresholds as in section 4; dismissal not stored yet; at most 3 suggestions per operation (clean_text has three rules). Not done: ranking evaluation on a corpus, R11-R14, chart suggestions.
 
 ## 8. Decisions I need (owner)
 1. Build it at all, and when? (My estimate: profiler + R1 to R7 is a small-to-medium task; the rest, the ranking and the corpus evaluation take longer than the rules themselves.)
