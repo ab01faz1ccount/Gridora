@@ -112,7 +112,9 @@ export function WorkbookPage({ id }: { id: string }) {
       ) : null}
       {panel === "history" ? (
         <PanelModal label={t("shell.history")} onClose={() => setPanel(null)}>
-          <HistoryPanel id={id} onClose={() => setPanel(null)} />
+          <HistoryPanel id={id} onClose={() => setPanel(null)}
+            onRestore={(versionId) => editor.write(`/documents/${id}/versions/${versionId}/restore`, (base_seq) => ({ base_seq }))
+              .catch((e: unknown) => useUi.getState().pushToast("error", t(errorKey(e))))} />
         </PanelModal>
       ) : null}
       <footer className="wbs-bottom">

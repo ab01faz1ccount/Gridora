@@ -491,6 +491,7 @@ tuned, and 60 fps is **not** claimed.
   changing it makes text. The fill handle and Ctrl+D/R exist; there is no formatted (HTML) clipboard.
 
 #### Known limits of the interface
+- Named versions (`/documents/{id}/versions`, History panel) and a cell's change log (`.../cells/{r}/{c}/history`, Explain panel): a name marks a history position; going back is a new undoable step.
 - Merged cells (`GET .../merges`, `POST .../unmerge`, "Unmerge cells" card in Data health): the ranges are read from the file; unmerging copies the top-left value into the covered cells and removes the merge in one undoable step. Merges are still not drawn in the grid.
 - Explain a cell (`GET /workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain`, "Why this error?" on the task bar, "Explain cell" in the feature menu): formula functions, what it reads, and for an error the likely reasons with a fix.
 - Data health (`POST /documents/{id}/suggestions`, panel "Data health" in the feature menu): suggestions for the whole sheet table or the selected range; a suggestion opens the operation panel with its parameters filled in.

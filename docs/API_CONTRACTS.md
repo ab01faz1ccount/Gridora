@@ -73,6 +73,11 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | GET | `/workbooks/{id}/sheets/{sheet_id}/date-columns` | v0.6.0: `DateColumns` (columns that hold dates; detection only) |
 | GET | `/workbooks/{id}/sheets/{sheet_id}/find` | `q`, `match_case`, `whole_cell`, `in_formulas`, `after_row`/`after_col`, `limit` → `FindResult {matches:[{r,c}], truncated}`; row-major; Persian/Arabic digits and yeh/kaf match their Latin/Persian forms |
 | GET | `/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/explain` | v0.10.0: returns `CellExplanation`: the cell's formula, functions, what the references hold and, for an error, the likely causes (rule based, read only); needs the real engine |
+| GET | `/documents/{id}/versions` | v0.13.0: returns `VersionMark[]` (named moments of the history; `reachable` says whether going back is still possible) |
+| POST | `/documents/{id}/versions` | v0.13.0: body `VersionMarkRequest` (`name`), names the current moment; returns `VersionMark` |
+| DELETE | `/documents/{id}/versions/{version_id}` | v0.13.0: forgets a name (history is untouched) |
+| POST | `/documents/{id}/versions/{version_id}/restore` | v0.13.0: body `VersionRestoreRequest` (`base_seq`); goes back to that moment as a NEW undoable history entry, returns `CellsChangedResult`; 409 `version.same` / `version.newer` / `version.unreachable` / `version.not_restorable` (steps since then were not plain cell changes of one sheet) |
+| GET | `/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/history` | v0.13.0: returns `CellHistory`: the history steps that changed the cell, newest first, with its before and after |
 | GET | `/workbooks/{id}/sheets/{sheet_id}/merges` | v0.11.0: returns `MergeList` (`total`, and the first `limit` ranges, default 2000); needs the real engine |
 | POST | `/workbooks/{id}/sheets/{sheet_id}/unmerge` | v0.11.0: body `UnmergeRequest` (`base_seq`, `fill`, optional `ranges`), returns `CellsChangedResult`: removes the merges and copies each top-left value into the cells it covered, as ONE undoable history entry (`CellPatchDelta.merges_removed`) |
 | POST | `/workbooks/{id}/sheets/{sheet_id}/fill` | body `{ base_seq, source: Range, target: Range }` (target adjacent to source, same columns or rows) → `CellsChangedResult`; one history entry; series for numbers, formulas shift relative refs |

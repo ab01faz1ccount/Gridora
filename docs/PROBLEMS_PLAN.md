@@ -48,7 +48,8 @@ Pain: VLOOKUP returns #N/A and nobody knows why (trailing space, text vs number,
 3. `XLOOKUP` error explanation from P2 uses the same classifier.
 - Done when: the join preview names the reason for at least the four causes above, tested on hand-built cases.
 
-## P5. Versions you can trust
+## P5. Versions you can trust (DONE, first version)
+Done (contract 0.13.0): table `version_marks` (migration 0011), `POST/GET /documents/{id}/versions`, `DELETE .../versions/{id}`, `POST .../versions/{id}/restore`, `GET .../cells/{r}/{c}/history`; "Named versions" in the History panel and "History of this cell" in the Explain panel. Going back to a version is a NEW undoable history entry built from the steps since then (first "before" and last "after" of every cell touched), possible while the moment is still on the current branch and every step since was a plain cell change on one sheet; otherwise the answer says why (`version.same`, `version.newer`, `version.unreachable`, `version.not_restorable`). Left: going back across structure changes/other sheets/merges, comparing two versions side by side, "who changed this" (there is one user per file today), keeping a saved file per name.
 Pain: "final_v7_REAL.xlsx", nobody knows what changed.
 1. Named versions ("before cleaning"), restore a saved version as a new history step (never destructive).
 2. Per-cell change log: who/when/old value for the selected cell; history panel groups steps by task.
