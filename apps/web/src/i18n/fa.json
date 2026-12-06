@@ -827,5 +827,12 @@
   "cellHistory.undone": "واگرد شده",
   "cellHistory.empty_value": "(خالی)",
   "cellHistory.truncated": "تغییرهای قدیمی‌تر نشان داده نمی‌شوند.",
-  "cellHistory.change": "از {before} به {after}"
+  "cellHistory.change": "از {before} به {after}",
+  "audit.hardcoded_number.title": "عدد تایپ‌شده بین فرمول‌ها",
+  "audit.hardcoded_number.reason": "{count} خانه وسط خانه‌هایی که همه فرمول دارند، عدد تایپ‌شده دارد. شاید فرمول رونویسی شده باشد.",
+  "audit.inconsistent_formula.title": "فرمولی که با همسایه‌هایش فرق دارد",
+  "audit.inconsistent_formula.reason": "{count} خانه فرمولی دارد که با خانه‌های بالا و پایین (یا کناری) خودش، که با هم یکی‌اند، فرق دارد.",
+  "audit.text_numbers_skipped.title": "عدد ذخیره‌شده به‌صورت متن نادیده گرفته می‌شود",
+  "audit.text_numbers_skipped.reason": "{count} فرمول جمع یا میانگین محدوده‌ای را می‌خواند که عدد-متن دارد. آن عددها بی‌صدا کنار گذاشته می‌شوند.",
+  "audit.truncated": "برگه بزرگ است: فقط اولین مشکل‌ها (یا بخشی از برگه) نشان داده می‌شود."
 }

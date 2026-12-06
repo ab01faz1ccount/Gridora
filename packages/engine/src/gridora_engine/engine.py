@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from gridora_contracts.models import (
+    AuditResult,
     Cell,
     CellEdit,
     CellExplanation,
@@ -185,6 +186,13 @@ class GridoraEngine:
         if sheet is None:
             raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
         return sheet
+
+    def audit_sheet(self, wb: WorkbookHandle, sheet_id: str) -> AuditResult:
+        """v0.14.0 (optional extension, FormulaAuditor): silent mistakes in the formulas of a sheet."""
+        from .audit import audit_sheet
+
+        self._merge_sheet(wb, sheet_id)
+        return audit_sheet(self, wb, sheet_id)
 
     def explain_cell(self, wb: WorkbookHandle, sheet_id: str, r: int, c: int) -> CellExplanation:
         """v0.10.0 (optional extension, FormulaExplainer): what a cell holds and, for an error, the likely reasons."""

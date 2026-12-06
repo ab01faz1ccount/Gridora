@@ -3,8 +3,9 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request
-from gridora_contracts import FormulaExplainer, MergeEngine
+from gridora_contracts import FormulaAuditor, FormulaExplainer, MergeEngine
 from gridora_contracts.models import (
+    AuditResult,
     CellEditRequest,
     CellExplanation,
     CellsChangedResult,
@@ -193,6 +194,30 @@ async def find_in_sheet(
         limit=limit,
     )
     return ok(request, FindResult(matches=[FindMatch(r=r, c=c) for r, c in found], truncated=more))
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/audit", response_model=Envelope[AuditResult])
+async def audit_sheet(
+    id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
+) -> Envelope[AuditResult]:
+    """Silent mistakes in a sheet's formulas (rule based, read only)."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    engine = st.services.engine
+    if not isinstance(engine, FormulaAuditor):
+        raise DomainError("bad_request", "Checking formulas needs the real engine.")
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    res: AuditResult = await st.copies.call(
+        entry, engine.audit_sheet, entry.handle, entry.to_engine(sheet_id)
+    )
+    res.sheet_id = sheet_id
+    for issue in res.issues:
+        issue.sheet_id = sheet_id
+    return ok(request, res)
 
 
 @router.get(

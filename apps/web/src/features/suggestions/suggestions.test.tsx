@@ -137,3 +137,27 @@ describe("data health memory and badge", () => {
     expect(await screen.findByText("Remove duplicate rows")).toBeInTheDocument();
   });
 });
+
+describe("formula check in the data health panel", () => {
+  it("lists silent mistakes in the formulas with a way to go to each cell", async () => {
+    start({ rows: 5, sampled: false, suggestions: [] });
+    mockApi({
+      "GET /workbooks/w1": () => ok(WORKBOOK),
+      "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () =>
+        ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
+      "GET /documents/w1/history?limit=100": () => ok([]),
+      "POST /documents/w1/suggestions": () => ok({ rows: 5, sampled: false, suggestions: [] }),
+      "GET /workbooks/w1/sheets/s1/merges?limit=1": () => ok({ total: 0, ranges: [] }),
+      "GET /workbooks/w1/sheets/s1/audit": () => ok({
+        sheet_id: "s1", scanned: 100, total: 1, truncated: false,
+        issues: [{ kind: "hardcoded_number", sheet_id: "s1", r: 3, c: 1, detail: { axis: "column" } }],
+      }),
+    });
+    page();
+    await screen.findByRole("searchbox");
+    act(() => useUi.getState().setPanel("health"));
+    expect(await screen.findByText("A typed number among formulas")).toBeInTheDocument();
+    expect(screen.getByText(/1 cell\(s\) hold a typed number/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to B4" })).toBeInTheDocument();
+  });
+});

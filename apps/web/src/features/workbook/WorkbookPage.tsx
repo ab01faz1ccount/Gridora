@@ -472,6 +472,7 @@ function WorkbookView({
       {panel === "health" ? (
         <PanelModal label={t("health.title")} onClose={() => setPanel(null)}>
           <SuggestionsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} onClose={() => setPanel(null)}
+            onGo={(r, c) => { setPanel(null); gridRef.current?.goTo(r, c); }}
             onUnmerge={() => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/unmerge`, (base_seq) => ({ base_seq, fill: true })).catch(fail)} />
         </PanelModal>
       ) : null}

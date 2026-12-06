@@ -1,6 +1,6 @@
 // Calls behind the Save/Export, Data Table, chart and saved-tool panels.
 import type {
-  CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
+  AuditResult, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
   SuggestionRequest, SuggestionResult,
 } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -63,6 +63,8 @@ export const forgetVersion = (documentId: string, versionId: string) =>
   api.delete<{ deleted: boolean }>(`/documents/${documentId}/versions/${versionId}`);
 export const cellHistory = (workbookId: string, sheetId: string, r: number, c: number) =>
   api.get<CellHistory>(`/workbooks/${workbookId}/sheets/${sheetId}/cells/${r}/${c}/history`);
+export const auditSheet = (workbookId: string, sheetId: string) =>
+  api.get<AuditResult>(`/workbooks/${workbookId}/sheets/${sheetId}/audit`);
 export const listMerges = (workbookId: string, sheetId: string) =>
   api.get<MergeList>(`/workbooks/${workbookId}/sheets/${sheetId}/merges`, { query: { limit: 1 } });
 export const explainCell = (workbookId: string, sheetId: string, r: number, c: number) =>

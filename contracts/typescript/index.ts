@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.13.0";
+export const CONTRACT_VERSION = "0.14.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -195,6 +195,10 @@ export interface Suggestion {
   evidence: Record<string, number | string>;
 }
 export interface SuggestionResult { rows: number; sampled: boolean; suggestions: Suggestion[] }
+
+/** v0.14.0: formula audit. `kind` is a key to translate (audit.<kind>). */
+export interface AuditIssue { kind: string; sheet_id: string; r: number; c: number; detail: Record<string, string | number> }
+export interface AuditResult { sheet_id: string; scanned: number; issues: AuditIssue[]; total: number; truncated: boolean }
 
 /** v0.13.0: named moments of a document's history, and the changes of one cell. */
 export interface VersionMark { id: string; name: string; seq: number; created_at: string; reachable: boolean }

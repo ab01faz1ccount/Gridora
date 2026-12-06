@@ -56,7 +56,8 @@ Pain: "final_v7_REAL.xlsx", nobody knows what changed.
 3. Compare two versions (reuse `compare_tables` for tables; a cell diff for sheets).
 - Done when: a person can name, compare and restore a version without leaving the file.
 
-## P6. Fewer silent mistakes
+## P6. Fewer silent mistakes (DONE, first version)
+Done (contract 0.14.0): `engine/audit.py` (`FormulaAuditor.audit_sheet`), `GET .../sheets/{sheet_id}/audit`, and a "formula check" in the Data health panel with Go to cell. It reduces every formula to its shape (references compared by offset, `$` references as they are) and flags: a typed number between formulas of one shape (`hardcoded_number`), a formula unlike its two agreeing neighbours (`inconsistent_formula`), and SUM/AVERAGE/MAX/MIN/COUNT/SUMPRODUCT/MEDIAN over numbers stored as text (`text_numbers_skipped`). Only cells with a neighbour on both sides are judged (headers, totals and block ends are never flagged), each cell is reported once, at most 200 issues, 400,000 cells looked at. Left: one-click fixes (copy the neighbour formula, convert the text numbers), the same check for ranges that end one row early (`SUM(B2:B9)` beside `SUM(B2:B10)` is caught as inconsistent only when neighbours agree), cross-sheet references.
 Pain: hard-coded numbers inside formula columns, inconsistent formulas, text numbers in sums.
 1. Engine/dataops scan: a typed number inside a column or row of formulas, a formula that differs from its neighbours,
    a SUM that skips text numbers.
