@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.12.0"
+CONTRACT_VERSION = "0.13.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -703,6 +703,48 @@ class SuggestionResult(_Base):
     rows: int
     sampled: bool = False
     suggestions: list[Suggestion] = Field(default_factory=list)
+
+
+# ------------------------------------------------- named versions (v0.13.0) ----
+class VersionMark(_Base):
+    """v0.13.0: a name for a moment in a document's history ("before cleaning"). `seq` is the history position it
+    was made at; `reachable` says whether going back to it is still possible (a change made after undoing past it
+    discards that moment)."""
+
+    id: str
+    name: str
+    seq: int
+    created_at: datetime
+    reachable: bool = True
+
+
+class VersionMarkRequest(_Base):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class VersionRestoreRequest(_Base):
+    base_seq: int = Field(ge=0)
+
+
+class CellChange(_Base):
+    """One history step that changed a cell: what it held before and after."""
+
+    seq: int
+    label: str
+    created_at: datetime
+    undone: bool = False
+    before: Optional[Cell] = None
+    after: Optional[Cell] = None
+
+
+class CellHistory(_Base):
+    """v0.13.0: the changes of one cell, newest first. `truncated` when older history was not looked at."""
+
+    sheet_id: str
+    r: int
+    c: int
+    changes: list[CellChange] = Field(default_factory=list)
+    truncated: bool = False
 
 
 # ------------------------------------------------- merged cells (v0.11.0) ----

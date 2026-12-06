@@ -65,3 +65,31 @@ describe("explain a cell", () => {
     expect(screen.queryByRole("button", { name: "Why this error?" })).toBeNull();
   });
 });
+
+describe("history of a cell", () => {
+  it("lists the steps that changed the cell, newest first, with what it held before and after", async () => {
+    start(EXPLANATION, { k: "err", e: "#N/A" });
+    const cell = (v: unknown) => ({ r: 0, c: 0, v });
+    mockApi({
+      "GET /workbooks/w1": () => ok(WORKBOOK),
+      "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () =>
+        ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [{ r: 0, c: 0, v: { k: "err", e: "#N/A" }, f: "=VLOOKUP(B1,D1:E3,2,FALSE)" }] }),
+      "GET /documents/w1/history?limit=100": () => ok([]),
+      "GET /workbooks/w1/sheets/s1/cells/0/0/explain": () => ok(EXPLANATION),
+      "GET /workbooks/w1/sheets/s1/cells/0/0/history": () => ok({
+        sheet_id: "s1", r: 0, c: 0, truncated: false,
+        changes: [
+          { seq: 3, label: "history.cell_edit", created_at: "2026-12-05T10:00:00Z", undone: false, before: cell({ k: "num", n: 2 }), after: cell({ k: "num", n: 3 }) },
+          { seq: 1, label: "history.cell_edit", created_at: "2026-12-05T09:00:00Z", undone: true, before: null, after: cell({ k: "str", s: "North" }) },
+        ],
+      }),
+    });
+    page();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Why this error?" }));
+    expect(await screen.findByText("History of this cell")).toBeInTheDocument();
+    expect(screen.getByText(/from .*2.* to .*3/)).toBeInTheDocument();
+    expect(screen.getByText(/from .*\(empty\).* to .*North/)).toBeInTheDocument();
+    expect(screen.getByText(/undone/)).toBeInTheDocument();
+  });
+});

@@ -1,6 +1,6 @@
 // Calls behind the Save/Export, Data Table, chart and saved-tool panels.
 import type {
-  CellExplanation, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
+  CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
   SuggestionRequest, SuggestionResult,
 } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -55,6 +55,14 @@ export const profileChartSource = (documentId: string, source: ChartSpec["source
 // ---- suggestions (rule based, read only)
 export const suggest = (documentId: string, req: SuggestionRequest) =>
   api.post<SuggestionResult>(`/documents/${documentId}/suggestions`, req);
+// ---- named versions and the change log of a cell
+export const listVersions = (documentId: string) => api.get<VersionMark[]>(`/documents/${documentId}/versions`);
+export const nameVersion = (documentId: string, name: string) =>
+  api.post<VersionMark>(`/documents/${documentId}/versions`, { name });
+export const forgetVersion = (documentId: string, versionId: string) =>
+  api.delete<{ deleted: boolean }>(`/documents/${documentId}/versions/${versionId}`);
+export const cellHistory = (workbookId: string, sheetId: string, r: number, c: number) =>
+  api.get<CellHistory>(`/workbooks/${workbookId}/sheets/${sheetId}/cells/${r}/${c}/history`);
 export const listMerges = (workbookId: string, sheetId: string) =>
   api.get<MergeList>(`/workbooks/${workbookId}/sheets/${sheetId}/merges`, { query: { limit: 1 } });
 export const explainCell = (workbookId: string, sheetId: string, r: number, c: number) =>

@@ -23,6 +23,7 @@ Documentation that exists: [ADMIN_GUIDE.md](ADMIN_GUIDE.md), [USER_GUIDE.fa.md](
 - **Tools and operations** (PRs #86, #87, #89, #91, #93, #96, #101, #102, #104): saved tools on Data Tables, multi-input steps and table inputs, tool versions with optimistic concurrency and input defaults, keep rules for `remove_duplicates`, operations `map_values` and `compare_tables` (17 operations in total), table-making operations through the API, audit fixes (joins on long ids, Jalali dates, `computed_column` rounding, 15-digit comparison, English month names), 1M/3M-row benchmark.
 - Resolution notes: the full-screen button was re-added to the new chart list; kinds without a "look" (histogram, box plot, heatmap, treemap, waterfall) hide the look selector on the chart page.
 
+- Named versions and a cell's change log (contract 0.13.0).
 - Join diagnostics: unmatched rows and the setting that would match them (contract 0.12.0).
 - Merged cells: read, unmerge-and-fill in the Data health panel, undoable (contract 0.11.0).
 - Cell explanation: "Why this error?" and "Explain cell" (contract 0.10.0). See [PROBLEMS_PLAN.md](PROBLEMS_PLAN.md) P2.

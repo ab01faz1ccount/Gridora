@@ -176,6 +176,22 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("POST", "/api/v1/documents/{id}/charts/profile"): lambda c, ids: c.post(
         f"/api/v1/documents/{ids['wb']}/charts/profile", json={"source": _CHART(ids)["source"]}
     ),
+    ("GET", "/api/v1/documents/{id}/versions"): lambda c, ids: c.get(
+        f"/api/v1/documents/{ids['wb']}/versions"
+    ),
+    ("POST", "/api/v1/documents/{id}/versions"): lambda c, ids: c.post(
+        f"/api/v1/documents/{ids['wb']}/versions", json={"name": "x"}
+    ),
+    ("DELETE", "/api/v1/documents/{id}/versions/{version_id}"): lambda c, ids: c.delete(
+        f"/api/v1/documents/{ids['wb']}/versions/00000000-0000-0000-0000-000000000000"
+    ),
+    ("POST", "/api/v1/documents/{id}/versions/{version_id}/restore"): lambda c, ids: c.post(
+        f"/api/v1/documents/{ids['wb']}/versions/00000000-0000-0000-0000-000000000000/restore",
+        json={"base_seq": 0},
+    ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/history"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/cells/0/0/history"
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/merges"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/merges"
     ),

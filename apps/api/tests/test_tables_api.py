@@ -12,7 +12,7 @@ from gridora_contracts.models import DataTable, TablePreview, TableRows
 from gridora_api.main import create_app
 
 from .conftest import PASSWORD, ScanningClient, Session, fast_settings, forbidden_fragments
-from .e2e_kit import Doc
+from .e2e_kit import Doc, set_cell
 from .helpers import wait_job
 
 pytest.importorskip("gridora_engine", reason="packages/engine is not installed")
@@ -376,6 +376,65 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# ------------------------------------------------------------------------------- named versions
+NUM = lambda n: {"k": "num", "n": n}  # noqa: E731
+
+
+def test_name_a_version_change_things_and_go_back_as_a_new_undoable_step(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/documents/{d.wb}/versions"
+    assert d.edit([set_cell(0, 5, NUM(1))], 0).status_code == 200
+    mark = tuser.post(base, json={"name": "before cleaning"}).json()["data"]
+    assert mark["seq"] == 1 and mark["reachable"] is True and mark["name"] == "before cleaning"
+    assert d.edit([set_cell(0, 5, NUM(2)), set_cell(1, 5, NUM(3))], 1).status_code == 200
+    assert d.edit([set_cell(0, 5, NUM(9))], 2).status_code == 200
+    stale = tuser.post(f"{base}/{mark['id']}/restore", json={"base_seq": 2})
+    assert stale.status_code == 409
+    r = tuser.post(f"{base}/{mark['id']}/restore", json={"base_seq": 3})
+    assert r.status_code == 200, r.text
+    cells = d.cells()
+    assert cells[(0, 5)] == NUM(1) and cells.get((1, 5)) is None
+    assert [e["label"] for e in d.history().json()["data"]][0] == "history.restore_version"
+    assert d.undo().status_code == 200  # one step gives the later state back
+    assert d.cells()[(0, 5)] == NUM(9)
+    listed = tuser.get(base).json()["data"]
+    assert [(m["name"], m["reachable"]) for m in listed] == [("before cleaning", True)]
+
+
+def test_a_version_that_cannot_be_reached_says_why_and_a_name_can_be_forgotten(
+    tuser: Session,
+) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/documents/{d.wb}/versions"
+    assert d.edit([set_cell(0, 5, NUM(1))], 0).status_code == 200
+    mark = tuser.post(base, json={"name": "a"}).json()["data"]
+    same = tuser.post(f"{base}/{mark['id']}/restore", json={"base_seq": 1})
+    assert same.status_code == 409 and "version.same" in same.text
+    assert d.undo().status_code == 200
+    newer = tuser.post(f"{base}/{mark['id']}/restore", json={"base_seq": 0})
+    assert newer.status_code == 409 and "version.newer" in newer.text
+    assert d.edit([set_cell(0, 5, NUM(7))], 0).status_code == 200  # the undone step is discarded
+    assert tuser.get(base).json()["data"][0]["reachable"] is False
+    gone = tuser.post(f"{base}/{mark['id']}/restore", json={"base_seq": 2})
+    assert gone.status_code == 409 and "version.unreachable" in gone.text
+    assert tuser.delete(f"{base}/{mark['id']}").status_code == 200
+    assert tuser.get(base).json()["data"] == []
+    assert tuser.delete(f"{base}/{mark['id']}").status_code == 404
+    assert tuser.post(base, json={"name": ""}).status_code == 400
+
+
+def test_the_change_log_of_one_cell(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    for seq, n in enumerate((1, 2, 3)):
+        assert d.edit([set_cell(0, 5, NUM(n)), set_cell(5, 5, NUM(n))], seq).status_code == 200
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/cells"
+    log = tuser.get(f"{url}/0/5/history").json()["data"]
+    assert [c["seq"] for c in log["changes"]] == [3, 2, 1] and log["truncated"] is False
+    assert log["changes"][0]["before"]["v"] == NUM(2) and log["changes"][0]["after"]["v"] == NUM(3)
+    assert tuser.get(f"{url}/9/9/history").json()["data"]["changes"] == []
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/cells/0/0/history").status_code == 404
+
+
 # --------------------------------------------------------------------------------- merged cells
 def _merged_xlsx() -> bytes:
     """A sheet whose A1:A2 ("North") and A3:A4 ("South") are merged, as raw XML (no library)."""
@@ -417,7 +476,7 @@ def _merged_xlsx() -> bytes:
             "</Relationships>"
         ),
         "xl/workbook.xml": (
-            f'{hdr}<workbook {ns}><sheets>'
+            f"{hdr}<workbook {ns}><sheets>"
             '<sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'
         ),
         "xl/_rels/workbook.xml.rels": (

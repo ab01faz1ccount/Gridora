@@ -1,9 +1,9 @@
 /** "Explain this cell": the formula in plain words, what it reads and, for an error, the likely reasons with a way to go to
  *  the cell concerned. Read only (rule based, from the server); nothing here changes the sheet. */
-import type { CellExplanation, CellValue, ExplainCause, ExplainRef } from "@contracts";
+import type { Cell, CellExplanation, CellValue, ExplainCause, ExplainRef } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
 import { errorKey } from "@/api/errors";
-import { explainCell } from "@/api/panels";
+import { cellHistory, explainCell } from "@/api/panels";
 import { Button } from "@/components/Button";
 import { columnLetters } from "@/grid/geometry";
 import { localizeDigits } from "@/grid/cellText";
@@ -40,6 +40,17 @@ export function ExplainPanel({ workbookId, sheetId, r, c, version, onGo, onClose
     queryKey: ["explain", workbookId, sheetId, r, c, version], staleTime: 0, gcTime: 0, retry: false,
     queryFn: () => explainCell(workbookId, sheetId, r, c),
   });
+  const log = useQuery({
+    queryKey: ["cellhistory", workbookId, sheetId, r, c, version], staleTime: 0, gcTime: 0, retry: false,
+    queryFn: () => cellHistory(workbookId, sheetId, r, c),
+  });
+  const locale = usePrefs((s) => s.locale);
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso
+      : new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en", { dateStyle: "short", timeStyle: "short" }).format(d);
+  };
+  const shown = (cell: Cell | null | undefined) => (cell?.f ? cell.f : valueText(cell?.v) || t("cellHistory.empty_value"));
   const num = (v: unknown) => localizeDigits(String(v ?? ""), digits);
   const ex: CellExplanation | undefined = q.data;
   const addr = cellAddress(r, c);
@@ -107,6 +118,25 @@ export function ExplainPanel({ workbookId, sheetId, r, c, version, onGo, onClose
               <ul>{ex.references.map((ref, i) => <li key={i}><bdi dir="ltr">{refText(ref)}</bdi></li>)}</ul>
             </>
           ) : null}
+        </>
+      ) : null}
+      {log.data ? (
+        <>
+          <h3>{t("cellHistory.title")}</h3>
+          {log.data.changes.length === 0 ? <p className="muted">{t("cellHistory.empty")}</p> : (
+            <ol className="history-list">
+              {log.data.changes.map((ch) => (
+                <li key={ch.seq} className={ch.undone ? "history-undone" : undefined}>
+                  <div dir="auto">{t("cellHistory.change", { before: `\u2068${shown(ch.before)}\u2069`, after: `\u2068${shown(ch.after)}\u2069` })}</div>
+                  <div className="muted history-meta">
+                    <time dateTime={ch.created_at}>{when(ch.created_at)}</time>
+                    {ch.undone ? <> · {t("cellHistory.undone")}</> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          {log.data.truncated ? <p className="muted">{t("cellHistory.truncated")}</p> : null}
         </>
       ) : null}
     </section>

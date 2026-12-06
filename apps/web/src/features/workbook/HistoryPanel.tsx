@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
+import { VersionsSection } from "./VersionsSection";
 
 type T = ReturnType<typeof useT>;
 
@@ -61,7 +62,9 @@ export function HistoryList({ id, limit, filter }: { id: string; limit?: number;
   );
 }
 
-export function HistoryPanel({ id, onClose }: { id: string; onClose: () => void }) {
+export function HistoryPanel({ id, onClose, onRestore }: {
+  id: string; onClose: () => void; onRestore?: (versionId: string) => Promise<void>;
+}) {
   const t = useT();
   return (
     <section className="panel" aria-labelledby="history-title">
@@ -69,6 +72,7 @@ export function HistoryPanel({ id, onClose }: { id: string; onClose: () => void 
         <h2 id="history-title">{t("history.title")}</h2>
         <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
       </header>
+      {onRestore ? <VersionsSection documentId={id} onRestore={onRestore} /> : null}
       <HistoryList id={id} />
     </section>
   );

@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.12.0";
+export const CONTRACT_VERSION = "0.13.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -195,6 +195,13 @@ export interface Suggestion {
   evidence: Record<string, number | string>;
 }
 export interface SuggestionResult { rows: number; sampled: boolean; suggestions: Suggestion[] }
+
+/** v0.13.0: named moments of a document's history, and the changes of one cell. */
+export interface VersionMark { id: string; name: string; seq: number; created_at: string; reachable: boolean }
+export interface VersionMarkRequest { name: string }
+export interface VersionRestoreRequest { base_seq: number }
+export interface CellChange { seq: number; label: string; created_at: string; undone: boolean; before?: Cell | null; after?: Cell | null }
+export interface CellHistory { sheet_id: string; r: number; c: number; changes: CellChange[]; truncated: boolean }
 
 /** v0.11.0: merged ranges of a sheet; `total` can exceed the listed ranges. Unmerge copies the top-left value into the rest. */
 export interface MergeList { total: number; ranges: Range[] }
