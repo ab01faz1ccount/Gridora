@@ -827,5 +827,12 @@
   "cellHistory.undone": "undone",
   "cellHistory.empty_value": "(empty)",
   "cellHistory.truncated": "Older changes are not shown.",
-  "cellHistory.change": "from {before} to {after}"
+  "cellHistory.change": "from {before} to {after}",
+  "audit.hardcoded_number.title": "A typed number among formulas",
+  "audit.hardcoded_number.reason": "{count} cell(s) hold a typed number in the middle of cells that all have a formula. The formula may have been overwritten.",
+  "audit.inconsistent_formula.title": "A formula that differs from its neighbours",
+  "audit.inconsistent_formula.reason": "{count} cell(s) have a formula unlike the cells above and below (or beside) them, which agree with each other.",
+  "audit.text_numbers_skipped.title": "Numbers stored as text are skipped",
+  "audit.text_numbers_skipped.reason": "{count} total or average formula(s) read a range with numbers stored as text. Those numbers are silently left out.",
+  "audit.truncated": "The sheet is large: only the first problems (or part of the sheet) are shown."
 }

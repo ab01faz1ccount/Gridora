@@ -5,11 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { readHidden, suggestionKey, writeHidden } from "./dismissed";
 import { errorKey } from "@/api/errors";
-import { listMerges, suggest } from "@/api/panels";
+import { auditSheet, listMerges, suggest } from "@/api/panels";
 import { Button } from "@/components/Button";
 import type { RangeBounds } from "@/grid/selection";
 import { localizeDigits } from "@/grid/cellText";
 import { useT, type MessageKey } from "@/i18n";
+import { cellAddress } from "@/features/explain/ExplainPanel";
 import { targetRange } from "@/features/operations/OperationPanel";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
@@ -18,9 +19,11 @@ interface Props {
   workbookId: string; sheet: SheetMeta; bounds: RangeBounds; onClose: () => void;
   /** Remove the sheet's merges and copy each top-left value into the cells it covered (one undoable step). */
   onUnmerge?: () => Promise<void>;
+  /** Move the grid to a cell (the formula check lists cells). */
+  onGo?: (r: number, c: number) => void;
 }
 
-export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge }: Props) {
+export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge, onGo }: Props) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
   const setPanel = useUi((s) => s.setPanel);
@@ -41,6 +44,11 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge
     queryKey: ["merges", workbookId, sheet.id, round], staleTime: 0, gcTime: 0, retry: false,
     queryFn: () => listMerges(workbookId, sheet.id),
   });
+  const audit = useQuery({
+    queryKey: ["audit", workbookId, sheet.id, round], staleTime: 0, gcTime: 0, retry: false,
+    queryFn: () => auditSheet(workbookId, sheet.id),
+  });
+  const kinds = [...new Set((audit.data?.issues ?? []).map((i) => i.kind))].sort();
   const mergeCount = merges.data?.total ?? 0;
   const [unmerging, setUnmerging] = useState(false);
   const unmerge = () => {
@@ -86,6 +94,23 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge
           <Button onClick={unmerge} disabled={unmerging}>{t("health.merges.open")}</Button>
         </div>
       ) : null}
+      {kinds.map((kind) => {
+        const list = (audit.data?.issues ?? []).filter((i) => i.kind === kind);
+        return (
+          <div className="op-item" role="group" key={kind} aria-label={t(`audit.${kind}.title` as MessageKey)}>
+            <strong>{t(`audit.${kind}.title` as MessageKey)}</strong>
+            <span>{t(`audit.${kind}.reason` as MessageKey, { count: num(list.length) })}</span>
+            {onGo ? (
+              <span>
+                {list.slice(0, 5).map((i) => (
+                  <Button key={`${i.r}:${i.c}`} onClick={() => onGo(i.r, i.c)}>{t("explain.go", { cell: cellAddress(i.r, i.c) })}</Button>
+                ))}
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
+      {audit.data?.truncated ? <p className="muted">{t("audit.truncated")}</p> : null}
       {q.isPending ? <p className="muted" role="status">{t("health.checking")}</p> : null}
       {q.isError ? <p role="alert">{t(errorKey(q.error))}</p> : null}
       {q.data && shown.length === 0 ? <p role="status">{t("health.clean")}</p> : null}

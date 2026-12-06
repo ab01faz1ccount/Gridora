@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.13.0"
+CONTRACT_VERSION = "0.14.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -703,6 +703,28 @@ class SuggestionResult(_Base):
     rows: int
     sampled: bool = False
     suggestions: list[Suggestion] = Field(default_factory=list)
+
+
+# ------------------------------------------------- formula audit (v0.14.0) ----
+class AuditIssue(_Base):
+    """A cell that looks like a silent mistake. `kind` is a stable key the UI translates (audit.<kind>);
+    `detail` holds short facts for the sentence ({function}, {count}, {neighbour})."""
+
+    kind: str
+    sheet_id: str
+    r: int
+    c: int
+    detail: dict[str, Union[str, int]] = Field(default_factory=dict)
+
+
+class AuditResult(_Base):
+    """v0.14.0: what the formula audit of a sheet found. Read only; `scanned` is how many cells were looked at."""
+
+    sheet_id: str
+    scanned: int
+    issues: list[AuditIssue] = Field(default_factory=list)
+    total: int = 0
+    truncated: bool = False
 
 
 # ------------------------------------------------- named versions (v0.13.0) ----

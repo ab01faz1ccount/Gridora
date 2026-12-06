@@ -28,6 +28,7 @@ OPTIONAL_METHODS = (
     "find_cells",
     "fill_edits",
     "explain_cell",
+    "audit_sheet",
     "get_merges",
     "unmerge_plan",
     "unmerge",

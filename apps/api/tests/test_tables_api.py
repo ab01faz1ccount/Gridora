@@ -376,6 +376,21 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# ----------------------------------------------------------------------------------- formula audit
+def test_audit_finds_a_typed_number_among_formulas(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    edits = []
+    for r in range(8):
+        edits += [set_cell(r, 7, {"k": "num", "n": r}), {"r": r, "c": 8, "formula": f"=H{r + 1}*2"}]
+    assert d.edit(edits, 0).status_code == 200
+    assert d.edit([set_cell(4, 8, {"k": "num", "n": 99})], 1).status_code == 200
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/audit"
+    data = tuser.get(url).json()["data"]
+    found = [(i["kind"], i["r"], i["c"]) for i in data["issues"]]
+    assert ("hardcoded_number", 4, 8) in found and data["sheet_id"] == d.sheet
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/audit").status_code == 404
+
+
 # ------------------------------------------------------------------------------- named versions
 NUM = lambda n: {"k": "num", "n": n}  # noqa: E731
 

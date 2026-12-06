@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    CellExplanation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
+    AuditResult, CellExplanation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
     Workbook,
 )
 
@@ -195,6 +195,13 @@ class ChartProfiler(Protocol):
     apps/api feature-detects it with isinstance(executor, ChartProfiler)."""
 
     def chart_profile(self, source: Target, ctx: ExecContext) -> ChartProfile: ...
+
+
+@runtime_checkable
+class FormulaAuditor(Protocol):
+    """Optional engine extension (v0.14.0): look for silent mistakes in a sheet's formulas. Read only."""
+
+    def audit_sheet(self, wb: WorkbookHandle, sheet_id: str) -> AuditResult: ...
 
 
 @runtime_checkable
