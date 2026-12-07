@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.15.0"
+CONTRACT_VERSION = "0.16.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -435,15 +435,37 @@ class Validation(_Base):
     editable: bool = True
 
 
+class ConditionalFormat(_Base):
+    """v0.16.0: one conditional-format rule of a sheet. The app makes `cellIs` (greater/less/between/equal ...),
+    `containsText`, `duplicateValues` and `uniqueValues` rules with a fill colour, a font colour and bold; every other
+    kind (colour scales, data bars, formulas ...) is kept as the file declares it (`editable` False, `raw`)."""
+
+    ranges: list[Range]
+    kind: Literal["cellIs", "containsText", "duplicateValues", "uniqueValues", "other"] = "cellIs"
+    operator: Optional[str] = None            # cellIs: greaterThan, lessThan, between, equal, notEqual, ...
+    formula1: Optional[str] = None            # cellIs: a number or a text (quoted as in a formula)
+    formula2: Optional[str] = None            # cellIs between / notBetween
+    text: Optional[str] = None                # containsText
+    fill_color: Optional[str] = None          # "#RRGGBB"
+    font_color: Optional[str] = None          # "#RRGGBB"
+    bold: bool = False
+    stop_if_true: bool = False
+    dxf_id: Optional[int] = None              # the file's own look for the rule; None = made here, written on export
+    raw: Optional[str] = None                 # `other` rules: the <cfRule> element as the file has it
+    editable: bool = True
+
+
 class SheetMetaDelta(_Base):
-    """v0.15.0: a change to something that belongs to the sheet rather than to cells (today: its validations).
-    Undo swaps `before` and `after`."""
+    """v0.15.0: a change to something that belongs to the sheet rather than to cells (its validations; v0.16.0: its
+    conditional formats, in `cf_before` / `cf_after`). Undo swaps before and after."""
 
     kind: Literal["sheet_meta"] = "sheet_meta"
     sheet_id: str
-    what: Literal["validations"] = "validations"
+    what: Literal["validations", "conditional_formats"] = "validations"
     before: list[Validation] = Field(default_factory=list)
     after: list[Validation] = Field(default_factory=list)
+    cf_before: list[ConditionalFormat] = Field(default_factory=list)   # v0.16.0
+    cf_after: list[ConditionalFormat] = Field(default_factory=list)    # v0.16.0
 
 
 class ValidationList(_Base):
@@ -457,6 +479,39 @@ class SetValidationRequest(_Base):
     base_seq: int = Field(ge=0)
     range: Range
     validation: Optional[Validation] = None
+
+
+class ConditionalFormatList(_Base):
+    sheet_id: str
+    rules: list[ConditionalFormat] = Field(default_factory=list)   # in priority order, first wins on a clash
+
+
+class SetConditionalFormatRequest(_Base):
+    """v0.16.0: put `rule` on `range` (it replaces the rules that app made there); `rule` None takes the editable rules
+    off `range`. One undoable history entry."""
+
+    base_seq: int = Field(ge=0)
+    range: Range
+    rule: Optional[ConditionalFormat] = None
+
+
+class CellLook(_Base):
+    r: int = Field(ge=0)
+    c: int = Field(ge=0)
+    fill_color: Optional[str] = None
+    font_color: Optional[str] = None
+    bold: bool = False
+
+
+class ConditionalLook(_Base):
+    """v0.16.0: the looks the rules give to the cells of a window (only cells that get one are listed)."""
+
+    sheet_id: str
+    row0: int
+    col0: int
+    rows: int
+    cols: int
+    cells: list[CellLook] = Field(default_factory=list)
 
 
 Delta = Annotated[
