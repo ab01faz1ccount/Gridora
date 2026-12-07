@@ -142,6 +142,19 @@ Run on a real laptop, Persian UI, with the corpus files in `corpus/private/` and
 
 Record results in a file `docs/UX_TEST_1.md` (template: task, result, time, notes, severity). Severity scale: **blocker** (cannot complete), **major** (completes with confusion), **minor** (cosmetic).
 
+### 12b. Test of the five areas (P9) **[TEST]**
+
+With 3-5 people who do not use Excel professionally, Persian UI, one real file each. Say only the goal, never the name of the button. Note per task: found it without help (yes/no), seconds until the first correct click, which area they opened first, words they used.
+
+1. "Some rows are the same person twice. Remove the repeats."
+2. "Make the amounts look like money, and the header bold."
+3. "Show me which department costs most, as a picture."
+4. "Total per department in a small table."
+5. "Someone changed a number yesterday. Find out which one and put it back."
+6. "Give this file to your manager as Excel."
+
+Success: at least 4 of 6 tasks found without help by most people. Where the first area they open is wrong for a task, move that task or add its words to the search; record the result in `docs/UX_TEST_2.md`.
+
 ## 13. Open questions for the owner
 
 - Ribbon-less layout (task bar + side panel): acceptable, or do you want a tabbed toolbar too?
