@@ -22,6 +22,9 @@ import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
+import { ValidationPanel } from "@/features/validation/ValidationPanel";
+import { allowed, listRuleAt, refusal } from "@/features/validation/rules";
+import { useListOptions, useValidations } from "@/features/validation/useValidation";
 import { ExplainPanel } from "@/features/explain/ExplainPanel";
 import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
 import { useHealthCount } from "@/features/suggestions/useHealthCount";
@@ -230,6 +233,9 @@ function WorkbookView({
   }, []);
 
   const active = sel.active;
+  const rules = useValidations(editor.workbookId, sheet.id, version);
+  const activeRule = listRuleAt(rules, active.r, active.c);
+  const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
   const raw = (void version, cellRaw(cache.getCell(active.r, active.c).cell));
   const b = boundsOf(sel);
@@ -371,6 +377,11 @@ function WorkbookView({
   }, []);
 
   const commit = (r: number, c: number, text: string) => {
+    const rule = listRuleAt(rules, r, c);
+    if (rule && rule.show_error !== false && r === active.r && c === active.c && !allowed(rule, listOptions, text)) {
+      push("error", refusal(rule, t("validation.default")));
+      return;
+    }
     const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
     editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
@@ -404,7 +415,7 @@ function WorkbookView({
               title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
             { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
             { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
-            ...(["explain", "health", "tables", "charts", "tools", "export"] as const).map((k) => ({
+            ...(["explain", "health", "validation", "tables", "charts", "tools", "export"] as const).map((k) => ({
               key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
             })),
             ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
@@ -463,6 +474,14 @@ function WorkbookView({
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
+      {panel === "validation" ? (
+        <PanelModal label={t("validation.title")} onClose={() => setPanel(null)}>
+          <ValidationPanel sheet={sheet} bounds={b} rules={rules} onClose={() => setPanel(null)}
+            onApply={(range, rule) => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/validations`,
+              (base_seq) => ({ base_seq, range: { sheet_id: sheet.id, ...range }, validation: rule }), "PUT")
+              .catch((e: unknown) => { fail(e); throw e; })} />
+        </PanelModal>
+      ) : null}
       {panel === "explain" ? (
         <PanelModal label={t("explain.title", { cell: "" })} onClose={() => setPanel(null)}>
           <ExplainPanel workbookId={editor.workbookId} sheetId={sheet.id} r={sel.active.r} c={sel.active.c} version={version}
@@ -514,6 +533,13 @@ function WorkbookView({
         <span className="wbs-addr" dir="ltr" aria-label={t("shell.cellAddress")}>{address}</span>
         <ValueBar key={`${active.r}:${active.c}`} raw={raw} label={t("shell.formulaBar")}
           onCommit={(text) => commit(active.r, active.c, text)} />
+        {activeRule && activeRule.show_dropdown !== false && listOptions && listOptions.length > 0 ? (
+          <select className="wbs-picker" aria-label={t("validation.pick")} value=""
+            onChange={(e) => { if (e.target.value !== "") commit(active.r, active.c, e.target.value); }}>
+            <option value="">{t("validation.pick")}</option>
+            {listOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        ) : null}
       </div>
       <div className="wbs-grid gv-host">
         <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey}

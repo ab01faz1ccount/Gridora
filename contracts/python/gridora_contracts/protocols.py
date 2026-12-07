@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    AuditResult, CellExplanation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
+    AuditResult, CellExplanation, SheetMetaDelta, Validation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
     Workbook,
 )
 
@@ -195,6 +195,17 @@ class ChartProfiler(Protocol):
     apps/api feature-detects it with isinstance(executor, ChartProfiler)."""
 
     def chart_profile(self, source: Target, ctx: ExecContext) -> ChartProfile: ...
+
+
+@runtime_checkable
+class ValidationEngine(Protocol):
+    """Optional engine extension (v0.15.0): the data-validation rules of a sheet (drop-down lists)."""
+
+    def get_validations(self, wb: WorkbookHandle, sheet_id: str) -> list[Validation]: ...
+
+    def set_validations(self, wb: WorkbookHandle, sheet_id: str, after: list[Validation]) -> SheetMetaDelta:
+        """Replace the rules; returns the undoable delta (before = what was there)."""
+        ...
 
 
 @runtime_checkable
