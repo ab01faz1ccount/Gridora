@@ -23,6 +23,10 @@ interface Props {
   initial?: ChartSpec; // editing a saved chart: its own source is kept
   onSaved: (id: string | undefined) => void;
   onCancel: () => void;
+  /** The chart's own page: the big chart is the live preview and the options sit beside it. */
+  page?: boolean;
+  /** Extra buttons next to Save on the chart's page (delete). */
+  extraActions?: ReactNode;
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -34,7 +38,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }: Props) {
+export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, page = false, extraActions }: Props) {
   const t = useT();
   const displayCalendar = usePrefs((s) => s.calendar);
   const [sourceId, setSourceId] = useState(sources[0]?.id ?? "");
@@ -101,8 +105,8 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
   };
   const recommended = [...new Set(suggestions.map((s) => s.type))];
 
-  return (
-    <form className="panel cb" onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
+  const sourceBlock = (
+    <>
       {sources.length > 1 && !initial ? (
         <fieldset className="cb-section">
           <legend>{t("charts.step.source")}</legend>
@@ -116,7 +120,10 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
       ) : (
         <p className="muted">{initial ? "" : `${choice?.label ?? ""} `}{t("charts.source.headerRow")}</p>
       )}
-
+    </>
+  );
+  const typeBlock = (
+    <>
       <fieldset className="cb-section">
         <legend>{t("charts.step.type")}</legend>
         {recommended.length ? <p className="muted">{t("charts.recommended")}</p> : null}
@@ -131,7 +138,10 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
           ) : null;
         })}
       </fieldset>
-
+    </>
+  );
+  const fieldsBlock = (
+    <>
       <fieldset className="cb-section">
         <legend>{t("charts.step.fields")}</legend>
         {cap.categoryRole !== "none" ? (
@@ -172,7 +182,10 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
         {need.includes("values") && !need.includes("category") ? <p className="muted">{t("charts.needValues")}</p> : null}
         {fieldProblem("values")}
       </fieldset>
-
+    </>
+  );
+  const previewBlock = (
+    <>
       <section className="cb-section" aria-label={t("charts.step.preview")} aria-live="polite">
         <h3>{t("charts.step.preview")}</h3>
         {!ready ? <p className="muted">{t("charts.previewEmpty")}</p> : null}
@@ -180,8 +193,11 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
         {ready && preview.data && !(preview.isError) ? <ChartView spec={spec} data={preview.data} /> : null}
         {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
       </section>
-
-      <details className="cb-more">
+    </>
+  );
+  const moreBlock = (
+    <>
+      <details className="cb-more" open={page}>
         <summary>{t("charts.step.more")}</summary>
         <label className="field">{t("charts.titleField")}
           <input value={draft.title} onChange={(e) => set({ title: e.target.value })} dir="auto" />
@@ -322,11 +338,52 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel }
         <label className="check"><input type="checkbox" checked={draft.legend} onChange={(e) => set({ legend: e.target.checked })} /> {t("charts.legend")}</label>
         <Filters draft={draft} cols={cols} onChange={(filters) => set({ filters })} problem={fieldProblem("filters")} />
       </details>
-
+    </>
+  );
+  const actions = (
+    <>
       <div className="panel-actions">
         <Button type="submit" variant="primary" disabled={!ready}>{t(initial ? "charts.saveChanges" : "charts.save")}</Button>
         <Button onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
+    </>
+  );
+
+  // On the chart's own page the big chart is the preview, the display options stay open next to it,
+  // and type / columns are one fold away; everywhere else this is the step-by-step form.
+  if (page) {
+    return (
+      <div className="chart-page-body">
+        <div className="chart-big card" aria-live="polite">
+          {ready && preview.isFetching ? <p className="muted" role="status">{t("charts.previewing")}</p> : null}
+          {ready && preview.data && !preview.isError ? <ChartView spec={spec} data={preview.data} /> : null}
+          {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
+        </div>
+        <form className="card chart-settings cb" aria-label={t("chartPage.settings")} onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
+          <h2>{t("chartPage.settings")}</h2>
+          {moreBlock}
+          <details className="cb-more">
+            <summary>{t("chartPage.typeAndColumns")}</summary>
+            {typeBlock}
+            {fieldsBlock}
+          </details>
+          <div className="panel-actions">
+            <Button type="submit" variant="primary" disabled={!ready}>{t("charts.saveChanges")}</Button>
+            {extraActions}
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <form className="panel cb" onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
+      {sourceBlock}
+      {typeBlock}
+      {fieldsBlock}
+      {previewBlock}
+      {moreBlock}
+      {actions}
     </form>
   );
 }

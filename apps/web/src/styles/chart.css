@@ -1,0 +1,166 @@
+/* Gridora chart design system: one set of tokens per theme, used by every chart (small window and full page).
+   The two palettes are designed separately, not inverted: the dark one is brighter, the light one deeper.
+   Every category keeps its position in the palette (series 1 is always c1), so a colour means the same thing
+   in both themes. The base block is the dark theme, like the rest of the app. */
+
+:root {
+  --chart-bg: transparent;
+  --chart-text: #d9dee3;
+  --chart-text-2: #9aa3ab;
+  --chart-axis: rgba(201, 208, 214, 0.38);
+  --chart-grid: rgba(201, 208, 214, 0.1);
+  --chart-on-fill: #0a0a0a;
+  --chart-tip-bg: #1d2127;
+  --chart-tip-border: rgba(201, 208, 214, 0.22);
+  --chart-tip-text: #f2f4f6;
+  --chart-select: #f7f7f1;
+  --chart-focus: #c7ff2e;
+  --chart-muted-op: 0.34;
+
+  --chart-c1: #b9ec3c;
+  --chart-c2: #5fb3ff;
+  --chart-c3: #ff9f5a;
+  --chart-c4: #b48cff;
+  --chart-c5: #3ad1c0;
+  --chart-c6: #ff7a9c;
+  --chart-c7: #f2d45c;
+  --chart-c8: #9aa3ab;
+
+  --chart-pos: #4cc38a;
+  --chart-neg: #ff7a7a;
+  --chart-total: #5fb3ff;
+  --chart-zero: #9aa3ab;
+  --chart-seq-lo: #1d2a12;
+  --chart-seq-hi: #c7ff2e;
+  --chart-div-neg: #ff9f5a;
+  --chart-div-pos: #5fb3ff;
+  --chart-div-mid: #2a2f36;
+}
+
+:root[data-theme="light"] {
+  --chart-text: #24292e;
+  --chart-text-2: #5d656d;
+  --chart-axis: rgba(10, 10, 10, 0.45);
+  --chart-grid: rgba(10, 10, 10, 0.08);
+  --chart-on-fill: #ffffff;
+  --chart-tip-bg: #ffffff;
+  --chart-tip-border: rgba(10, 10, 10, 0.18);
+  --chart-tip-text: #14181c;
+  --chart-select: #0a0a0a;
+  --chart-focus: #2d6fd6;
+  --chart-muted-op: 0.3;
+
+  --chart-c1: #5a8a00;
+  --chart-c2: #2d6fd6;
+  --chart-c3: #d9690f;
+  --chart-c4: #7a4fd0;
+  --chart-c5: #0d9488;
+  --chart-c6: #d63e6a;
+  --chart-c7: #a67c00;
+  --chart-c8: #5d656d;
+
+  --chart-pos: #2e9e6b;
+  --chart-neg: #d64545;
+  --chart-total: #2d6fd6;
+  --chart-zero: #7a828a;
+  --chart-seq-lo: #eef5df;
+  --chart-seq-hi: #4a7300;
+  --chart-div-neg: #d9690f;
+  --chart-div-pos: #2d6fd6;
+  --chart-div-mid: #eef0f2;
+}
+
+/* ---- frame, text, axes ---- */
+.chart { position: relative; color: var(--chart-text); background: var(--chart-bg); outline: none; }
+.chart:focus-visible { outline: 2px solid var(--chart-focus); outline-offset: 2px; border-radius: 6px; }
+.chart-svg { overflow: visible; }
+.chart-text { fill: var(--chart-text-2); font-size: var(--chart-fs, 10px); }
+.chart-axis-title { fill: var(--chart-text); opacity: 0.9; font-size: calc(var(--chart-fs, 10px) * 1.05); }
+.chart-value { font-size: calc(var(--chart-fs, 10px) * 0.92); }
+.chart-center { font-size: calc(var(--chart-fs, 10px) * 1.5); font-weight: 600; }
+.chart-value { fill: var(--chart-text); }
+.chart-grid { stroke: var(--chart-grid); }
+.chart-axis { stroke: var(--chart-axis); opacity: 1; }
+.chart-hole { fill: var(--surface); }
+.chart-pie-label, .chart-on-fill { fill: var(--chart-on-fill); font-weight: 600; stroke: none; font-size: calc(var(--chart-fs, 10px) * 0.95); }
+
+/* ---- marks: hover, selection, muted ---- */
+.chart-mark { transition: opacity 0.15s ease, filter 0.15s ease; cursor: pointer; outline: none; }
+.chart.has-focus .chart-mark:not(.is-focus):not(.is-selected),
+.chart.has-series-focus .chart-mark:not(.is-focus):not(.is-selected),
+.chart.has-series-focus .chart-series:not(.is-focus) { opacity: var(--chart-muted-op); }
+.chart-series { transition: opacity 0.15s ease; }
+.chart-pie-seg { transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease; }
+.chart-pie-seg.is-focus, .chart-pie-seg.is-selected { transform: translate(var(--dx), var(--dy)); }
+.chart-hit.is-selected .chart-guide { opacity: 1; stroke: var(--chart-select); }
+.chart-mark.is-focus { filter: brightness(1.14) saturate(1.05); }
+.chart-mark.is-selected { stroke: var(--chart-select); stroke-width: 2; stroke-linejoin: round; }
+.chart-mark.is-selected.is-focus { filter: brightness(1.14); }
+.chart-hit .chart-guide { stroke: var(--chart-axis); stroke-dasharray: 3 3; opacity: 0; transition: opacity 0.12s ease; pointer-events: none; }
+.chart-hit.is-focus .chart-guide { opacity: 1; }
+.chart-hit .chart-dot { transition: r 0.12s ease; }
+.chart-hit.is-focus .chart-dot { r: 4.5; stroke: var(--chart-tip-bg); stroke-width: 1.5; }
+.chart-hit { cursor: crosshair; }
+.chart-band { fill: transparent; }
+
+/* ---- tooltip ---- */
+.chart-tip {
+  position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 5; direction: ltr; pointer-events: none;
+  min-inline-size: 110px; max-inline-size: 260px; padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; line-height: 1.5;
+  color: var(--chart-tip-text); background: var(--chart-tip-bg); border: 1px solid var(--chart-tip-border);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22); opacity: 0; transition: opacity 0.12s ease;
+}
+.chart-tip.is-on { opacity: 1; }
+.chart-tip-head { font-weight: 600; margin-block-end: 2px; text-align: start; }
+.chart-tip-row { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.chart-tip-key { display: flex; align-items: center; gap: 6px; color: var(--chart-text-2); min-inline-size: 0; }
+.chart-tip-key i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 2px; }
+.chart-tip-val { font-variant-numeric: tabular-nums; font-weight: 600; margin-inline-start: 10px; }
+.chart-tip-foot { margin-block-start: 3px; color: var(--chart-text-2); font-size: 0.72rem; }
+
+/* ---- legend ---- */
+.chart-legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-block-start: 6px; max-block-size: 4.6em; overflow-y: auto; }
+.chart-legend-item {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--chart-text); font: inherit; font-size: 0.8rem; cursor: default; transition: background 0.12s ease, opacity 0.12s ease;
+}
+button.chart-legend-item { cursor: pointer; }
+.chart-legend-item:hover, .chart-legend-item.is-focus { background: var(--chart-grid); }
+.chart-legend-item:focus-visible { outline: 2px solid var(--chart-focus); outline-offset: 1px; }
+.chart-legend-item i { inline-size: 10px; block-size: 10px; border-radius: 3px; flex: none; }
+.chart-legend-item.is-off { opacity: 0.5; text-decoration: line-through; }
+.chart-legend-item.is-off i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--chart-text-2); }
+.chart-legend-item .muted { font-size: 0.74rem; }
+.chart-selection { display: inline-flex; align-items: center; gap: 6px; margin-block-start: 4px; font-size: 0.78rem; color: var(--chart-text-2); }
+.chart-selection button { border: 0; background: transparent; color: var(--chart-text); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* ---- first appearance, theme change: short, never blocking ---- */
+@keyframes chart-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.chart-svg { animation: chart-in 0.28s ease-out; }
+.chart-svg * { transition-property: fill, stroke, opacity, filter; transition-duration: 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .chart-svg { animation: none; }
+  .chart-svg *, .chart-mark, .chart-tip, .chart-legend-item { transition: none !important; }
+}
+
+/* ---- phones: bigger touch targets, legend scrolls instead of eating the screen ---- */
+@media (pointer: coarse) {
+  .chart-legend-item { padding-block: 4px; }
+  .chart-tip { max-inline-size: 70vw; }
+}
+@media (max-width: 520px) { .chart-legend { max-block-size: 6.5em; } }
+
+/* ---- settings panel of the full page ---- */
+.chart-settings .set-group { display: grid; gap: 8px; padding-block-start: 10px; border-block-start: 1px solid var(--border); }
+.chart-settings .set-group h3 { margin: 0; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.chart-settings .set-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.chart-settings { align-content: start; }
+.chart-settings .field, .chart-settings fieldset.field { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.chart-settings fieldset.field > legend { padding: 0; margin-block-end: 4px; font-size: 0.82rem; color: var(--muted); }
+.chart-settings select, .chart-settings input:not([type="checkbox"]):not([type="radio"]) { inline-size: 100%; box-sizing: border-box; }
+.chart-settings .cb-more { display: grid; gap: 12px; }
+.chart-settings .cb-more > summary { cursor: pointer; font-weight: 600; margin-block-end: 2px; }
+.chart-settings .check { display: flex; align-items: center; gap: 8px; }
+.chart-settings .cb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.chart-big { min-inline-size: 0; }

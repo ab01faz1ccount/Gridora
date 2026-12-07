@@ -204,11 +204,11 @@ export function asTreemap(meta: Record<string, unknown> | null | undefined): Tre
 /** Cell colour as an accent fill with an opacity: one hue from low to high; two hues (blue-ish / orange) when values cross zero. */
 export function heatFill(v: number, min: number, max: number): { fill: string; opacity: number } {
   if (min < 0 && max > 0) {
-    return v >= 0 ? { fill: "var(--accent)", opacity: 0.12 + 0.88 * Math.min(1, v / max) } : { fill: "#c2410c", opacity: 0.12 + 0.88 * Math.min(1, v / min) };
+    return v >= 0 ? { fill: "var(--chart-div-pos)", opacity: 0.12 + 0.88 * Math.min(1, v / max) } : { fill: "var(--chart-div-neg)", opacity: 0.12 + 0.88 * Math.min(1, v / min) };
   }
   const span = max - min;
   const t = span > 0 ? (v - min) / span : 1;
-  return { fill: "var(--accent)", opacity: 0.1 + 0.9 * Math.min(1, Math.max(0, t)) };
+  return { fill: "var(--chart-seq-hi)", opacity: 0.1 + 0.9 * Math.min(1, Math.max(0, t)) };
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }

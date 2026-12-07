@@ -45,26 +45,50 @@ describe("charts popup", () => {
 });
 
 describe("chart page", () => {
-  it("shows the chart big with its settings and saves them with PUT", async () => {
+  const PROFILE = {
+    columns: [
+      { index: 0, name: "month", kind: "text", nulls: 0, distinct: 2, looks_like: "category" },
+      { index: 1, name: "n", kind: "number", nulls: 0, distinct: 2, looks_like: "measure", default_aggregate: "sum" },
+    ],
+    suggestions: [],
+  };
+  it("shows the chart big with the options of its type beside it, and saves them with PUT", async () => {
+    const saved: ChartSpec = { ...SPEC, series: [{ name: "n", value_col: 1, category_col: 0, aggregate: "sum" }] };
     const api = mockApi({
-      [`GET /documents/${WB}/charts`]: () => ok([SPEC]),
+      [`GET /documents/${WB}/charts`]: () => ok([saved]),
       [`GET /charts/${CH}/data`]: () => ok(DATA),
+      [`POST /documents/${WB}/charts/profile`]: () => ok(PROFILE),
+      [`POST /documents/${WB}/charts/preview`]: () => ok(DATA),
       [`PUT /charts/${CH}`]: () => ok(SPEC),
     });
     wrap(<ChartPage workbookId={WB} chartId={CH} />);
     const user = userEvent.setup();
     expect(await screen.findByRole("heading", { name: "Sales by month" })).toBeInTheDocument();
-    expect(await screen.findByRole("img", { name: "Sales by month" })).toBeInTheDocument();
-    const title = screen.getByLabelText("Title");
+    expect(await screen.findAllByRole("img", { name: "Sales by month" })).not.toHaveLength(0);
+    // the options of a bar chart are open: title, orientation, labels, legend...
+    const title = await screen.findByLabelText("Title");
     await user.clear(title);
     await user.type(title, "Renamed");
-    await user.selectOptions(screen.getByLabelText("Kind"), "line");
+    await user.selectOptions(screen.getByLabelText("Direction"), "horizontal");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.calls.some((c) => c.method === "PUT")).toBe(true));
     const sent = api.calls.find((c) => c.method === "PUT")!.body as ChartSpec;
     expect(sent.title).toBe("Renamed");
-    expect(sent.type).toBe("line");
+    expect(sent.options.orientation).toBe("horizontal");
     expect(sent.id).toBe(CH);
+  });
+
+  it("a histogram's page offers its own options (ranges, percent), not the bar ones", async () => {
+    const hist: ChartSpec = { ...SPEC, type: "histogram", series: [{ value_col: 1 }] };
+    mockApi({
+      [`GET /documents/${WB}/charts`]: () => ok([hist]),
+      [`GET /charts/${CH}/data`]: () => ok(DATA),
+      [`POST /documents/${WB}/charts/profile`]: () => ok(PROFILE),
+      [`POST /documents/${WB}/charts/preview`]: () => ok(DATA),
+    });
+    wrap(<ChartPage workbookId={WB} chartId={CH} />);
+    expect(await screen.findByLabelText(/Ranges/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Direction")).toBeNull();
   });
 
   it("a missing chart says so and goes back to the file", async () => {
