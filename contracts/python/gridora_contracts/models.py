@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.14.0"
+CONTRACT_VERSION = "0.15.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -413,8 +413,54 @@ class SheetStructureDelta(_Base):
     change: dict[str, Any]  # shape defined by the engine module in engine docs; reviewed by the maintainer
 
 
+class Validation(_Base):
+    """v0.15.0: one data-validation rule of a sheet (the drop-down list and friends). Only `list` rules can be made
+    in the app; every other kind is kept as the file declares it (`editable` False) and written back unchanged."""
+
+    ranges: list[Range]
+    kind: Literal["list", "whole", "decimal", "date", "time", "textLength", "custom"] = "list"
+    items: Optional[list[str]] = None        # an inline list ("yes,no,maybe")
+    source: Optional[str] = None             # a list read from cells ("$D$1:$D$9")
+    operator: Optional[str] = None           # for the numeric kinds (between, greaterThan, ...)
+    formula1: Optional[str] = None
+    formula2: Optional[str] = None
+    allow_blank: bool = True
+    show_dropdown: bool = True
+    show_error: bool = True
+    error_title: Optional[str] = None
+    error: Optional[str] = None
+    prompt_title: Optional[str] = None
+    prompt: Optional[str] = None
+    error_style: Literal["stop", "warning", "information"] = "stop"
+    editable: bool = True
+
+
+class SheetMetaDelta(_Base):
+    """v0.15.0: a change to something that belongs to the sheet rather than to cells (today: its validations).
+    Undo swaps `before` and `after`."""
+
+    kind: Literal["sheet_meta"] = "sheet_meta"
+    sheet_id: str
+    what: Literal["validations"] = "validations"
+    before: list[Validation] = Field(default_factory=list)
+    after: list[Validation] = Field(default_factory=list)
+
+
+class ValidationList(_Base):
+    sheet_id: str
+    validations: list[Validation] = Field(default_factory=list)
+
+
+class SetValidationRequest(_Base):
+    """v0.15.0: make `range` a drop-down list (replaces what was there); `validation` None removes it."""
+
+    base_seq: int = Field(ge=0)
+    range: Range
+    validation: Optional[Validation] = None
+
+
 Delta = Annotated[
-    Union[CellPatchDelta, TableVersionDelta, RangeSnapshotDelta, SheetStructureDelta],
+    Union[CellPatchDelta, TableVersionDelta, RangeSnapshotDelta, SheetStructureDelta, SheetMetaDelta],
     Field(discriminator="kind")
 ]
 

@@ -34,6 +34,6 @@ value 0.1 s; 60 x PageDown 2.6 s; about 480 cells in the DOM at any time (virtua
 ### Cell formatting
 - One format request changes at most 50,000 cells (whole-column formatting is not supported yet).
 - Fonts, fills and colours that Excel stores as theme or indexed colours are shown without colour; formatting them sets an explicit RGB colour.
-- Borders and row heights are kept in the file but cannot be changed or seen yet; merged cells are not drawn but can be unmerged (Data health); wrapped text is clipped to the row height. Column widths can be changed by dragging. Conditional formatting and data validation are kept from files, not creatable.
+- Borders and row heights are kept in the file but cannot be changed or seen yet; merged cells are not drawn but can be unmerged (Data health); wrapped text is clipped to the row height. Column widths can be changed by dragging. Conditional formatting is kept from files, not creatable; data validation can be made as a drop-down list (other kinds are kept as the file has them).
 - Formats made in Gridora are appended to the file's `styles.xml`; existing entries never change. Workbooks whose `styles.xml` uses prefixed XML namespaces cannot be formatted.
 - Number formats show server-made text (`Cell.d`); dates keep using the grid's own date display (calendar preference).

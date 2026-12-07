@@ -115,6 +115,9 @@ class SheetState:
     # rewrite <mergeCells>). Cells are never moved by a merge: only the top-left one holds a value.
     merges: list[tuple[int, int, int, int]] = field(default_factory=list)
     merges_dirty: bool = False
+    # Data validation rules (Validation models, None = not read from the file yet); `validations_dirty`: export rewrites them.
+    validations: list[Any] | None = None
+    validations_dirty: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:
