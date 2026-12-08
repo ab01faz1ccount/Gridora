@@ -96,6 +96,7 @@
   "import.openedClean": "باز شد.",
   "import.openedAttention": "باز شد. {count} مورد نیاز به توجه شما دارد.",
   "import.open": "باز کردن",
+  "import.runTool": "باز کردن و اجرای یک ابزار ذخیره‌شده",
   "import.showReport": "دیدن گزارش",
   "import.failed": "فایل باز نشد.",
   "import.sizeLine": "{size}",

@@ -96,6 +96,7 @@
   "import.openedClean": "Opened.",
   "import.openedAttention": "Opened. {count} items need your attention.",
   "import.open": "Open",
+  "import.runTool": "Open and run a saved tool",
   "import.showReport": "See report",
   "import.failed": "The file could not be opened.",
   "import.sizeLine": "{size}",
