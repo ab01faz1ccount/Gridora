@@ -93,8 +93,16 @@ export interface GridProps {
   onClipboardProblem?: (reason: "notLoaded" | "tooLarge") => void;
   /** Looks of the cells' format ids (font, colours ...); without it cells are drawn plain. */
   styles?: StyleStore;
+  /** Colours the colour rules give to a cell; they win over the cell's own format. */
+  condLook?: (r: number, c: number) => CSSProperties | undefined;
+  /** The rows and columns in view (with overscan), told again whenever they change. */
+  onViewport?: (v: { r0: number; r1: number; c0: number; c1: number }) => void;
   /** Ctrl+B / Ctrl+I / Ctrl+U. */
   onFormatKey?: (k: "bold" | "italic" | "underline" | "strike") => void;
+}
+
+function withCondLook(own: CSSProperties | undefined, cond: CSSProperties | undefined): CSSProperties | undefined {
+  return cond ? { ...own, ...cond } : own;
 }
 
 const noSubscribe = (): (() => void) => () => undefined;
@@ -177,7 +185,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 
 export function Grid({
   source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, colWidth, onSelectionChange, label,
-  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey,
+  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport,
 }: GridProps) {
   const t = useT();
   const prefs = usePrefs();
@@ -238,6 +246,10 @@ export function Grid({
     if (fr > 0 && fc > 0) cache.ensure(0, fr - 1, 0, fc - 1);
     cache.ensure(rr.first - 100, rr.last + 100, cr.first, cr.last);
   }, [cache, rr.first, rr.last, cr.first, cr.last, fr, fc]);
+
+  useEffect(() => {
+    if (rr.last >= rr.first && cr.last >= cr.first) onViewport?.({ r0: rr.first, r1: rr.last, c0: cr.first, c1: cr.last });
+  }, [onViewport, rr.first, rr.last, cr.first, cr.last]);
 
   // position the layers: in scaled mode this changes on EVERY scroll event; it is one style write
   const layerTop = scroll.top + rows.offset(rr.first) - contentTop;
@@ -578,7 +590,7 @@ export function Grid({
         text={d.text} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
         selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
-        look={styleCss(styles?.get(look.cell?.s))} />
+        look={withCondLook(styleCss(styles?.get(look.cell?.s)), condLook?.(r, c))} />
     );
   };
   const cells = [];
