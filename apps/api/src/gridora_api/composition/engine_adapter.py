@@ -31,6 +31,8 @@ OPTIONAL_METHODS = (
     "audit_sheet",
     "get_validations",
     "set_validations",
+    "get_row_heights",
+    "set_row_heights",
     "get_conditional_formats",
     "set_conditional_formats",
     "conditional_look",

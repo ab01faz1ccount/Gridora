@@ -84,7 +84,7 @@ def test_export_writes_changes_to_existing_and_new_rows_and_keeps_other_attribut
 
 
 def test_an_untouched_sheet_is_written_unchanged(tmp_path):
-    eng, h, s = book(tmp_path)
+    eng, h, _s = book(tmp_path)
     out = tmp_path / "out.xlsx"
     eng.export_xlsx(h, out)
     assert 'ht="30" customHeight="1"' in xml(out)

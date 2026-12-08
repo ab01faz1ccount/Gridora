@@ -9,6 +9,7 @@ from gridora_contracts import (
     FormulaExplainer,
     MergeEngine,
     MergeMakerEngine,
+    RowHeightEngine,
     ValidationEngine,
 )
 from gridora_contracts.models import (
@@ -35,7 +36,9 @@ from gridora_contracts.models import (
     MergeRequest,
     SetCalendarRequest,
     SetConditionalFormatRequest,
+    SetRowHeightsRequest,
     SetValidationRequest,
+    SheetLayout,
     SheetMeta,
     StructureRequest,
     StyleInfo,
@@ -55,6 +58,7 @@ from ...db.session import get_db
 from ...services import cond_formats as cond_format_service
 from ...services import exports as exports_service
 from ...services import history as history_service
+from ...services import row_heights as row_height_service
 from ...services import validations as validation_service
 from ...services import workbooks as wb_service
 from ...services.auth import AuthContext
@@ -227,6 +231,57 @@ def _need_cond_formats(st: Any) -> None:
             "This engine version does not support colour rules.",
             details=[ErrorDetail(code="engine.not_implemented", message="conditional_formats")],
         )
+
+
+def _need_row_heights(st: Any) -> None:
+    if not isinstance(st.services.engine, RowHeightEngine):
+        raise DomainError(
+            "bad_request",
+            "This engine version does not support row heights.",
+            details=[ErrorDetail(code="engine.not_implemented", message="row_heights")],
+        )
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/row-heights", response_model=Envelope[SheetLayout])
+async def get_row_heights(
+    id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
+) -> Envelope[SheetLayout]:
+    """The custom row heights of a sheet in points (rows at the default height are absent)."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_row_heights(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    found = await st.copies.call(
+        entry, st.services.engine.get_row_heights, entry.handle, entry.to_engine(sheet_id)
+    )
+    return ok(request, SheetLayout(sheet_id=sheet_id, row_heights=found))
+
+
+@router.put(
+    "/workbooks/{id}/sheets/{sheet_id}/row-heights", response_model=Envelope[CellsChangedResult]
+)
+async def set_row_heights(
+    id: str, sheet_id: str, body: SetRowHeightsRequest, request: Request, ctx: Ctx, db: Db
+) -> Envelope[CellsChangedResult]:
+    """Give rows a custom height, or the default again (height null): one undoable history entry."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_row_heights(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    return ok(
+        request,
+        await row_height_service.apply_row_heights(
+            db, st.services, st.copies, row, entry, sheet_id, body
+        ),
+    )
 
 
 @router.get(
