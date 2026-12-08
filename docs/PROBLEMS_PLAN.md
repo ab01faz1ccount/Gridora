@@ -74,6 +74,7 @@ Number-range data validation that people can create, borders, merge/unmerge as a
 extension plus UI; XLSX round-trip tests. Done when each survives export/import and shows in the grid.
 
 ## P8. Pivot, automation, sharing
+Status: the pivot form already existed as the `pivot` operation in the task panel (column pickers, live preview, apply, add to a tool), so the first slice is only a "Pivot table" button in the feature menu that opens the task panel on that form. Saved tools already run on any open file (Tools panel); what is missing is the offer after an import and the schedule. Share link not started.
 - Pivot as a screen: choose rows/columns/values from the column list, live preview, refresh; builds on the `pivot` operation.
 - Automation: saved tools can run on a new file, on import ("apply my cleaning tool"), and later on a schedule. VBA stays
   preserved and never executed.

@@ -856,6 +856,7 @@
   "error.reason.validation_only_lists": "Only drop-down lists can be made here.",
   "error.reason.validation_overlaps_locked": "A rule from the file that cannot be edited here covers these cells.",
   "error.reason.validation_no_change": "Nothing would change.",
+  "shell.pivot": "Pivot table",
   "shell.condformat": "Colour rules",
   "condformat.title": "Colour rules",
   "condformat.hint": "Colour the cells in {range} when they match a rule. Blank cells are never coloured.",
