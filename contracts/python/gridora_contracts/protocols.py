@@ -248,6 +248,17 @@ class MergeEngine(Protocol):
 
 
 @runtime_checkable
+class MergeMakerEngine(Protocol):
+    """Optional engine extension (v0.17.0): merge a range into one cell."""
+
+    def merge_cells(self, wb: WorkbookHandle, sheet_id: str, rng: Range, clear: bool) -> Delta:
+        """Merge `rng`; the other cells are emptied (refused with reason `merge.would_clear` when some hold values and
+        `clear` is false; `merge.overlaps` when it crosses an existing merge). ONE undoable cell_patch delta whose
+        `merges_added` lists the merge."""
+        ...
+
+
+@runtime_checkable
 class FormulaExplainer(Protocol):
     """Optional engine extension (v0.10.0): what a cell holds and why an error happened. Read only."""
 

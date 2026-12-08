@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.16.0";
+export const CONTRACT_VERSION = "0.17.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -232,6 +232,8 @@ export interface CellHistory { sheet_id: string; r: number; c: number; changes: 
 /** v0.11.0: merged ranges of a sheet; `total` can exceed the listed ranges. Unmerge copies the top-left value into the rest. */
 export interface MergeList { total: number; ranges: Range[] }
 /** `CellPatchDelta.merges_removed` (v0.11.0) lists [r0, c0, r1, c1] of each merge a change removed. */
+/** v0.17.0: merge a range; refused with `merge.would_clear` unless `confirm_clear` when other cells hold values. */
+export interface MergeRequest { base_seq: number; range: Range; confirm_clear?: boolean }
 export interface UnmergeRequest { base_seq: number; fill?: boolean; ranges?: Range[] | null }
 
 /** v0.10.0: what a cell holds and, for an error, why (rule based, read only). `kind` of a cause is a key to translate. */

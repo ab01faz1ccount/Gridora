@@ -19,6 +19,7 @@ import { StyleStore } from "@/grid/styles";
 import { AreaBar, type AreaTask } from "./AreaBar";
 import { readArea, writeArea, SEARCH_TASKS, type AreaKey, type TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
+import { useMerges } from "./useMerges";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
@@ -237,6 +238,23 @@ function WorkbookView({
 
   const active = sel.active;
   const rules = useValidations(editor.workbookId, sheet.id, version);
+  const merges = useMerges(editor.workbookId, sheet.id, version);
+  const [mergeAsk, setMergeAsk] = useState(false);
+  const mergeCells = (confirmClear: boolean) => {
+    editor
+      .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/merge`, (base_seq) => ({
+        base_seq, range: { sheet_id: sheet.id, r0: b.r0, c0: b.c0, r1: b.r1, c1: b.c1 }, confirm_clear: confirmClear,
+      }))
+      .then(() => setMergeAsk(false))
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.details.some((d) => d.code === "merge.would_clear")) setMergeAsk(true);
+        else {
+          setMergeAsk(false);
+          fail(e);
+        }
+      });
+    gridRef.current?.focus();
+  };
   const colourRules = useConditionalFormats(editor.workbookId, sheet.id, version);
   const [viewport, setViewport] = useState<{ r0: number; r1: number; c0: number; c1: number } | null>(null);
   const condLook = useConditionalLook(editor.workbookId, sheet.id, version, colourRules, viewport);
@@ -556,8 +574,18 @@ function WorkbookView({
         </div>
       ) : null}
       <AreaBar area={area} onArea={setArea} tasks={tasks}>
-        <FormatBar look={look} onChange={format} onAuto={autoFunction} />
+        <FormatBar look={look} onChange={format} onAuto={autoFunction} onMerge={() => mergeCells(false)} />
       </AreaBar>
+      {mergeAsk ? (
+        <div className="wbs-conflict" role="alertdialog" aria-label={t("merge.confirmTitle")}>
+          <div>
+            <strong>{t("merge.confirmTitle")}</strong>
+            <div>{t("merge.confirmBody")}</div>
+          </div>
+          <Button onClick={() => mergeCells(true)}>{t("merge.confirmYes")}</Button>
+          <Button onClick={() => setMergeAsk(false)}>{t("common.cancel")}</Button>
+        </div>
+      ) : null}
       {finding ? (
         <FindBar workbookId={editor.workbookId} sheetId={sheet.id} active={sel.active}
           onGo={(r, c) => gridRef.current?.goTo(r, c)}
@@ -576,7 +604,7 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-grid gv-host">
-        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport}
+        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem}
           hidden={hiddenRows}

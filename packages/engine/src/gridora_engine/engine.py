@@ -254,6 +254,23 @@ class GridoraEngine:
         assert isinstance(delta, CellPatchDelta)
         return delta.model_copy(update={"merges_removed": gone})
 
+    def merge_cells(self, wb: WorkbookHandle, sheet_id: str, rng: Range, clear: bool) -> Delta:
+        """Merge `rng` into one cell: only the top-left value stays. One undoable delta (`merges_added`)."""
+        from .merges import plan_merge
+
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "merge.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        edits = plan_merge(self, wb, sheet, sheet_id, rng, clear)
+        if edits:
+            delta = self.apply_cell_edits(wb, sheet_id, edits)
+        else:
+            delta = CellPatchDelta(sheet_id=sheet_id, before=[], after=[])
+        added = [(rng.r0, rng.c0, rng.r1, rng.c1)]
+        self._set_merges(sheet, added, remove=False)
+        assert isinstance(delta, CellPatchDelta)
+        return delta.model_copy(update={"merges_added": added})
+
     @staticmethod
     def _set_merges(sheet: SheetState, merges: list[tuple[int, int, int, int]], *, remove: bool) -> None:
         wanted = {(m[0], m[1], m[2], m[3]) for m in merges}
@@ -452,6 +469,8 @@ class GridoraEngine:
         self._sync_calc(state, sheet, [(c.r, c.c) for c in cells])
         if delta.merges_removed:
             self._set_merges(sheet, list(delta.merges_removed), remove=not inverse)
+        if delta.merges_added:
+            self._set_merges(sheet, list(delta.merges_added), remove=inverse)
         for other in delta.others:
             osheet = state.sheet(other.sheet_id)
             if osheet is None:

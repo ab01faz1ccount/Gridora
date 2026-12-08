@@ -96,6 +96,7 @@
   "import.openedClean": "باز شد.",
   "import.openedAttention": "باز شد. {count} مورد نیاز به توجه شما دارد.",
   "import.open": "باز کردن",
+  "import.runTool": "باز کردن و اجرای یک ابزار ذخیره‌شده",
   "import.showReport": "دیدن گزارش",
   "import.failed": "فایل باز نشد.",
   "import.sizeLine": "{size}",
@@ -865,6 +866,7 @@
   "error.reason.validation_only_lists": "اینجا فقط لیست کشویی ساخته می‌شود.",
   "error.reason.validation_overlaps_locked": "یک قاعده از فایل که اینجا قابل ویرایش نیست این خانه‌ها را می‌پوشاند.",
   "error.reason.validation_no_change": "چیزی تغییر نمی‌کند.",
+  "shell.pivot": "جدول محوری",
   "shell.condformat": "قانون‌های رنگ",
   "condformat.title": "قانون‌های رنگ",
   "condformat.hint": "خانه‌های {range} را وقتی با یک قانون جور باشند رنگ کن. خانه‌ی خالی هیچ‌وقت رنگ نمی‌گیرد.",
@@ -914,5 +916,14 @@
   "error.reason.condformat_only_simple": "اینجا فقط قانون‌های رنگیِ ساده ساخته می‌شود.",
   "error.reason.condformat_text_too_long": "متن از ۲۵۵ نویسه بلندتر است.",
   "error.reason.condformat_too_many": "این برگه قانون رنگیِ بیش از حد دارد.",
-  "error.reason.condformat_no_change": "چیزی تغییر نمی‌کرد."
+  "error.reason.condformat_no_change": "چیزی تغییر نمی‌کرد.",
+  "format.merge": "ادغام خانه‌ها",
+  "merge.confirmTitle": "ادغام شود و خانه‌های دیگر خالی شوند؟",
+  "merge.confirmBody": "فقط مقدار خانه‌ی بالا-چپ نگه داشته می‌شود. مقدار خانه‌های دیگرِ انتخاب‌شده حذف می‌شود؛ یک بار «واگرد» همه را برمی‌گرداند.",
+  "merge.confirmYes": "ادغام",
+  "history.merge": "خانه‌ها ادغام شد",
+  "error.reason.merge_overlaps": "انتخاب شما از خانه‌هایی می‌گذرد که از قبل ادغام شده‌اند.",
+  "error.reason.merge_single_cell": "برای ادغام دست‌کم دو خانه را انتخاب کنید.",
+  "error.reason.merge_out_of_range": "انتخاب شما بیرون از برگه است.",
+  "error.reason.merge_too_large": "انتخاب شما برای ادغام یک‌جا بیش از حد بزرگ است."
 }

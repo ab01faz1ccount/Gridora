@@ -50,7 +50,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(528);
   usePrefs.setState({ digits: "latin", locale: "en" });
   useUi.setState({ toasts: [], panel: null, opSeed: null });
-  localStorage.setItem("gridora.features", "1");
+  localStorage.setItem("gridora.area", "format");
 });
 afterEach(() => vi.restoreAllMocks());
 

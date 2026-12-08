@@ -37,6 +37,7 @@ OPTIONAL_METHODS = (
     "get_merges",
     "unmerge_plan",
     "unmerge",
+    "merge_cells",
     "format_cells",
     "get_autofilter",
     "set_autofilter",
