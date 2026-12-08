@@ -346,3 +346,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .wbs-filter-list { list-style: none; margin: 0; padding: 0; overflow: auto; min-block-size: 60px; max-block-size: 40vh; }
 .wbs-filter-list .check { padding: 2px 0; }
 .wbs-filter-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+
+/* ---- colour rules (P7b) ---- */
+.condformat-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.condformat-swatch { display: inline-block; min-inline-size: 2.2em; padding: 0 6px; text-align: center; border: 1px solid var(--border); border-radius: 3px; }

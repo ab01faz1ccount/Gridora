@@ -18,6 +18,8 @@ from gridora_contracts.models import (
     CellWindow,
     ColumnarRange,
     CompatibilityReport,
+    ConditionalFormat,
+    ConditionalLook,
     Delta,
     Range,
     SheetMetaDelta,
@@ -180,6 +182,50 @@ class GridoraEngine:
     def _apply_meta(sheet: SheetState, rules: list[Validation]) -> None:
         sheet.validations = list(rules)
         sheet.validations_dirty = True
+
+    # ------------------------------------------------------------------------ conditional formats (v0.16.0)
+    def _cond_formats(self, wb: WorkbookHandle, sheet: SheetState, sheet_id: str) -> list[ConditionalFormat]:
+        """The sheet's rules, read from the file's sheet tail the first time they are needed."""
+        if sheet.cond_formats is None:
+            found: list[ConditionalFormat] = []
+            try:
+                from .xlsx import cfxml
+                from .xlsx.exporter import _source_of
+
+                src = _source_of(sheet)
+                tail = bytes(src.mm[src.close_end : src.size]) if src.mm is not None else b""
+                styles = self._state(wb).styles
+                found = cfxml.read(tail, sheet_id, list(styles.dxfs) if styles is not None else [])
+            except GridoraEngineError:
+                found = []  # CSV, or a sheet whose layout cannot be patched: no rules known
+            sheet.cond_formats = found
+        return list(sheet.cond_formats)
+
+    def get_conditional_formats(self, wb: WorkbookHandle, sheet_id: str) -> list[ConditionalFormat]:
+        return self._cond_formats(wb, self._merge_sheet(wb, sheet_id), sheet_id)
+
+    def set_conditional_formats(self, wb: WorkbookHandle, sheet_id: str, after: list[ConditionalFormat]) -> SheetMetaDelta:
+        """Replace the sheet's rules; the delta (cf_before = what was there) makes it undoable."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "condformat.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        before = self._cond_formats(wb, sheet, sheet_id)
+        delta = SheetMetaDelta(sheet_id=sheet_id, what="conditional_formats", cf_before=before, cf_after=list(after))
+        self._apply_cf(sheet, delta.cf_after)
+        return delta
+
+    @staticmethod
+    def _apply_cf(sheet: SheetState, rules: list[ConditionalFormat]) -> None:
+        sheet.cond_formats = list(rules)
+        sheet.cond_formats_dirty = True
+
+    def conditional_look(self, wb: WorkbookHandle, sheet_id: str, row0: int, col0: int, rows: int, cols: int) -> ConditionalLook:
+        """The looks the rules give to the cells of a window (read only)."""
+        from .cfeval import look_for_window
+
+        sheet = self._merge_sheet(wb, sheet_id)
+        rules = self._cond_formats(wb, sheet, sheet_id)
+        return look_for_window(self, wb, sheet_id, rules, row0, col0, rows, cols)
 
     # ------------------------------------------------------------------------------------ merged cells (v0.11.0)
     def get_merges(self, wb: WorkbookHandle, sheet_id: str) -> list[Range]:
@@ -379,6 +425,10 @@ class GridoraEngine:
             return
         if delta.kind == "sheet_meta":
             sheet = self._merge_sheet(wb, delta.sheet_id)
+            if delta.what == "conditional_formats":
+                self._cond_formats(wb, sheet, delta.sheet_id)
+                self._apply_cf(sheet, delta.cf_before if inverse else delta.cf_after)
+                return
             self._validations(sheet, delta.sheet_id)  # make sure the file's own rules were read before they are replaced
             self._apply_meta(sheet, delta.before if inverse else delta.after)
             return

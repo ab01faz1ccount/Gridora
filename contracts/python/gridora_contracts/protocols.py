@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    AuditResult, CellExplanation, SheetMetaDelta, Validation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
+    AuditResult, CellExplanation, ConditionalFormat, ConditionalLook, SheetMetaDelta, Validation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
     Workbook,
 )
 
@@ -205,6 +205,21 @@ class ValidationEngine(Protocol):
 
     def set_validations(self, wb: WorkbookHandle, sheet_id: str, after: list[Validation]) -> SheetMetaDelta:
         """Replace the rules; returns the undoable delta (before = what was there)."""
+        ...
+
+
+@runtime_checkable
+class ConditionalFormatEngine(Protocol):
+    """Optional engine extension (v0.16.0): the conditional-format rules of a sheet."""
+
+    def get_conditional_formats(self, wb: WorkbookHandle, sheet_id: str) -> list[ConditionalFormat]: ...
+
+    def set_conditional_formats(self, wb: WorkbookHandle, sheet_id: str, after: list[ConditionalFormat]) -> SheetMetaDelta:
+        """Replace the rules; returns the undoable delta (cf_before = what was there)."""
+        ...
+
+    def conditional_look(self, wb: WorkbookHandle, sheet_id: str, row0: int, col0: int, rows: int, cols: int) -> ConditionalLook:
+        """The looks the rules give to the cells of a window (read only)."""
         ...
 
 

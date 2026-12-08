@@ -22,6 +22,8 @@ import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
+import { CondFormatPanel } from "@/features/condformat/CondFormatPanel";
+import { useConditionalFormats, useConditionalLook } from "@/features/condformat/useCondFormat";
 import { ValidationPanel } from "@/features/validation/ValidationPanel";
 import { allowed, listRuleAt, refusal } from "@/features/validation/rules";
 import { useListOptions, useValidations } from "@/features/validation/useValidation";
@@ -234,6 +236,9 @@ function WorkbookView({
 
   const active = sel.active;
   const rules = useValidations(editor.workbookId, sheet.id, version);
+  const colourRules = useConditionalFormats(editor.workbookId, sheet.id, version);
+  const [viewport, setViewport] = useState<{ r0: number; r1: number; c0: number; c1: number } | null>(null);
+  const condLook = useConditionalLook(editor.workbookId, sheet.id, version, colourRules, viewport);
   const activeRule = listRuleAt(rules, active.r, active.c);
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
@@ -415,7 +420,7 @@ function WorkbookView({
               title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
             { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
             { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
-            ...(["explain", "health", "validation", "tables", "charts", "tools", "export"] as const).map((k) => ({
+            ...(["explain", "health", "validation", "condformat", "tables", "charts", "tools", "export"] as const).map((k) => ({
               key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
             })),
             ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
@@ -472,6 +477,14 @@ function WorkbookView({
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "condformat" ? (
+        <PanelModal label={t("condformat.title")} onClose={() => setPanel(null)}>
+          <CondFormatPanel sheet={sheet} bounds={b} rules={colourRules} onClose={() => setPanel(null)}
+            onApply={(range, rule) => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/conditional-formats`,
+              (base_seq) => ({ base_seq, range: { sheet_id: sheet.id, ...range }, rule }), "PUT")
+              .catch((e: unknown) => { fail(e); throw e; })} />
         </PanelModal>
       ) : null}
       {panel === "validation" ? (
@@ -542,7 +555,7 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-grid gv-host">
-        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey}
+        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem}
           hidden={hiddenRows}

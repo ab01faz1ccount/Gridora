@@ -69,6 +69,7 @@ class StyleInfo:
     derived: list[Derived] = field(default_factory=list)
     codes: dict[int, str] = field(default_factory=dict)  # custom number formats by id
     new_codes: dict[int, str] = field(default_factory=dict)  # those added since import
+    dxfs: list[Any] = field(default_factory=list)  # looks of the file's <dxf> entries (conditional formats): (fill, font colour, bold)
 
 
 @dataclass
@@ -118,6 +119,9 @@ class SheetState:
     # Data validation rules (Validation models, None = not read from the file yet); `validations_dirty`: export rewrites them.
     validations: list[Any] | None = None
     validations_dirty: bool = False
+    # Conditional format rules (ConditionalFormat models, None = not read from the file yet); same idea as validations.
+    cond_formats: list[Any] | None = None
+    cond_formats_dirty: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:
