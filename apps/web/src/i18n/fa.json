@@ -856,6 +856,7 @@
   "error.reason.validation_only_lists": "اینجا فقط لیست کشویی ساخته می‌شود.",
   "error.reason.validation_overlaps_locked": "یک قاعده از فایل که اینجا قابل ویرایش نیست این خانه‌ها را می‌پوشاند.",
   "error.reason.validation_no_change": "چیزی تغییر نمی‌کند.",
+  "shell.pivot": "جدول محوری",
   "shell.condformat": "قانون‌های رنگ",
   "condformat.title": "قانون‌های رنگ",
   "condformat.hint": "خانه‌های {range} را وقتی با یک قانون جور باشند رنگ کن. خانه‌ی خالی هیچ‌وقت رنگ نمی‌گیرد.",

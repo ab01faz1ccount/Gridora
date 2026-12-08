@@ -420,6 +420,10 @@ function WorkbookView({
               title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
             { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
             { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
+            { key: "pivot", icon: "tables", label: t("shell.pivot"), pressed: false, onClick: () => {
+              useUi.getState().setOpSeed({ type: "pivot", params: {} });
+              setPanel("operations");
+            } },
             ...(["explain", "health", "validation", "condformat", "tables", "charts", "tools", "export"] as const).map((k) => ({
               key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
             })),
