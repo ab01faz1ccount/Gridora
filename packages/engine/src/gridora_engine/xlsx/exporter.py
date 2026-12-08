@@ -51,7 +51,7 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
     assert isinstance(model, PackageModel)
     parts = [replace(p) for p in model.parts]
     by_name = {p.name: p for p in parts}
-    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured or s.view_dirty or s.merges_dirty or s.validations_dirty or s.cond_formats_dirty]
+    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured or s.view_dirty or s.merges_dirty or s.validations_dirty or s.cond_formats_dirty or s.row_heights_dirty]
     inline = 0
     cf_looks: list[Any] = []
     for sheet in state.sheets:
@@ -150,15 +150,19 @@ def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState, dxf_bas
     from .cfxml import xml_of as cf_xml
 
     cf_el = cf_xml(sheet.cond_formats or [], dxf_base, cf_looks or []) if sheet.cond_formats_dirty else None
+    rh = None
+    if sheet.row_heights_dirty:
+        want = sheet.row_heights or {}
+        rh = {r: (want.get(r),) for r in set(want) | set(src.row_heights) if want.get(r) != src.row_heights.get(r)}
     if not sheet.view_dirty:
-        return lambda: sheet_chunks(src, sheet, state.strings, new_dim, None, None, merge_el, dv_el, cf_el)
+        return lambda: sheet_chunks(src, sheet, state.strings, new_dim, None, None, merge_el, dv_el, cf_el, rh)
     from ..model.autofilter import effective_hidden
     from .afxml import autofilter_xml
 
     desired = effective_hidden(state, sheet)
     changed = {r: r in desired for r in desired ^ set(src.hidden_rows)}  # rows whose hidden state differs from the file
     element = autofilter_xml(state, sheet)
-    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element, merge_el, dv_el, cf_el)
+    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element, merge_el, dv_el, cf_el, rh)
 
 
 def _new_dimension(src: SheetSource, sheet: SheetState) -> str | None:

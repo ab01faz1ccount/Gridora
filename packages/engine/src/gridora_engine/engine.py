@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from gridora_contracts.models import (
+    MAX_ROW_HEIGHT,
+    MIN_ROW_HEIGHT,
     AuditResult,
     Cell,
     CellEdit,
@@ -182,6 +184,43 @@ class GridoraEngine:
     def _apply_meta(sheet: SheetState, rules: list[Validation]) -> None:
         sheet.validations = list(rules)
         sheet.validations_dirty = True
+
+    # ----------------------------------------------------------------------------- row heights (v0.18.0)
+    def _row_heights(self, sheet: SheetState) -> dict[int, float]:
+        if sheet.row_heights is None:
+            src = getattr(sheet.lazy, "source", None)
+            sheet.row_heights = dict(src.row_heights) if src is not None else {}
+        return dict(sheet.row_heights)
+
+    def get_row_heights(self, wb: WorkbookHandle, sheet_id: str) -> dict[int, float]:
+        return self._row_heights(self._merge_sheet(wb, sheet_id))
+
+    def set_row_heights(self, wb: WorkbookHandle, sheet_id: str, rows: list[int], height: float | None) -> SheetMetaDelta:
+        """Give rows a custom height in points (None: the default again). The delta makes it undoable."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "rowheight.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        if height is not None and not (MIN_ROW_HEIGHT <= height <= MAX_ROW_HEIGHT):
+            raise GridoraEngineError("bad_request", "rowheight.out_of_range", "A row height must be between 4 and 409 points.")
+        if not rows or any(r < 0 or r >= self.limits.max_rows for r in rows):
+            raise GridoraEngineError("bad_request", "rowheight.bad_rows", "These rows are outside the sheet.")
+        before = self._row_heights(sheet)
+        after = dict(before)
+        for r in set(rows):
+            if height is None:
+                after.pop(r, None)
+            else:
+                after[r] = height
+        if after == before:
+            raise GridoraEngineError("operation_conflict", "rowheight.no_change", "Those rows already have this height.")
+        delta = SheetMetaDelta(sheet_id=sheet_id, what="row_heights", rh_before=before, rh_after=after)
+        self._apply_rh(sheet, after)
+        return delta
+
+    @staticmethod
+    def _apply_rh(sheet: SheetState, heights: dict[int, float]) -> None:
+        sheet.row_heights = dict(heights)
+        sheet.row_heights_dirty = True
 
     # ------------------------------------------------------------------------ conditional formats (v0.16.0)
     def _cond_formats(self, wb: WorkbookHandle, sheet: SheetState, sheet_id: str) -> list[ConditionalFormat]:
@@ -442,6 +481,10 @@ class GridoraEngine:
             return
         if delta.kind == "sheet_meta":
             sheet = self._merge_sheet(wb, delta.sheet_id)
+            if delta.what == "row_heights":
+                self._row_heights(sheet)
+                self._apply_rh(sheet, delta.rh_before if inverse else delta.rh_after)
+                return
             if delta.what == "conditional_formats":
                 self._cond_formats(wb, sheet, delta.sheet_id)
                 self._apply_cf(sheet, delta.cf_before if inverse else delta.cf_after)
