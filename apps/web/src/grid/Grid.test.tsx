@@ -36,6 +36,25 @@ function scrollTo(el: HTMLElement, top: number, left = 0) {
   });
 }
 
+describe("Grid merged cells", () => {
+  it("draws the top-left cell over the whole merge and leaves out the cells it covers", async () => {
+    usePrefs.setState({ digits: "latin" });
+    const { src } = source(50, 10);
+    render(<Grid source={src} rtl={false} viewport={VIEW} merges={[{ r0: 1, c0: 1, r1: 2, c1: 2 }]} />);
+    await waitFor(() => expect(document.getElementById("gv-1-1")).not.toBeNull());
+    expect(document.getElementById("gv-1-2")).toBeNull();
+    expect(document.getElementById("gv-2-1")).toBeNull();
+    expect(document.getElementById("gv-2-2")).toBeNull();
+    const merged = document.getElementById("gv-1-1");
+    expect(merged).toHaveClass("gv-merged");
+    expect(merged?.style.blockSize).toBe(`${ROW_H * 2}px`);
+    expect(document.getElementById("gv-1-0")?.style.blockSize).toBe(`${ROW_H}px`);
+    // the merged cell is as wide as the two columns together
+    const w = (id: string) => parseFloat(document.getElementById(id)?.style.inlineSize ?? "0");
+    expect(w("gv-1-1")).toBe(w("gv-3-1") + w("gv-3-2"));
+  });
+});
+
 describe("Grid rendering", () => {
   it("renders a bounded window of a 100,000-row sheet, not the sheet", async () => {
     usePrefs.setState({ digits: "latin" });

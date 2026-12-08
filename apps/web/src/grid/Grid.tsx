@@ -93,6 +93,8 @@ export interface GridProps {
   onClipboardProblem?: (reason: "notLoaded" | "tooLarge") => void;
   /** Looks of the cells' format ids (font, colours ...); without it cells are drawn plain. */
   styles?: StyleStore;
+  /** Merged ranges (0-based, both ends included): the top-left cell is drawn over the whole range, the others not at all. */
+  merges?: readonly { r0: number; c0: number; r1: number; c1: number }[];
   /** Colours the colour rules give to a cell; they win over the cell's own format. */
   condLook?: (r: number, c: number) => CSSProperties | undefined;
   /** The rows and columns in view (with overscan), told again whenever they change. */
@@ -150,6 +152,8 @@ function CellEditor(p: CellEditorProps) {
 }
 
 interface CellViewProps {
+  /** Height of a merged cell (the rows it covers); one row when absent. */
+  h?: number;
   id: string;
   r: number;
   c: number;
@@ -168,6 +172,7 @@ interface CellViewProps {
 const CellView = memo(function CellView(p: CellViewProps) {
   const cls =
     "gv-cell" +
+    (p.h ? " gv-merged" : "") +
     ` gv-${p.kind}` +
     (p.loading ? " gv-loading" : "") +
     (p.failed ? " gv-failed" : "") +
@@ -176,7 +181,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
   return (
     <div id={p.id} role="gridcell" aria-colindex={p.c + 1} aria-selected={p.selected || undefined}
       aria-busy={p.loading || undefined} className={cls}
-      style={{ ...p.look, top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: ROW_H }}
+      style={{ ...p.look, top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: p.h ?? ROW_H }}
       data-r={p.r} data-c={p.c}>
       {p.kind === "str" ? <bdi>{p.text}</bdi> : p.text}
     </div>
@@ -185,7 +190,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 
 export function Grid({
   source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, colWidth, onSelectionChange, label,
-  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport,
+  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges,
 }: GridProps) {
   const t = useT();
   const prefs = usePrefs();
@@ -581,12 +586,17 @@ export function Grid({
   };
 
   // build the visible cells
+  const inView = (merges ?? []).filter((m) => m.r1 >= rr.first && m.r0 <= rr.last && m.c1 >= cr.first && m.c0 <= cr.last);
   const cellAt = (r: number, c: number, top: number, start: number) => {
+    const merge = inView.find((m) => r >= m.r0 && r <= m.r1 && c >= m.c0 && c <= m.c1);
+    if (merge && (r !== merge.r0 || c !== merge.c0)) return null; // covered by the merge drawn at its top-left cell
     const look = cache.getCell(r, c);
     const d = cellDisplay(look.cell, display);
     styles?.need(look.cell?.s);
     return (
-      <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start} w={cols.size(c)}
+      <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
+        w={merge ? cols.offset(merge.c1 + 1) - cols.offset(merge.c0) : cols.size(c)}
+        h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : undefined}
         text={d.text} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
         selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
