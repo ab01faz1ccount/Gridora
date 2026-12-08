@@ -6,7 +6,6 @@ import { errorKey } from "@/api/errors";
 import { useWorkbook } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
-import { GooeyMenu } from "@/components/GooeyMenu";
 import { PanelModal } from "@/components/PanelModal";
 import { Grid, type GridHandle } from "@/grid/Grid";
 import { sheetDataSource } from "@/grid/datasource";
@@ -17,6 +16,8 @@ import { allBounds, boundsOf, single, type FillPlan, type Selection } from "@/gr
 import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
+import { AreaBar, type AreaTask } from "./AreaBar";
+import { readArea, writeArea, SEARCH_TASKS, type AreaKey, type TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
@@ -36,7 +37,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { useT } from "@/i18n";
 import { parseDateText } from "@/i18n/calendars";
 import { formatNumber } from "@/i18n/format";
-import { readFlag, usePrefs, writeFlag } from "@/state/prefs";
+import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 
 interface FilterState {
@@ -178,10 +179,10 @@ function WorkbookView({
   const healthCount = useHealthCount(editor.workbookId, sheet);
   const [finding, setFinding] = useState(false);
   const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
-  const [featuresOpen, setFeaturesOpenState] = useState(() => readFlag("features"));
-  const setFeaturesOpen = (open: boolean) => {
-    setFeaturesOpenState(open);
-    writeFlag("features", open);
+  const [area, setAreaState] = useState<AreaKey>(readArea);
+  const setArea = (a: AreaKey) => {
+    setAreaState(a);
+    writeArea(a);
   };
   const gridRef = useRef<GridHandle>(null);
   // Ctrl+F (by physical key, so also on a Persian layout) opens Find instead of the browser's own
@@ -403,24 +404,38 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
+  const panelTask = (k: "history" | "explain" | "health" | "validation" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
+    label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
+  });
+  const searchTask = (k: "pivot" | "group"): AreaTask => ({
+    label: t(`area.${k}`), onClick: () => {
+      setTaskQuery(SEARCH_TASKS[k] ?? "");
+      setPanel("operations");
+    },
+  });
+  const tasks: Partial<Record<TaskKey, AreaTask>> = {
+    operations: { label: t("area.operations"), pressed: panel === "operations", onClick: () => setPanel(panel === "operations" ? null : "operations") },
+    tables: panelTask("tables", t("shell.tables")),
+    filter: { label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
+      title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
+    find: { label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
+    freeze: { label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
+    structure: { label: t("structure.label"), onClick: () => setChoice("structure") },
+    charts: panelTask("charts", t("shell.charts")),
+    pivot: searchTask("pivot"),
+    group: searchTask("group"),
+    history: panelTask("history", t("shell.history")),
+    explain: panelTask("explain", t("shell.explain")),
+    health: panelTask("health", t("shell.health")),
+    validation: panelTask("validation", t("shell.validation")),
+    export: panelTask("export", t("shell.export")),
+    tools: panelTask("tools", t("shell.tools")),
+    ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
+  };
+
   return (
     <>
       <header className="wbs-top">
-        <GooeyMenu open={featuresOpen} onToggle={() => setFeaturesOpen(!featuresOpen)} label={t("shell.features")}
-          controlsId="wbs-features" items={[
-            { key: "history", icon: "history", label: t("shell.history"), pressed: panel === "history",
-              onClick: () => setPanel(panel === "history" ? null : "history") },
-            { key: "find", icon: "find", label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
-            { key: "filter", icon: "filter", label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
-              title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
-            { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
-            { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
-            ...(["explain", "health", "validation", "tables", "charts", "tools", "export"] as const).map((k) => ({
-              key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
-            })),
-            ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
-              onClick: () => setPanel(panel === "report" ? null : "report") }] : []),
-          ]} />
         <span className="spacer" />
         <h1 className="wbs-name"><bdi>{name}</bdi></h1>
         <Button disabled={!ed.canUndo} onClick={undo} title={ed.canUndo ? t("shell.undo") : t("shell.undoDisabled")}
@@ -523,7 +538,9 @@ function WorkbookView({
           <Button onClick={() => editor.dismissConflict()}>{t("common.dismiss")}</Button>
         </div>
       ) : null}
-      <FormatBar look={look} onChange={format} onAuto={autoFunction} />
+      <AreaBar area={area} onArea={setArea} tasks={tasks}>
+        <FormatBar look={look} onChange={format} onAuto={autoFunction} />
+      </AreaBar>
       {finding ? (
         <FindBar workbookId={editor.workbookId} sheetId={sheet.id} active={sel.active}
           onGo={(r, c) => gridRef.current?.goTo(r, c)}
