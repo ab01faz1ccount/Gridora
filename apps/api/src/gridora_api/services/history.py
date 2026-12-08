@@ -27,6 +27,7 @@ from gridora_contracts.models import (
     ErrorDetail,
     FormatRequest,
     HistoryEntry,
+    MergeRequest,
     Operation,
     Range,
     SheetCells,
@@ -36,7 +37,7 @@ from gridora_contracts.models import (
     UnmergeRequest,
     Workbook,
 )
-from gridora_contracts.protocols import MergeEngine, StructureEngine
+from gridora_contracts.protocols import MergeEngine, MergeMakerEngine, StructureEngine
 from pydantic import TypeAdapter
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -272,6 +273,40 @@ async def apply_format(
         params={"properties": sorted(change)},
     )
     h = await record_entry(db, copies, row, op, delta, "history.format_cells")
+    await commit_or_drop(db, copies, row.id)
+    return CellsChangedResult(
+        history_entry=entry_out(h), sheet_id=sheet_id, cells=_cells_of(delta, after=True), others=[]
+    )
+
+
+async def apply_merge(
+    db: AsyncSession,
+    services: Services,
+    copies: WorkingCopies,
+    row: WorkbookRow,
+    entry: Entry,
+    sheet_id: str,
+    req: MergeRequest,
+) -> CellsChangedResult:
+    """Merge a range into one cell (the top-left value stays); one history entry, one undo.
+
+    Refused (409 `merge.would_clear`) while other cells hold values and `confirm_clear` is off."""
+    await check_capacity(db, row, req.base_seq)
+    engine_delta = await copies.call(
+        entry,
+        cast(MergeMakerEngine, services.engine).merge_cells,
+        entry.handle,
+        entry.to_engine(sheet_id),
+        req.range.model_copy(update={"sheet_id": entry.to_engine(sheet_id)}),
+        req.confirm_clear,
+    )
+    delta = _public_delta(engine_delta, entry)
+    op = Operation(
+        type="merge",
+        target=SheetRangeTarget(range=req.range.model_copy(update={"sheet_id": sheet_id})),
+        params={"cleared": len(cast(CellPatchDelta, delta).before)},
+    )
+    h = await record_entry(db, copies, row, op, delta, "history.merge")
     await commit_or_drop(db, copies, row.id)
     return CellsChangedResult(
         history_entry=entry_out(h), sheet_id=sheet_id, cells=_cells_of(delta, after=True), others=[]

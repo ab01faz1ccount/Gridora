@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.16.0"
+CONTRACT_VERSION = "0.17.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -381,6 +381,8 @@ class CellPatchDelta(_Base):
     styles: list[StyleInfo] = Field(default_factory=list)
     # v0.11.0: merged ranges (r0, c0, r1, c1) this change removed from the sheet; undo puts them back.
     merges_removed: list[tuple[int, int, int, int]] = Field(default_factory=list)
+    # v0.17.0: merged ranges this change made; undo takes them away again.
+    merges_added: list[tuple[int, int, int, int]] = Field(default_factory=list)
 
 
 class TableVersionDelta(_Base):
@@ -892,6 +894,15 @@ class UnmergeRequest(_Base):
     base_seq: int = Field(ge=0)
     fill: bool = True
     ranges: Optional[list[Range]] = None
+
+
+class MergeRequest(_Base):
+    """v0.17.0: merge `range` into one cell. Only the top-left value is kept; when other cells of the range hold values
+    the request is refused (409 `merge.would_clear`) unless `confirm_clear` is true."""
+
+    base_seq: int = Field(ge=0)
+    range: Range
+    confirm_clear: bool = False
 
 
 # ------------------------------------------------- cell explanation (v0.10.0) ----

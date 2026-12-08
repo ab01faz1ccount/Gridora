@@ -5,6 +5,7 @@ import { api, ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { openFile } from "@/api/hooks";
 import { navigate } from "@/app/router";
+import { useTools } from "@/api/panels";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { ImportCard } from "@/features/import/ImportCard";
@@ -127,6 +128,11 @@ export function HomePage() {
     setPanel("report");
     navigate(`/workbooks/${workbookId}`);
   };
+  const showTools = (workbookId: string) => {
+    setPanel("tools");
+    navigate(`/workbooks/${workbookId}`);
+  };
+  const toolCount = useTools().data?.length ?? 0;
 
   return (
     <section aria-label={t("nav.home")} className="home">
@@ -154,7 +160,7 @@ export function HomePage() {
       {entries.length > 0 ? (
         <ul className="import-list" aria-live="polite">
           {entries.map((e) => (
-            <ImportCard key={e.key} entry={e} autoOpen={entries.length === 1} onOpenWorkbook={(id) => navigate(`/workbooks/${id}`)} onShowReport={showReport} />
+            <ImportCard key={e.key} entry={e} autoOpen={entries.length === 1} onOpenWorkbook={(id) => navigate(`/workbooks/${id}`)} onShowReport={showReport} onOpenTools={showTools} toolCount={toolCount} />
           ))}
         </ul>
       ) : null}

@@ -24,6 +24,11 @@ _AFTER_AUTOFILTER = re.compile(
     rb"customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|legacyDrawingHF|"
     rb"drawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)\b"
 )
+_AFTER_MERGE = re.compile(
+    rb"<(?:phoneticPr|conditionalFormatting|dataValidations|hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|"
+    rb"rowBreaks|colBreaks|customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|legacyDrawingHF|"
+    rb"drawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)\b"
+)
 _AUTOFILTER = re.compile(rb"<autoFilter\b[^>]*?/>|<autoFilter\b.*?</autoFilter>", re.DOTALL)
 
 
@@ -112,12 +117,18 @@ def merge_cells_xml(merges: list[tuple[int, int, int, int]]) -> bytes:
 
 
 def patch_merges(tail: bytes, element: bytes) -> bytes:
-    """The bytes after </sheetData> with <mergeCells> replaced by `element` (b"" removes it). Merges are only ever
-    removed or shrunk by this program, so an element that is not there is left alone."""
+    """The bytes after </sheetData> with <mergeCells> replaced by `element` (b"" removes it); a sheet that had none gets
+    it in the schema's place (after the filter and sort elements, before conditional formats and the rest)."""
     m = _MERGECELLS.search(tail)
-    if not m:
+    if m:
+        return tail[: m.start()] + element + tail[m.end():]
+    if not element:
         return tail
-    return tail[: m.start()] + element + tail[m.end():]
+    nxt = _AFTER_MERGE.search(tail)
+    pos = nxt.start() if nxt else tail.rfind(b"</worksheet>")
+    if pos < 0:
+        pos = len(tail)
+    return tail[:pos] + element + tail[pos:]
 
 
 def patch_tail(tail: bytes, element: bytes) -> bytes:

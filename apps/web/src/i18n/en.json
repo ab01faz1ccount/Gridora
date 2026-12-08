@@ -96,6 +96,7 @@
   "import.openedClean": "Opened.",
   "import.openedAttention": "Opened. {count} items need your attention.",
   "import.open": "Open",
+  "import.runTool": "Open and run a saved tool",
   "import.showReport": "See report",
   "import.failed": "The file could not be opened.",
   "import.sizeLine": "{size}",
@@ -906,5 +907,14 @@
   "error.reason.condformat_only_simple": "Only simple colour rules can be made here.",
   "error.reason.condformat_text_too_long": "The text is longer than 255 characters.",
   "error.reason.condformat_too_many": "This sheet has too many colour rules.",
-  "error.reason.condformat_no_change": "Nothing would change."
+  "error.reason.condformat_no_change": "Nothing would change.",
+  "format.merge": "Merge cells",
+  "merge.confirmTitle": "Merge and clear the other cells?",
+  "merge.confirmBody": "Only the top-left value is kept. The values in the other selected cells are removed; one undo brings them back.",
+  "merge.confirmYes": "Merge",
+  "history.merge": "Merged cells",
+  "error.reason.merge_overlaps": "The selection crosses cells that are already merged.",
+  "error.reason.merge_single_cell": "Select at least two cells to merge.",
+  "error.reason.merge_out_of_range": "The selection is outside the sheet.",
+  "error.reason.merge_too_large": "The selection is too large to merge at once."
 }

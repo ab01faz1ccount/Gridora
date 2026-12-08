@@ -89,6 +89,32 @@ describe("F1: opening a file", () => {
     expect(window.location.pathname).toBe("/workbooks/wb1");
   });
 
+  it("offers to run a saved tool on the new file, only when the person has one", async () => {
+    const routes = (tools: unknown[]) => baseRoutes({
+      "GET /tools": () => ok(tools),
+      "GET /jobs/job1": () => ok({ id: "job1", kind: "import", status: "succeeded", result_ref: "wb1", progress: 1 }),
+      "POST /files/f1/open": () => ok(WORKBOOK([{ status: "supported", code: "rtl_view" }])),
+    });
+    mockApi(routes([]));
+    const first = app();
+    await screen.findByText(fa["import.dropTitle"]);
+    await choose(csv("sales.csv", 1000));
+    lastXhr().respond(201, { data: { file: { ...FILE, id: "f1" }, job_id: "job1" } });
+    expect(await screen.findByText(fa["import.openedClean"])).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: fa["import.runTool"] })).toBeNull();
+    first.unmount();
+    useImports.setState({ entries: [] });
+
+    mockApi(routes([{ id: "t1", name: "Monthly clean-up", steps: [], inputs: [] }]));
+    app();
+    await screen.findByText(fa["import.dropTitle"]);
+    await choose(csv("sales2.csv", 1000));
+    lastXhr().respond(201, { data: { file: { ...FILE, id: "f1" }, job_id: "job1" } });
+    await userEvent.click(await screen.findByRole("button", { name: fa["import.runTool"] }));
+    expect(useUi.getState().panel).toBe("tools");
+    expect(window.location.pathname).toBe("/workbooks/wb1");
+  });
+
   it("counts what needs attention (everything not fully supported) and offers the report", async () => {
     mockApi(baseRoutes({
       "GET /jobs/job1": () => ok({ id: "job1", kind: "import", status: "succeeded", result_ref: "wb1" }),
