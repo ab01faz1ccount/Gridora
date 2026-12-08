@@ -350,3 +350,14 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 /* ---- colour rules (P7b) ---- */
 .condformat-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .condformat-swatch { display: inline-block; min-inline-size: 2.2em; padding: 0 6px; text-align: center; border: 1px solid var(--border); border-radius: 3px; }
+/* ---- five areas (P9): tabs, and the tasks of the chosen area under them ---- */
+.wbs-areas { background: var(--chrome); border-block-end: 1px solid var(--border); }
+.wbs-area-tabs { display: flex; gap: 2px; padding: 4px 12px 0; }
+.wbs-area-tab { font: inherit; font-size: 0.85rem; padding: 4px 14px; border: 1px solid transparent; border-block-end: 0; border-radius: 6px 6px 0 0; background: transparent; color: inherit; cursor: pointer; }
+.wbs-area-tab-active { background: var(--bg, canvas); border-color: var(--border); font-weight: 600; }
+.wbs-area-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wbs-area-tasks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; }
+.wbs-area-tasks .btn { display: inline-flex; align-items: center; gap: 6px; padding-block: 3px; font-size: 0.85rem; }
+.wbs-area-tasks [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.wbs-area-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wbs-areas .wbs-format { border-block-end: 0; background: transparent; }

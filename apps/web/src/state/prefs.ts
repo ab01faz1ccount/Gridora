@@ -77,3 +77,20 @@ export function writeFlag(name: string, on: boolean): void {
     /* storage blocked: the choice is simply not remembered */
   }
 }
+
+/** A remembered choice among a few words (e.g. the chosen area of the workbook screen); guarded like the flags. */
+export function readChoice(name: string): string | null {
+  try {
+    return localStorage.getItem(`gridora.${name}`);
+  } catch {
+    return null;
+  }
+}
+
+export function writeChoice(name: string, value: string): void {
+  try {
+    localStorage.setItem(`gridora.${name}`, value);
+  } catch {
+    /* storage blocked: the choice is simply not remembered */
+  }
+}
