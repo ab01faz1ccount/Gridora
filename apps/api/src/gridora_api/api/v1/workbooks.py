@@ -8,6 +8,7 @@ from gridora_contracts import (
     FormulaAuditor,
     FormulaExplainer,
     MergeEngine,
+    MergeMakerEngine,
     ValidationEngine,
 )
 from gridora_contracts.models import (
@@ -31,6 +32,7 @@ from gridora_contracts.models import (
     FrozenRequest,
     Job,
     MergeList,
+    MergeRequest,
     SetCalendarRequest,
     SetConditionalFormatRequest,
     SetValidationRequest,
@@ -459,6 +461,35 @@ async def list_merges(
     )
     public = [m.model_copy(update={"sheet_id": sheet_id}) for m in found[:limit]]
     return ok(request, MergeList(total=len(found), ranges=public))
+
+
+@router.post("/workbooks/{id}/sheets/{sheet_id}/merge", response_model=Envelope[CellsChangedResult])
+async def merge_cells(
+    id: str,
+    sheet_id: str,
+    body: MergeRequest,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+) -> Envelope[CellsChangedResult]:
+    """Merge a range into one cell, keeping the top-left value (one entry)."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    if not isinstance(st.services.engine, MergeMakerEngine):
+        raise DomainError(
+            "bad_request",
+            "This engine version cannot merge cells.",
+            details=[ErrorDetail(code="engine.not_implemented", message="merge")],
+        )
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    result = await history_service.apply_merge(
+        db, st.services, st.copies, row, entry, sheet_id, body
+    )
+    return ok(request, result)
 
 
 @router.post(

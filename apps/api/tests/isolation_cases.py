@@ -192,6 +192,13 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/cells/{r}/{c}/history"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/cells/0/0/history"
     ),
+    ("POST", "/api/v1/workbooks/{id}/sheets/{sheet_id}/merge"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/merge",
+        json={
+            "base_seq": 0,
+            "range": {"sheet_id": ids["sheet"], "r0": 0, "c0": 0, "r1": 1, "c1": 1},
+        },
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/conditional-formats"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/conditional-formats"
     ),

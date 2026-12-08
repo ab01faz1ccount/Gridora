@@ -161,7 +161,7 @@ async def restore(
     sheets: set[str] = set()
     for h in rows:
         d = DELTA.validate_python(h.delta_json)
-        if not isinstance(d, CellPatchDelta) or d.merges_removed or d.others:
+        if not isinstance(d, CellPatchDelta) or d.merges_removed or d.merges_added or d.others:
             raise _conflict("version.not_restorable")
         sheets.add(d.sheet_id)
         for c in d.before:

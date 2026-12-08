@@ -615,6 +615,40 @@ def test_merges_validate_the_sheet_and_the_base_version(tuser: Session) -> None:
     assert bad.status_code == 409
 
 
+def test_merge_cells_asks_before_clearing_and_is_undoable(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}"
+    edits = [
+        {"r": 40, "c": 0, "value": {"k": "str", "s": "Title"}},
+        {"r": 40, "c": 1, "value": {"k": "num", "n": 2}},
+    ]
+    assert d.edit(edits).status_code == 200
+    box = {"sheet_id": d.sheet, "r0": 40, "c0": 0, "r1": 40, "c1": 2}
+
+    def merge(seq: int, rng: dict = box, **kw: object):
+        return tuser.post(f"{base}/merge", json={"base_seq": seq, "range": rng, **kw})
+
+    r = merge(1)
+    assert r.status_code == 409
+    assert [x["code"] for x in r.json()["error"]["details"]] == ["merge.would_clear"]
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0  # a refusal changes nothing
+    done = merge(1, confirm_clear=True)
+    assert done.status_code == 200, done.text
+    got = tuser.get(f"{base}/merges").json()["data"]
+    assert got["total"] == 1 and (got["ranges"][0]["r0"], got["ranges"][0]["c1"]) == (40, 2)
+    again = merge(2, confirm_clear=True)  # now the range crosses a merge
+    assert again.status_code == 409
+    assert again.json()["error"]["details"][0]["code"] == "merge.overlaps"
+    assert merge(2, {**box, "c1": 0}).status_code == 400  # one cell
+    assert d.undo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0
+    params = {"r0": 40, "c0": 0, "rows": 1, "cols": 3}
+    cells = tuser.get(f"{base}/cells", params=params).json()["data"]["cells"]
+    assert {(c["r"], c["c"]) for c in cells} == {(40, 0), (40, 1)}  # the emptied cell is back
+    assert d.redo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 1
+
+
 # ------------------------------------------------------------------------------ explain a cell
 def test_explain_a_cell_with_an_error(tuser: Session) -> None:
     d = Doc(tuser, "real")

@@ -45,3 +45,32 @@ def plan_unmerge(engine: GridoraEngine, wb: WorkbookHandle, sheet: SheetState, s
                 if (r, c) != (r0, c0):
                     plan.edits.append(CellEdit(r=r, c=c, value=v))
     return plan
+
+
+def plan_merge(engine: GridoraEngine, wb: WorkbookHandle, sheet: SheetState, sheet_id: str, rng: Range,
+               clear: bool) -> list[CellEdit]:
+    """The edits that empty every cell of `rng` except the top-left one; refuses what cannot be merged."""
+    if (rng.r1 - rng.r0 + 1) * (rng.c1 - rng.c0 + 1) < 2:
+        raise GridoraEngineError("bad_request", "merge.single_cell", "Select at least two cells to merge.")
+    if rng.r1 >= engine.limits.max_rows or rng.c1 >= engine.limits.max_cols:
+        raise GridoraEngineError("bad_request", "merge.out_of_range", "The range is outside the sheet.")
+    if any(_touches(m, rng) for m in sheet.merges):
+        raise GridoraEngineError("operation_conflict", "merge.overlaps", "The range crosses cells that are already merged.")
+    if (rng.r1 - rng.r0 + 1) * (rng.c1 - rng.c0 + 1) > MAX_EDITS:
+        raise GridoraEngineError("bad_request", "merge.too_large", "This range covers too many cells to merge at once.")
+    edits: list[CellEdit] = []
+    held = 0
+    for r0 in range(rng.r0, rng.r1 + 1, 500):
+        win = engine.get_cells(wb, sheet_id, Window(row0=r0, col0=rng.c0, rows=min(500, rng.r1 - r0 + 1), cols=rng.c1 - rng.c0 + 1))
+        for cell in win.cells:
+            if (cell.r, cell.c) == (rng.r0, rng.c0):
+                continue
+            if cell.v is None and cell.f is None:
+                continue
+            if isinstance(cell.v, StrValue) and cell.v.s == "" and cell.f is None:
+                continue
+            held += 1
+            edits.append(CellEdit(r=cell.r, c=cell.c))
+    if held and not clear:
+        raise GridoraEngineError("operation_conflict", "merge.would_clear", f"{held} cells hold values that merging would remove.")
+    return edits
