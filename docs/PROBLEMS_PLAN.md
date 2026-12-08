@@ -65,6 +65,9 @@ Pain: hard-coded numbers inside formula columns, inconsistent formulas, text num
 - Done when: the three patterns are detected with tests that include false-positive guards.
 
 ## P7. Everyday spreadsheet gaps
+### P7a Drop-down lists (data validation): DONE, first version
+Done (contract 0.15.0): `xlsx/dvxml.py` reads the file's `<dataValidations>` (lazily, from the sheet tail), `ValidationEngine` (`get_validations`, `set_validations`), delta kind `sheet_meta` (undo swaps before/after, replayed from the history), `GET/PUT .../sheets/{sheet_id}/validations`, export that rewrites only that element in the schema's place (the file's other rules are written back as they were). The "Drop-down list" panel makes the selection a list (one value per line, blank allowed or not, own message) or removes it; a list cuts its range out of any rule that covered it; the value bar gets a "Choose from the list" picker on a cell with a list (inline values or cells of the same sheet); a typed value that is not in the list is refused with the rule's message. Left: refusing pasted/filled values, number-range and date rules you can create, lists from another sheet or a defined name, row/column insert after making a list (asks to save first), a picker inside the cell itself.
+### P7b-d (still to do)
 Conditional formatting (simple rules: greater/less/between/contains/duplicates, one colour), data validation (drop-down list,
 number range) that people can create, borders, merge/unmerge as a format action, row heights. Engine `FormattingEngine`
 extension plus UI; XLSX round-trip tests. Done when each survives export/import and shows in the grid.

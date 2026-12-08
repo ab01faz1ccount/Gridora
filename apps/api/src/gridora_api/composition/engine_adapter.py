@@ -29,6 +29,8 @@ OPTIONAL_METHODS = (
     "fill_edits",
     "explain_cell",
     "audit_sheet",
+    "get_validations",
+    "set_validations",
     "get_merges",
     "unmerge_plan",
     "unmerge",

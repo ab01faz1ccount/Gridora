@@ -491,6 +491,7 @@ tuned, and 60 fps is **not** claimed.
   changing it makes text. The fill handle and Ctrl+D/R exist; there is no formatted (HTML) clipboard.
 
 #### Known limits of the interface
+- Drop-down lists (`GET/PUT .../sheets/{sheet_id}/validations`, "Drop-down list" in the feature menu, picker beside the value bar): lists are made from the selection; the file's other validation kinds are kept as they are.
 - Formula check (`GET .../sheets/{sheet_id}/audit`, "formula check" in Data health): a typed number between formulas, a formula unlike its neighbours, SUM-like functions over text numbers.
 - Named versions (`/documents/{id}/versions`, History panel) and a cell's change log (`.../cells/{r}/{c}/history`, Explain panel): a name marks a history position; going back is a new undoable step.
 - Merged cells (`GET .../merges`, `POST .../unmerge`, "Unmerge cells" card in Data health): the ranges are read from the file; unmerging copies the top-left value into the covered cells and removes the merge in one undoable step. Merges are still not drawn in the grid.

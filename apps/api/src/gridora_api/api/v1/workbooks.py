@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request
-from gridora_contracts import FormulaAuditor, FormulaExplainer, MergeEngine
+from gridora_contracts import FormulaAuditor, FormulaExplainer, MergeEngine, ValidationEngine
 from gridora_contracts.models import (
     AuditResult,
     CellEditRequest,
@@ -24,10 +24,12 @@ from gridora_contracts.models import (
     Job,
     MergeList,
     SetCalendarRequest,
+    SetValidationRequest,
     SheetMeta,
     StructureRequest,
     StyleInfo,
     UnmergeRequest,
+    ValidationList,
     Window,
     Workbook,
 )
@@ -41,6 +43,7 @@ from ...db.repos.owned import get_owned
 from ...db.session import get_db
 from ...services import exports as exports_service
 from ...services import history as history_service
+from ...services import validations as validation_service
 from ...services import workbooks as wb_service
 from ...services.auth import AuthContext
 from ..deps import auth
@@ -194,6 +197,65 @@ async def find_in_sheet(
         limit=limit,
     )
     return ok(request, FindResult(matches=[FindMatch(r=r, c=c) for r, c in found], truncated=more))
+
+
+def _need_validation(st: Any) -> None:
+    if not isinstance(st.services.engine, ValidationEngine):
+        raise DomainError(
+            "bad_request",
+            "This engine version does not support drop-down lists.",
+            details=[ErrorDetail(code="engine.not_implemented", message="validation")],
+        )
+
+
+@router.get(
+    "/workbooks/{id}/sheets/{sheet_id}/validations", response_model=Envelope[ValidationList]
+)
+async def list_validations(
+    id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
+) -> Envelope[ValidationList]:
+    """The data-validation rules (drop-down lists) of a sheet."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_validation(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    found = await st.copies.call(
+        entry, st.services.engine.get_validations, entry.handle, entry.to_engine(sheet_id)
+    )
+    fixed = [
+        v.model_copy(
+            update={"ranges": [r.model_copy(update={"sheet_id": sheet_id}) for r in v.ranges]}
+        )
+        for v in found
+    ]
+    return ok(request, ValidationList(sheet_id=sheet_id, validations=fixed))
+
+
+@router.put(
+    "/workbooks/{id}/sheets/{sheet_id}/validations", response_model=Envelope[CellsChangedResult]
+)
+async def set_validation(
+    id: str, sheet_id: str, body: SetValidationRequest, request: Request, ctx: Ctx, db: Db
+) -> Envelope[CellsChangedResult]:
+    """Make a range a drop-down list (or remove the rule there): one undoable history entry."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_validation(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    return ok(
+        request,
+        await validation_service.apply_validation(
+            db, st.services, st.copies, row, entry, sheet_id, body
+        ),
+    )
 
 
 @router.get("/workbooks/{id}/sheets/{sheet_id}/audit", response_model=Envelope[AuditResult])

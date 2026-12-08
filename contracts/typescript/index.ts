@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.14.0";
+export const CONTRACT_VERSION = "0.15.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -111,11 +111,22 @@ export interface OperationDescriptor {
 export interface SheetPatch { sheet_id: string; before: Cell[]; after: Cell[] }
 export interface SheetCells { sheet_id: string; cells: Cell[] }
 
+/** v0.15.0: a data-validation rule (the drop-down list). Only `list` rules are made in the app; others are kept as they are. */
+export interface Validation {
+  ranges: Range[]; kind: "list" | "whole" | "decimal" | "date" | "time" | "textLength" | "custom";
+  items?: string[] | null; source?: string | null; operator?: string | null; formula1?: string | null; formula2?: string | null;
+  allow_blank?: boolean; show_dropdown?: boolean; show_error?: boolean; error_title?: string | null; error?: string | null;
+  prompt_title?: string | null; prompt?: string | null; error_style?: "stop" | "warning" | "information"; editable?: boolean;
+}
+export interface ValidationList { sheet_id: string; validations: Validation[] }
+export interface SetValidationRequest { base_seq: number; range: Range; validation?: Validation | null }
+
 export type Delta =
   | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[] }
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
-  | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> };
+  | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }
+  | { kind: "sheet_meta"; sheet_id: string; what: "validations"; before: Validation[]; after: Validation[] };
 
 export interface OperationResult {
   status: "ok" | "error"; affected: { cells?: number; rows?: number };

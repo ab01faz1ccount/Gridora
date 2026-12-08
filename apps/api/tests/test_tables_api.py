@@ -376,6 +376,84 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# ------------------------------------------------------------------------------ data validation
+def _rng(sheet: str, r0: int, c0: int, r1: int, c1: int) -> dict:
+    return {"sheet_id": sheet, "r0": r0, "c0": c0, "r1": r1, "c1": c1}
+
+
+def _list(sheet: str, r0: int, c0: int, r1: int, c1: int, items: list[str]) -> dict:
+    return {
+        "kind": "list",
+        "items": items,
+        "ranges": [_rng(sheet, r0, c0, r1, c1)],
+        "allow_blank": True,
+        "show_error": True,
+    }
+
+
+def test_make_a_drop_down_list_cut_it_back_and_undo(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/validations"
+    assert tuser.get(url).json()["data"]["validations"] == []
+    body = {
+        "base_seq": 0,
+        "range": _rng(d.sheet, 0, 6, 9, 6),
+        "validation": _list(d.sheet, 0, 6, 9, 6, ["red", "green"]),
+    }
+    r = tuser.put(url, json=body)
+    assert r.status_code == 200, r.text
+    rules = tuser.get(url).json()["data"]["validations"]
+    assert [(v["items"], v["ranges"][0]["r1"]) for v in rules] == [(["red", "green"], 9)]
+    assert rules[0]["ranges"][0]["sheet_id"] == d.sheet
+    # a second list inside the first takes those cells over; the rest of the first stays
+    inner = {
+        "base_seq": 1,
+        "range": _rng(d.sheet, 3, 6, 4, 6),
+        "validation": _list(d.sheet, 3, 6, 4, 6, ["x"]),
+    }
+    assert tuser.put(url, json=inner).status_code == 200
+    got = tuser.get(url).json()["data"]["validations"]
+    flat = sorted((v["items"][0], r["r0"], r["r1"]) for v in got for r in v["ranges"])
+    assert flat == [("red", 0, 2), ("red", 5, 9), ("x", 3, 4)]
+    # removing the rule on part of the range
+    clear = {"base_seq": 2, "range": _rng(d.sheet, 0, 6, 9, 6), "validation": None}
+    assert tuser.put(url, json=clear).status_code == 200
+    assert tuser.get(url).json()["data"]["validations"] == []
+    assert (
+        d.undo().status_code == 200 and d.undo().status_code == 200 and d.undo().status_code == 200
+    )
+    assert tuser.get(url).json()["data"]["validations"] == []
+    assert d.redo().status_code == 200
+    assert len(tuser.get(url).json()["data"]["validations"]) == 1
+
+
+def test_a_bad_list_is_refused_with_a_reason(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/validations"
+
+    def put(items, seq=0):
+        return tuser.put(
+            url,
+            json={
+                "base_seq": seq,
+                "range": _rng(d.sheet, 0, 6, 3, 6),
+                "validation": _list(d.sheet, 0, 6, 3, 6, items),
+            },
+        )
+
+    for bad in (["a,b"], ['say "x"'], [""], ["x"] * 201, ["y" * 300]):
+        assert put(bad).status_code == 400, bad
+    assert (
+        tuser.put(
+            url, json={"base_seq": 0, "range": _rng(d.sheet, 0, 6, 3, 6), "validation": None}
+        ).status_code
+        == 409
+    )
+    assert put(["a"]).status_code == 200
+    assert put(["a"], 1).status_code == 409  # nothing would change
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/validations").status_code == 404
+
+
 # ----------------------------------------------------------------------------------- formula audit
 def test_audit_finds_a_typed_number_among_formulas(tuser: Session) -> None:
     d = Doc(tuser, "real")

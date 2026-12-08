@@ -7,14 +7,14 @@ export const AREA_KEYS = ["data", "analyze", "format", "review", "share"] as con
 export type AreaKey = (typeof AREA_KEYS)[number];
 
 export type TaskKey =
-  | "operations" | "tables" | "filter" | "find" | "freeze" | "structure"
+  | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation"
   | "charts" | "pivot" | "group"
   | "history" | "explain" | "health" | "report"
   | "export" | "tools";
 
 /** Which tasks sit in which area, in the order they are shown. Every task appears in exactly one area. */
 export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
-  data: ["operations", "tables", "filter", "find", "freeze", "structure"],
+  data: ["operations", "tables", "filter", "find", "freeze", "structure", "validation"],
   analyze: ["charts", "pivot", "group"],
   format: [],
   review: ["history", "explain", "health", "report"],
@@ -22,7 +22,7 @@ export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
 };
 
 export const TASK_ICONS: Record<TaskKey, IconName> = {
-  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure",
+  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation",
   charts: "charts", pivot: "tables", group: "structure",
   history: "history", explain: "explain", health: "health", report: "report",
   export: "export", tools: "tools",

@@ -20,8 +20,10 @@ from gridora_contracts.models import (
     CompatibilityReport,
     Delta,
     Range,
+    SheetMetaDelta,
     SheetPatch,
     UnmergePlan,
+    Validation,
     Window,
     Workbook,
 )
@@ -143,6 +145,41 @@ class GridoraEngine:
         from .find import find_cells
 
         return find_cells(self, wb, sheet_id, query, **opts)
+
+    # ------------------------------------------------------------------------------ data validation (v0.15.0)
+    def _validations(self, sheet: SheetState, sheet_id: str) -> list[Validation]:
+        """The sheet's rules, read from the file's sheet tail the first time they are needed."""
+        if sheet.validations is None:
+            found: list[Validation] = []
+            try:
+                from .xlsx import dvxml
+                from .xlsx.exporter import _source_of
+
+                src = _source_of(sheet)
+                tail = bytes(src.mm[src.close_end : src.size]) if src.mm is not None else b""
+                found = dvxml.read(tail, sheet_id)
+            except GridoraEngineError:
+                found = []  # CSV, or a sheet whose layout cannot be patched: no rules known
+            sheet.validations = found
+        return list(sheet.validations)
+
+    def get_validations(self, wb: WorkbookHandle, sheet_id: str) -> list[Validation]:
+        return self._validations(self._merge_sheet(wb, sheet_id), sheet_id)
+
+    def set_validations(self, wb: WorkbookHandle, sheet_id: str, after: list[Validation]) -> SheetMetaDelta:
+        """Replace the sheet's rules; the delta (before = what was there) makes it undoable."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "validation.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        before = self._validations(sheet, sheet_id)
+        delta = SheetMetaDelta(sheet_id=sheet_id, before=before, after=list(after))
+        self._apply_meta(sheet, delta.after)
+        return delta
+
+    @staticmethod
+    def _apply_meta(sheet: SheetState, rules: list[Validation]) -> None:
+        sheet.validations = list(rules)
+        sheet.validations_dirty = True
 
     # ------------------------------------------------------------------------------------ merged cells (v0.11.0)
     def get_merges(self, wb: WorkbookHandle, sheet_id: str) -> list[Range]:
@@ -339,6 +376,11 @@ class GridoraEngine:
             from .structure import apply_structure
 
             apply_structure(self, wb, delta, inverse)
+            return
+        if delta.kind == "sheet_meta":
+            sheet = self._merge_sheet(wb, delta.sheet_id)
+            self._validations(sheet, delta.sheet_id)  # make sure the file's own rules were read before they are replaced
+            self._apply_meta(sheet, delta.before if inverse else delta.after)
             return
         if delta.kind != "cell_patch":
             raise validation_failed("delta.unsupported_kind", "This kind of change is not supported yet.")
