@@ -50,7 +50,8 @@ export function AreaBar({ area, onArea, tasks, children }: {
         ))}
       </div>
       <div id="area-panel" role="tabpanel" aria-labelledby={`area-tab-${area}`} className="wbs-area-body">
-        {area === "format" ? children : (
+        {area === "format" ? children : null}
+        {AREAS[area].length > 0 ? (
           <div className="wbs-area-tasks" role="toolbar" aria-label={t(`area.${area}`)}>
             {AREAS[area].flatMap((k) => {
               const task = tasks[k];
@@ -65,7 +66,7 @@ export function AreaBar({ area, onArea, tasks, children }: {
               )] : [];
             })}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

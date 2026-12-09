@@ -167,7 +167,7 @@ def _array_ref(sheet: SheetState, key: int) -> str | None:
 def sheet_chunks(
     src: SheetSource, sheet: SheetState, strings: StringTable, new_dimension: str | None,
     hidden_rows: dict[int, bool] | None = None, autofilter: bytes | None = None, merge_cells: bytes | None = None,
-    validations: bytes | None = None,
+    validations: bytes | None = None, cond_formats: bytes | None = None,
 ) -> Iterator[bytes]:
     """The patched worksheet XML: original bytes with the rows that contain edits rebuilt. `hidden_rows` maps
     rows whose hidden state changed (a header filter) to their new state; `autofilter` is the sheet's new
@@ -223,7 +223,7 @@ def sheet_chunks(
     for a in range(cursor, src.data_end, _COPY):
         yield bytes(mm[a : min(a + _COPY, src.data_end)])
     yield b"</sheetData>"  # the original closing tag (or the one the self-closing form lacked)
-    if autofilter is not None or merge_cells is not None or validations is not None:  # what follows sheetData is small: read whole
+    if autofilter is not None or merge_cells is not None or validations is not None or cond_formats is not None:  # what follows sheetData is small: read whole
         from .afxml import patch_merges, patch_tail
 
         tail = bytes(mm[src.close_end : src.size])
@@ -235,6 +235,10 @@ def sheet_chunks(
             from .dvxml import patch as patch_validations
 
             tail = patch_validations(tail, validations)
+        if cond_formats is not None:
+            from .cfxml import patch as patch_cf
+
+            tail = patch_cf(tail, cond_formats)
         yield tail
         return
     for a in range(src.close_end, src.size, _COPY):

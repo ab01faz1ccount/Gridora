@@ -21,8 +21,9 @@ export const isDateCode = (code: string | null | undefined): boolean => Boolean(
 
 const ALIGN_KEY = { left: "format.align.left", center: "format.align.center", right: "format.align.right" } as const;
 
-export function FormatBar({ look, onChange, onAuto, disabled }: {
-  look: StyleInfo | undefined; onChange: (change: FormatChange) => void; onAuto?: (fn: AutoFunction) => void; disabled?: boolean;
+export function FormatBar({ look, onChange, onAuto, onMerge, disabled }: {
+  look: StyleInfo | undefined; onChange: (change: FormatChange) => void; onAuto?: (fn: AutoFunction) => void;
+  onMerge?: () => void; disabled?: boolean;
 }) {
   const t = useT();
   const font = look?.font_name ?? "";
@@ -75,6 +76,9 @@ export function FormatBar({ look, onChange, onAuto, disabled }: {
       ))}
       <Button onClick={() => onChange({ wrap: !look?.wrap })} aria-pressed={look?.wrap ?? false} aria-label={t("format.wrap")}
         title={t("format.wrap")} disabled={disabled}>↵</Button>
+      {onMerge ? (
+        <Button onClick={onMerge} aria-label={t("format.merge")} title={t("format.merge")} disabled={disabled}>⊞</Button>
+      ) : null}
       <select aria-label={t("format.numberFormat")} value={showCode ? "custom" : nf} disabled={disabled}
         onChange={(e) => {
           if (e.target.value === "custom") return setCustomOpen(true);

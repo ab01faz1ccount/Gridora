@@ -1,6 +1,6 @@
 // Calls behind the Save/Export, Data Table, chart and saved-tool panels.
 import type {
-  AuditResult, ValidationList, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
+  AuditResult, ConditionalFormatList, ConditionalLook, ValidationList, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
   SuggestionRequest, SuggestionResult,
 } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -93,3 +93,13 @@ export function findInSheet(
     },
   });
 }
+
+export const getConditionalFormats = (workbookId: string, sheetId: string) =>
+  api.get<ConditionalFormatList>(`/workbooks/${workbookId}/sheets/${sheetId}/conditional-formats`);
+export const getConditionalLook = (
+  workbookId: string, sheetId: string, w: { r0: number; c0: number; rows: number; cols: number },
+) => api.get<ConditionalLook>(`/workbooks/${workbookId}/sheets/${sheetId}/conditional-look`, { query: w });
+
+/** Every merged range of a sheet (the count-only `listMerges` above asks for one). */
+export const getMergeRanges = (workbookId: string, sheetId: string) =>
+  api.get<MergeList>(`/workbooks/${workbookId}/sheets/${sheetId}/merges`, { query: { limit: 2000 } });

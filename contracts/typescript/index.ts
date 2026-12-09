@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.15.0";
+export const CONTRACT_VERSION = "0.17.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -118,6 +118,17 @@ export interface Validation {
   allow_blank?: boolean; show_dropdown?: boolean; show_error?: boolean; error_title?: string | null; error?: string | null;
   prompt_title?: string | null; prompt?: string | null; error_style?: "stop" | "warning" | "information"; editable?: boolean;
 }
+/** v0.16.0: a conditional-format rule. The app makes cellIs / containsText / duplicateValues / uniqueValues rules; others are kept as they are. */
+export interface ConditionalFormat {
+  ranges: Range[]; kind: "cellIs" | "containsText" | "duplicateValues" | "uniqueValues" | "other";
+  operator?: string | null; formula1?: string | null; formula2?: string | null; text?: string | null;
+  fill_color?: string | null; font_color?: string | null; bold?: boolean; stop_if_true?: boolean;
+  dxf_id?: number | null; raw?: string | null; editable?: boolean;
+}
+export interface ConditionalFormatList { sheet_id: string; rules: ConditionalFormat[] }
+export interface SetConditionalFormatRequest { base_seq: number; range: Range; rule?: ConditionalFormat | null }
+export interface CellLook { r: number; c: number; fill_color?: string | null; font_color?: string | null; bold?: boolean }
+export interface ConditionalLook { sheet_id: string; row0: number; col0: number; rows: number; cols: number; cells: CellLook[] }
 export interface ValidationList { sheet_id: string; validations: Validation[] }
 export interface SetValidationRequest { base_seq: number; range: Range; validation?: Validation | null }
 
@@ -126,7 +137,7 @@ export type Delta =
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
   | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }
-  | { kind: "sheet_meta"; sheet_id: string; what: "validations"; before: Validation[]; after: Validation[] };
+  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[] };
 
 export interface OperationResult {
   status: "ok" | "error"; affected: { cells?: number; rows?: number };
@@ -221,6 +232,8 @@ export interface CellHistory { sheet_id: string; r: number; c: number; changes: 
 /** v0.11.0: merged ranges of a sheet; `total` can exceed the listed ranges. Unmerge copies the top-left value into the rest. */
 export interface MergeList { total: number; ranges: Range[] }
 /** `CellPatchDelta.merges_removed` (v0.11.0) lists [r0, c0, r1, c1] of each merge a change removed. */
+/** v0.17.0: merge a range; refused with `merge.would_clear` unless `confirm_clear` when other cells hold values. */
+export interface MergeRequest { base_seq: number; range: Range; confirm_clear?: boolean }
 export interface UnmergeRequest { base_seq: number; fill?: boolean; ranges?: Range[] | null }
 
 /** v0.10.0: what a cell holds and, for an error, why (rule based, read only). `kind` of a cause is a key to translate. */

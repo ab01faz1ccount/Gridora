@@ -3,7 +3,14 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request
-from gridora_contracts import FormulaAuditor, FormulaExplainer, MergeEngine, ValidationEngine
+from gridora_contracts import (
+    ConditionalFormatEngine,
+    FormulaAuditor,
+    FormulaExplainer,
+    MergeEngine,
+    MergeMakerEngine,
+    ValidationEngine,
+)
 from gridora_contracts.models import (
     AuditResult,
     CellEditRequest,
@@ -11,6 +18,8 @@ from gridora_contracts.models import (
     CellsChangedResult,
     CellWindow,
     CompatibilityReport,
+    ConditionalFormatList,
+    ConditionalLook,
     DateColumn,
     DateColumns,
     ErrorDetail,
@@ -23,7 +32,9 @@ from gridora_contracts.models import (
     FrozenRequest,
     Job,
     MergeList,
+    MergeRequest,
     SetCalendarRequest,
+    SetConditionalFormatRequest,
     SetValidationRequest,
     SheetMeta,
     StructureRequest,
@@ -41,6 +52,7 @@ from ...core.errors import DomainError
 from ...db.models import JobRow, StoredFile, WorkbookRow
 from ...db.repos.owned import get_owned
 from ...db.session import get_db
+from ...services import cond_formats as cond_format_service
 from ...services import exports as exports_service
 from ...services import history as history_service
 from ...services import validations as validation_service
@@ -208,6 +220,103 @@ def _need_validation(st: Any) -> None:
         )
 
 
+def _need_cond_formats(st: Any) -> None:
+    if not isinstance(st.services.engine, ConditionalFormatEngine):
+        raise DomainError(
+            "bad_request",
+            "This engine version does not support colour rules.",
+            details=[ErrorDetail(code="engine.not_implemented", message="conditional_formats")],
+        )
+
+
+@router.get(
+    "/workbooks/{id}/sheets/{sheet_id}/conditional-formats",
+    response_model=Envelope[ConditionalFormatList],
+)
+async def list_conditional_formats(
+    id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
+) -> Envelope[ConditionalFormatList]:
+    """The conditional-format (colour) rules of a sheet, first rule first."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_cond_formats(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    found = await st.copies.call(
+        entry, st.services.engine.get_conditional_formats, entry.handle, entry.to_engine(sheet_id)
+    )
+    fixed = [
+        r.model_copy(
+            update={"ranges": [x.model_copy(update={"sheet_id": sheet_id}) for x in r.ranges]}
+        )
+        for r in found
+    ]
+    return ok(request, ConditionalFormatList(sheet_id=sheet_id, rules=fixed))
+
+
+@router.put(
+    "/workbooks/{id}/sheets/{sheet_id}/conditional-formats",
+    response_model=Envelope[CellsChangedResult],
+)
+async def set_conditional_format(
+    id: str, sheet_id: str, body: SetConditionalFormatRequest, request: Request, ctx: Ctx, db: Db
+) -> Envelope[CellsChangedResult]:
+    """Put a colour rule on a range (or take the rules off it): one undoable history entry."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_cond_formats(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    return ok(
+        request,
+        await cond_format_service.apply_conditional_format(
+            db, st.services, st.copies, row, entry, sheet_id, body
+        ),
+    )
+
+
+@router.get(
+    "/workbooks/{id}/sheets/{sheet_id}/conditional-look", response_model=Envelope[ConditionalLook]
+)
+async def conditional_look(
+    id: str,
+    sheet_id: str,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+    r0: Annotated[int, Query(ge=0)],
+    c0: Annotated[int, Query(ge=0)],
+    rows: Annotated[int, Query(ge=1, le=1000)],
+    cols: Annotated[int, Query(ge=1, le=100)],
+) -> Envelope[ConditionalLook]:
+    """The colours the rules give to the cells of a window (only cells that get one are listed)."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_cond_formats(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    look = await st.copies.call(
+        entry,
+        st.services.engine.conditional_look,
+        entry.handle,
+        entry.to_engine(sheet_id),
+        r0,
+        c0,
+        rows,
+        cols,
+    )
+    return ok(request, look.model_copy(update={"sheet_id": sheet_id}))
+
+
 @router.get(
     "/workbooks/{id}/sheets/{sheet_id}/validations", response_model=Envelope[ValidationList]
 )
@@ -352,6 +461,35 @@ async def list_merges(
     )
     public = [m.model_copy(update={"sheet_id": sheet_id}) for m in found[:limit]]
     return ok(request, MergeList(total=len(found), ranges=public))
+
+
+@router.post("/workbooks/{id}/sheets/{sheet_id}/merge", response_model=Envelope[CellsChangedResult])
+async def merge_cells(
+    id: str,
+    sheet_id: str,
+    body: MergeRequest,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+) -> Envelope[CellsChangedResult]:
+    """Merge a range into one cell, keeping the top-left value (one entry)."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    if not isinstance(st.services.engine, MergeMakerEngine):
+        raise DomainError(
+            "bad_request",
+            "This engine version cannot merge cells.",
+            details=[ErrorDetail(code="engine.not_implemented", message="merge")],
+        )
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    result = await history_service.apply_merge(
+        db, st.services, st.copies, row, entry, sheet_id, body
+    )
+    return ok(request, result)
 
 
 @router.post(

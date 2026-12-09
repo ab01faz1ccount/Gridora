@@ -7,7 +7,7 @@ export const AREA_KEYS = ["data", "analyze", "format", "review", "share"] as con
 export type AreaKey = (typeof AREA_KEYS)[number];
 
 export type TaskKey =
-  | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation"
+  | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation" | "condformat"
   | "charts" | "pivot" | "group"
   | "history" | "explain" | "health" | "report"
   | "export" | "tools";
@@ -16,20 +16,20 @@ export type TaskKey =
 export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
   data: ["operations", "tables", "filter", "find", "freeze", "structure", "validation"],
   analyze: ["charts", "pivot", "group"],
-  format: [],
+  format: ["condformat"],
   review: ["history", "explain", "health", "report"],
   share: ["export", "tools"],
 };
 
 export const TASK_ICONS: Record<TaskKey, IconName> = {
-  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation",
+  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat",
   charts: "charts", pivot: "tables", group: "structure",
   history: "history", explain: "explain", health: "health", report: "report",
   export: "export", tools: "tools",
 };
 
-/** Tasks that open the task search on a word instead of a panel of their own. */
-export const SEARCH_TASKS: Partial<Record<TaskKey, string>> = { pivot: "pivot", group: "group" };
+/** Tasks that open the task search on a word instead of a panel of their own ("pivot" opens the pivot form itself). */
+export const SEARCH_TASKS: Partial<Record<TaskKey, string>> = { group: "group" };
 
 export function readArea(): AreaKey {
   const v = readChoice("area");

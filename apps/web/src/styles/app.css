@@ -347,6 +347,9 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .wbs-filter-list .check { padding: 2px 0; }
 .wbs-filter-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 
+/* ---- colour rules (P7b) ---- */
+.condformat-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.condformat-swatch { display: inline-block; min-inline-size: 2.2em; padding: 0 6px; text-align: center; border: 1px solid var(--border); border-radius: 3px; }
 /* ---- five areas (P9): tabs, and the tasks of the chosen area under them ---- */
 .wbs-areas { background: var(--chrome); border-block-end: 1px solid var(--border); }
 .wbs-area-tabs { display: flex; gap: 2px; padding: 4px 12px 0; }
@@ -358,3 +361,6 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .wbs-area-tasks [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .wbs-area-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wbs-areas .wbs-format { border-block-end: 0; background: transparent; }
+
+/* a merged cell is drawn over the cells it covers; they are not drawn */
+.gv-merged { z-index: 1; background: var(--bg, canvas); white-space: normal; line-height: 1.3; padding-block: 2px; }

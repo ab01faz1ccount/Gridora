@@ -4,6 +4,7 @@ import { ApiError } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { openFile, useFiles, useWorkspace } from "@/api/hooks";
 import { navigate } from "@/app/router";
+import { useTools } from "@/api/panels";
 import { Button } from "@/components/Button";
 import { DropZone } from "@/features/import/DropZone";
 import { ImportCard } from "@/features/import/ImportCard";
@@ -33,6 +34,11 @@ export function WorkspaceDetailPage({ id }: { id: string }) {
     setPanel("report");
     navigate(`/workbooks/${workbookId}`);
   };
+  const showTools = (workbookId: string) => {
+    setPanel("tools");
+    navigate(`/workbooks/${workbookId}`);
+  };
+  const toolCount = useTools().data?.length ?? 0;
 
   async function openStored(fileId: string) {
     try {
@@ -81,7 +87,7 @@ export function WorkspaceDetailPage({ id }: { id: string }) {
       {entries.length > 0 ? (
         <ul className="import-list" aria-live="polite">
           {entries.map((e) => (
-            <ImportCard key={e.key} entry={e} onOpenWorkbook={openWorkbook} onShowReport={showReport} />
+            <ImportCard key={e.key} entry={e} onOpenWorkbook={openWorkbook} onShowReport={showReport} onOpenTools={showTools} toolCount={toolCount} />
           ))}
         </ul>
       ) : null}

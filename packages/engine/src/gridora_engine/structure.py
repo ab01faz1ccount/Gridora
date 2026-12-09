@@ -57,6 +57,11 @@ def _check_package(state: WorkbookState, sheet: SheetState) -> None:
             "structure.unsupported_feature",
             "This sheet has drop-down lists made here: save first, then rows and columns can be inserted or deleted.",
         )
+    if sheet.cond_formats_dirty:
+        raise _refuse(
+            "structure.unsupported_feature",
+            "This sheet has colour rules made here: save first, then rows and columns can be inserted or deleted.",
+        )
     if sheet.merges_dirty:
         raise _refuse(
             "structure.unsupported_feature",

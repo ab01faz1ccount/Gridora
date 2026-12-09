@@ -115,6 +115,9 @@ def _split(data: bytes) -> dict[str, Any] | None:
 
 def read_book(data: bytes, table: StyleInfo) -> None:
     """Fill table.props (and codes) from styles.xml; leaves props None when it cannot be read."""
+    from .cfxml import read_dxfs
+
+    table.dxfs = read_dxfs(data)
     sec = _split(data)
     if sec is None:
         return
