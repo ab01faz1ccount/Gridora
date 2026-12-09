@@ -3,13 +3,15 @@
 // everything advanced sits in one collapsed section that shows only what the chosen chart type can use.
 import type { ChartColumnProfile, ChartSpec } from "@contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { errorKey } from "@/api/errors";
 import { createChart, previewChart, profileChartSource, updateChart } from "@/api/panels";
 import { Button } from "@/components/Button";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs } from "@/state/prefs";
 import { ChartView } from "./ChartView";
+import { Chart3D } from "./chart3d/Chart3D";
+import { detect3D, MAX_BARS_3D, TYPES_3D } from "./chart3d/capability";
 import {
   AGGREGATES, FILTER_OPS, GROUPS, KINDS, capabilities, draftFromSuggestion, draftToSpec, isTime, missing, newDraft,
   problemOf, specToDraft, switchType, withDisplayCalendar, type Draft, type DraftFilter, type Field, type Kind, type Problem,
@@ -65,6 +67,10 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
 
   const ctx = useMemo(() => (source ? { documentId, source, columns: cols } : null), [documentId, source, cols]);
   const spec = useMemo(() => (draft && ctx ? draftToSpec(draft, ctx, initial?.id) : null), [draft, ctx, initial?.id]);
+  const [view3d, setView3d] = useState(false);
+  const [failed3d, setFailed3d] = useState(false);
+  const [cap3d] = useState(() => detect3D());
+  const fail3d = useCallback(() => setFailed3d(true), []);
   const need = draft ? missing(draft) : [];
   const ready = Boolean(spec) && need.length === 0;
   const debounced = useDebounced(spec, 350);
@@ -73,6 +79,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     enabled: ready && Boolean(debounced), retry: false, placeholderData: keepPreviousData,
     queryFn: () => previewChart(documentId, debounced!),
   });
+  const ok3d = cap3d.level !== "unsupported" && (preview.data?.categories.length ?? 0) <= MAX_BARS_3D;
   const problem: Problem | null = (preview.isError && draft ? problemOf(preview.error, draft, cols) : null) ?? saveProblem;
 
   if (!source) return <p className="muted">{t("charts.needRange")}</p>;
@@ -356,7 +363,20 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
       <div className="chart-page-body">
         <div className="chart-big card" aria-live="polite">
           {ready && preview.isFetching ? <p className="muted" role="status">{t("charts.previewing")}</p> : null}
-          {ready && preview.data && !preview.isError ? <ChartView spec={spec} data={preview.data} /> : null}
+          {ready && preview.data && !preview.isError && TYPES_3D.has(spec.type) ? (
+            <div className="chart3d-bar">
+              <Button
+                aria-pressed={view3d && ok3d}
+                disabled={!ok3d}
+                title={t(!ok3d ? (cap3d.level === "unsupported" ? "charts.view3d.unsupported" : "charts.view3d.tooMany") : cap3d.level === "limited" ? "charts.view3d.limited" : "charts.view3d.info")}
+                onClick={() => { setView3d((v) => !v); setFailed3d(false); }}
+              >{t("charts.view3d.toggle")}</Button>
+            </div>
+          ) : null}
+          {ready && preview.data && !preview.isError ? (view3d && ok3d && !failed3d && TYPES_3D.has(spec.type)
+            ? <Chart3D spec={spec} data={preview.data} cap={cap3d} onFail={fail3d} />
+            : <ChartView spec={spec} data={preview.data} />) : null}
+          {failed3d ? <p className="muted" role="status">{t("charts.view3d.failed")}</p> : null}
           {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
         </div>
         <form className="card chart-settings cb" aria-label={t("chartPage.settings")} onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
