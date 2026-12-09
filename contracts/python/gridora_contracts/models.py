@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.19.0"
+CONTRACT_VERSION = "0.20.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -353,6 +353,16 @@ class SheetPatch(_Base):
     after: list[Cell]
 
 
+BorderLineStyle = Literal["thin", "medium", "thick", "dashed", "dotted", "double", "hair"]
+
+
+class BorderEdge(_Base):
+    """v0.20.0: one side of a cell's border."""
+
+    style: BorderLineStyle
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")   # None = automatic (black)
+
+
 class StyleInfo(_Base):
     """Resolved formatting for one style id (Cell.s). Optional engine extension."""
 
@@ -369,6 +379,10 @@ class StyleInfo(_Base):
     halign: Optional[Literal["left", "center", "right", "justify"]] = None
     wrap: bool = False
     base_id: Optional[int] = None  # derived formats only: the imported format this one was made from
+    border_left: Optional[BorderEdge] = None    # v0.20.0
+    border_right: Optional[BorderEdge] = None
+    border_top: Optional[BorderEdge] = None
+    border_bottom: Optional[BorderEdge] = None
 
 
 class CellPatchDelta(_Base):
@@ -1044,6 +1058,16 @@ class FindResult(_Base):  # v0.7.0
     truncated: bool = False  # there are more matches after the last one
 
 
+class BorderChange(_Base):
+    """v0.20.0: borders for the cells of a range, as Excel's border menu does. `all`: every side of every cell;
+    `outer`: the outline of the range; `top`/`bottom`/`left`/`right`: that side of the range; `inside`: the lines
+    between cells; `none`: take every border off the cells."""
+
+    preset: Literal["all", "outer", "top", "bottom", "left", "right", "inside", "none"]
+    style: BorderLineStyle = "thin"
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
 class FormatChange(_Base):
     """What to change; a field that is not sent stays as it is, null puts the default back."""
 
@@ -1058,6 +1082,7 @@ class FormatChange(_Base):
     fill_color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     halign: Optional[Literal["left", "center", "right", "justify"]] = None
     wrap: Optional[bool] = None
+    borders: Optional[BorderChange] = None    # v0.20.0
 
 
 class FormatRequest(_Base):

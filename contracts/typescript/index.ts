@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.19.0";
+export const CONTRACT_VERSION = "0.20.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -270,15 +270,21 @@ export const ERROR_CODES = [
   "unsupported_workbook", "import_failed", "rate_limited", "internal_error",
 ] as const;
 
+/** v0.20.0: one side of a cell border. */
+export type BorderLineStyle = "thin" | "medium" | "thick" | "dashed" | "dotted" | "double" | "hair";
+export interface BorderEdge { style: BorderLineStyle; color?: string | null }
+export interface BorderChange { preset: "all" | "outer" | "top" | "bottom" | "left" | "right" | "inside" | "none"; style?: BorderLineStyle; color?: string | null }
 export interface StyleInfo {
   id: number; number_format?: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean;
   font_name?: string; font_size?: number; font_color?: string; fill_color?: string;
   halign?: "left" | "center" | "right" | "justify"; wrap: boolean; base_id?: number;
+  border_left?: BorderEdge | null; border_right?: BorderEdge | null; border_top?: BorderEdge | null; border_bottom?: BorderEdge | null;
 }
 export interface FormatChange {
   number_format?: string | null; bold?: boolean | null; italic?: boolean | null; underline?: boolean | null; strike?: boolean | null;
   font_name?: string | null; font_size?: number | null; font_color?: string | null; fill_color?: string | null;
   halign?: "left" | "center" | "right" | "justify" | null; wrap?: boolean | null;
+  borders?: BorderChange | null;
 }
 export interface FormatRequest { base_seq: number; range: Range; change: FormatChange }
 export interface SheetLayout {
