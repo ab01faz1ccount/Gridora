@@ -28,7 +28,7 @@ import type { DataSource } from "./datasource";
 import {
   columnLetters,
   makeScroller,
-  hiddenAxis,
+  heightAxis,
   variableAxis,
   visibleRange,
   type Axis,
@@ -41,6 +41,8 @@ import { pasteEdits, toTsv } from "./clipboard";
 import type { CellEdit } from "@contracts";
 
 export const ROW_H = 26;
+const MIN_ROW_PX = 8;
+const MAX_ROW_PX = 545; // 409 points
 export const COL_W = 110;
 export const HEADER_H = 28;
 export const HEADER_W = 64;
@@ -95,6 +97,10 @@ export interface GridProps {
   styles?: StyleStore;
   /** Merged ranges (0-based, both ends included): the top-left cell is drawn over the whole range, the others not at all. */
   merges?: readonly { r0: number; c0: number; r1: number; c1: number }[];
+  /** Custom row heights in pixels (row index -> height); rows without one have the default height. */
+  rowHeights?: Readonly<Record<number, number>>;
+  /** A row border was dragged (rows get `px`) or double-clicked (px null: the default again). */
+  onRowHeight?: (rows: number[], px: number | null) => void;
   /** Colours the colour rules give to a cell; they win over the cell's own format. */
   condLook?: (r: number, c: number) => CSSProperties | undefined;
   /** The rows and columns in view (with overscan), told again whenever they change. */
@@ -120,6 +126,7 @@ interface CellEditorProps {
   top: number;
   start: number;
   w: number;
+  h?: number;
   initial: string;
   label: string;
   onKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>, draft: string) => void;
@@ -139,7 +146,7 @@ function CellEditor(p: CellEditorProps) {
   return (
     // The box is positioned in the grid's own direction. The input inside has dir="auto" (its text may be Latin
     // or Persian), and a logical offset on the input itself would flip with that and land on the wrong side.
-    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: ROW_H }}>
+    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: p.h ?? ROW_H }}>
       <input ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -190,7 +197,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 
 export function Grid({
   source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, colWidth, onSelectionChange, label,
-  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges,
+  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
 }: GridProps) {
   const t = useT();
   const prefs = usePrefs();
@@ -206,7 +213,12 @@ export function Grid({
   useSyncExternalStore(styles?.subscribe ?? noSubscribe, styles?.getVersion ?? zero);
 
   // geometry
-  const rows = useMemo(() => hiddenAxis(source.rowCount, ROW_H, hidden ?? []), [source.rowCount, hidden]);
+  // a row border being dragged shows its new height at once; it is saved when the pointer is released
+  const [dragH, setDragH] = useState<Record<number, number>>({});
+  const heights = useMemo(() => ({ ...rowHeights, ...dragH }), [rowHeights, dragH]);
+  const rows = useMemo(
+    () => heightAxis(source.rowCount, ROW_H, hidden ?? [], heights), [source.rowCount, hidden, heights],
+  );
   // widths changed by dragging a column border (kept while the sheet is open, not saved)
   const [widths, setWidths] = useState<Record<number, number>>({});
   const cols: Axis = useMemo(
@@ -306,7 +318,7 @@ export function Grid({
       if (!el) return;
       // vertical (through the scroll mapping)
       const rowTop = rows.offset(p.r);
-      const rowBottom = rowTop + ROW_H;
+      const rowBottom = rowTop + rows.size(p.r);
       const curTop = scroller.toContent(el.scrollTop);
       if (p.r >= fr) {
         if (rowTop < curTop + frozenH) el.scrollTop = scroller.toScroll(rowTop - frozenH);
@@ -516,6 +528,35 @@ export function Grid({
     window.addEventListener("pointerup", stop);
     window.addEventListener("pointercancel", stop);
   };
+  /** The rows a border drag applies to: the selected rows when this row is among them, else just this row. */
+  const rowsFor = (r: number): number[] => {
+    const hit = ranges.find((b) => r >= b.r0 && r <= b.r1 && b.c0 <= 0 && b.c1 >= source.colCount - 1);
+    const lo = hit ? hit.r0 : r;
+    const hi = hit ? Math.min(hit.r1, lo + 4999) : r;
+    return Array.from({ length: hi - lo + 1 }, (_v, i) => lo + i);
+  };
+  const startRowResize = (r: number, e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startY = e.clientY;
+    const startH = rows.size(r);
+    let last = startH;
+    const move = (ev: PointerEvent) => {
+      last = Math.min(MAX_ROW_PX, Math.max(MIN_ROW_PX, Math.round(startH + ev.clientY - startY)));
+      setDragH({ [r]: last });
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      setDragH({});
+      if (last !== startH) onRowHeight?.(rowsFor(r), last);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  };
+  const resetRowHeight = (r: number) => onRowHeight?.(rowsFor(r), null);
   const resetWidth = (c: number) =>
     setWidths((prev) => {
       const next = { ...prev };
@@ -596,7 +637,7 @@ export function Grid({
     return (
       <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
         w={merge ? cols.offset(merge.c1 + 1) - cols.offset(merge.c0) : cols.size(c)}
-        h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : undefined}
+        h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : heights[r] !== undefined ? rows.size(r) : undefined}
         text={d.text} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
         selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
@@ -612,8 +653,9 @@ export function Grid({
     if (r >= fr) {
       rowHeaders.push(
         <div key={r} className={"gv-rowhdr-cell" + (ranges.some((b) => r >= b.r0 && r <= b.r1) ? " gv-hdr-selected" : "")}
-          style={{ top, blockSize: ROW_H }} data-hdr-r={r} aria-hidden="true">
+          style={{ top, blockSize: rows.size(r) }} data-hdr-r={r} aria-hidden="true">
           {r + 1}
+          {onRowHeight ? <div className="gv-rowgrip" onPointerDown={(e) => startRowResize(r, e)} onDoubleClick={() => resetRowHeight(r)} /> : null}
         </div>,
       );
     }
@@ -639,7 +681,7 @@ export function Grid({
     if (rows.isHidden(r)) continue;
     topHeaders.push(
       <div key={r} className={"gv-rowhdr-cell" + (ranges.some((b) => r >= b.r0 && r <= b.r1) ? " gv-hdr-selected" : "")}
-        style={{ top: rows.offset(r), blockSize: ROW_H }} data-hdr-r={r} aria-hidden="true">{r + 1}</div>,
+        style={{ top: rows.offset(r), blockSize: rows.size(r) }} data-hdr-r={r} aria-hidden="true">{r + 1}</div>,
     );
     const row = [];
     for (let c = Math.max(cr.first, fc); c <= cr.last; c++) row.push(cellAt(r, c, rows.offset(r), cols.offset(c) - cols.offset(Math.max(cr.first, fc))));
@@ -679,7 +721,7 @@ export function Grid({
 
   const editorAt = (top: number, start: number) => editing ? (
     <CellEditor key={`${editing.r}:${editing.c}`} initial={initial} label={t("grid.cellEditor")} top={top} start={start}
-      w={cols.size(editing.c)} onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} />
+      w={cols.size(editing.c)} h={rows.size(editing.r)} onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} />
   ) : null;
   const inFrozenCorner = editing && editing.r < fr && editing.c < fc;
   const inFrozenTop = editing && editing.r < fr && editing.c >= fc && editing.c >= cr.first && editing.c <= cr.last;
@@ -741,7 +783,7 @@ export function Grid({
                   Math.max(cr.first, fc), cr.last) : null}
               {onFill && !editing && bounds.r1 >= rr.first && bounds.r1 <= rr.last && bounds.c1 >= cr.first && bounds.c1 <= cr.last ? (
                 <div className="gv-fill-handle" data-fill-handle="" aria-hidden="true" onPointerDown={startFill}
-                  style={{ top: rows.offset(bounds.r1) - rows.offset(rr.first) + ROW_H - 5,
+                  style={{ top: rows.offset(bounds.r1) - rows.offset(rr.first) + rows.size(bounds.r1) - 5,
                     insetInlineStart: cols.offset(bounds.c1) - cols.offset(cr.first) + cols.size(bounds.c1) - 5 }} />
               ) : null}
               {fillPlan ? (

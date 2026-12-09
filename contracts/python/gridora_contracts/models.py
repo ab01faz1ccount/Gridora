@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.17.0"
+CONTRACT_VERSION = "0.20.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -353,6 +353,16 @@ class SheetPatch(_Base):
     after: list[Cell]
 
 
+BorderLineStyle = Literal["thin", "medium", "thick", "dashed", "dotted", "double", "hair"]
+
+
+class BorderEdge(_Base):
+    """v0.20.0: one side of a cell's border."""
+
+    style: BorderLineStyle
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")   # None = automatic (black)
+
+
 class StyleInfo(_Base):
     """Resolved formatting for one style id (Cell.s). Optional engine extension."""
 
@@ -369,6 +379,10 @@ class StyleInfo(_Base):
     halign: Optional[Literal["left", "center", "right", "justify"]] = None
     wrap: bool = False
     base_id: Optional[int] = None  # derived formats only: the imported format this one was made from
+    border_left: Optional[BorderEdge] = None    # v0.20.0
+    border_right: Optional[BorderEdge] = None
+    border_top: Optional[BorderEdge] = None
+    border_bottom: Optional[BorderEdge] = None
 
 
 class CellPatchDelta(_Base):
@@ -463,11 +477,14 @@ class SheetMetaDelta(_Base):
 
     kind: Literal["sheet_meta"] = "sheet_meta"
     sheet_id: str
-    what: Literal["validations", "conditional_formats"] = "validations"
+    what: Literal["validations", "conditional_formats", "row_heights"] = "validations"
     before: list[Validation] = Field(default_factory=list)
     after: list[Validation] = Field(default_factory=list)
     cf_before: list[ConditionalFormat] = Field(default_factory=list)   # v0.16.0
     cf_after: list[ConditionalFormat] = Field(default_factory=list)    # v0.16.0
+    # v0.18.0 (what = row_heights): the rows' custom heights in points, 0-based row -> height; absent = the default height
+    rh_before: dict[int, float] = Field(default_factory=dict)
+    rh_after: dict[int, float] = Field(default_factory=dict)
 
 
 class ValidationList(_Base):
@@ -481,6 +498,20 @@ class SetValidationRequest(_Base):
     base_seq: int = Field(ge=0)
     range: Range
     validation: Optional[Validation] = None
+
+
+MIN_ROW_HEIGHT = 4.0      # points; a row can be made smaller only by hiding it
+MAX_ROW_HEIGHT = 409.0    # Excel's limit
+
+
+class SetRowHeightsRequest(_Base):
+    """v0.18.0: give `rows` (0-based) a custom height in points, or the default height again when `height` is null.
+    One undoable history entry."""
+
+    base_seq: int = Field(ge=0)
+    sheet_id: str = ""
+    rows: list[int] = Field(min_length=1, max_length=5000)
+    height: Optional[float] = Field(default=None, ge=MIN_ROW_HEIGHT, le=MAX_ROW_HEIGHT)
 
 
 class ConditionalFormatList(_Base):
@@ -980,6 +1011,31 @@ class SheetLayout(_Base):
     merges: list[Range] = []
 
 
+# ------------------------------------------------- share links (v0.19.0) ----
+class ShareLink(_Base):
+    """A read-only link to a workbook. The secret is shown once, when the link is made; only a hash is kept."""
+
+    id: str
+    created_at: datetime
+    expires_at: Optional[datetime] = None
+
+
+class ShareCreated(ShareLink):
+    token: str                 # the secret part of the link; the page is /s/<token>
+    path: str                  # "/s/<token>"
+
+
+class CreateShareRequest(_Base):
+    expires_in_days: Optional[int] = Field(default=None, ge=1, le=365)   # None: never expires
+
+
+class SharedWorkbook(_Base):
+    """What a person with the link sees: the name and the sheets, nothing about the owner or the file."""
+
+    name: str
+    sheets: list[SheetMeta]
+
+
 # ------------------------------------------------- request / response ----
 class User(_Base):
     id: str
@@ -1002,6 +1058,16 @@ class FindResult(_Base):  # v0.7.0
     truncated: bool = False  # there are more matches after the last one
 
 
+class BorderChange(_Base):
+    """v0.20.0: borders for the cells of a range, as Excel's border menu does. `all`: every side of every cell;
+    `outer`: the outline of the range; `top`/`bottom`/`left`/`right`: that side of the range; `inside`: the lines
+    between cells; `none`: take every border off the cells."""
+
+    preset: Literal["all", "outer", "top", "bottom", "left", "right", "inside", "none"]
+    style: BorderLineStyle = "thin"
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
 class FormatChange(_Base):
     """What to change; a field that is not sent stays as it is, null puts the default back."""
 
@@ -1016,6 +1082,7 @@ class FormatChange(_Base):
     fill_color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     halign: Optional[Literal["left", "center", "right", "justify"]] = None
     wrap: Optional[bool] = None
+    borders: Optional[BorderChange] = None    # v0.20.0
 
 
 class FormatRequest(_Base):

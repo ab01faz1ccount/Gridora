@@ -31,6 +31,11 @@ export function sheetDataSource(
   rowCount: number,
   colCount: number,
 ): DataSource {
+  return sheetDataSourceAt(`/workbooks/${workbookId}`, sheetId, rowCount, colCount);
+}
+
+/** The same, for any route that serves `<base>/sheets/<id>/cells` (a shared link serves it under /shared/<secret>). */
+export function sheetDataSourceAt(base: string, sheetId: string, rowCount: number, colCount: number): DataSource {
   const size = paddedSize(rowCount, colCount);
   return {
     rowCount: size.rows,
@@ -38,7 +43,7 @@ export function sheetDataSource(
     usedRows: rowCount,
     usedCols: colCount,
     async fetchBlock(r0, c0, rows, cols, signal) {
-      const w = await api.get<CellWindow>(`/workbooks/${workbookId}/sheets/${sheetId}/cells`, {
+      const w = await api.get<CellWindow>(`${base}/sheets/${sheetId}/cells`, {
         query: { r0, c0, rows, cols },
         signal,
       });

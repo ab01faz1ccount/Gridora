@@ -19,7 +19,11 @@ import { StyleStore } from "@/grid/styles";
 import { AreaBar, type AreaTask } from "./AreaBar";
 import { readArea, writeArea, SEARCH_TASKS, type AreaKey, type TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
+import { SharePanel } from "@/features/shared/SharePanel";
+import { BordersPanel } from "./BordersPanel";
+import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
+import { pxToPt, useRowHeights } from "./useRowHeights";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
@@ -239,6 +243,12 @@ function WorkbookView({
   const active = sel.active;
   const rules = useValidations(editor.workbookId, sheet.id, version);
   const merges = useMerges(editor.workbookId, sheet.id, version);
+  const rowHeights = useRowHeights(editor.workbookId, sheet.id, version);
+  // Row heights: one undoable step; px from a border drag, points from the panel (null: the default again)
+  const setHeights = (rows: number[], pt: number | null): Promise<void> =>
+    editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/row-heights`, (base_seq) => ({
+      base_seq, sheet_id: sheet.id, rows, height: pt,
+    }), "PUT").catch((e: unknown) => { fail(e); throw e; });
   const [mergeAsk, setMergeAsk] = useState(false);
   const mergeCells = (confirmClear: boolean) => {
     editor
@@ -427,7 +437,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const searchTask = (k: "group"): AreaTask => ({
@@ -455,6 +465,9 @@ function WorkbookView({
     health: panelTask("health", t("shell.health")),
     validation: panelTask("validation", t("shell.validation")),
     condformat: panelTask("condformat", t("shell.condformat")),
+    rowheight: panelTask("rowheight", t("shell.rowheight")),
+    borders: panelTask("borders", t("shell.borders")),
+    share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
@@ -514,6 +527,28 @@ function WorkbookView({
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "borders" ? (
+        <PanelModal label={t("borders.title")} onClose={() => setPanel(null)}>
+          <BordersPanel onClose={() => setPanel(null)} onApply={(borders) => {
+            format({ borders });
+            return Promise.resolve();
+          }} />
+        </PanelModal>
+      ) : null}
+      {panel === "share" ? (
+        <PanelModal label={t("share.title")} onClose={() => setPanel(null)}>
+          <SharePanel workbookId={editor.workbookId} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "rowheight" ? (
+        <PanelModal label={t("rowheight.title")} onClose={() => setPanel(null)}>
+          <RowHeightPanel first={b.r0} last={Math.min(b.r1, b.r0 + 4999)} current={(() => {
+            const px = rowHeights[b.r0];
+            return px === undefined ? undefined : pxToPt(px);
+          })()} onClose={() => setPanel(null)}
+            onApply={(pt) => setHeights(Array.from({ length: Math.min(b.r1, b.r0 + 4999) - b.r0 + 1 }, (_v, i) => b.r0 + i), pt)} />
         </PanelModal>
       ) : null}
       {panel === "condformat" ? (
@@ -604,7 +639,8 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-grid gv-host">
-        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} merges={merges}
+        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
+          onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem}
           hidden={hiddenRows}

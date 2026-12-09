@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.17.0";
+export const CONTRACT_VERSION = "0.20.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -125,6 +125,13 @@ export interface ConditionalFormat {
   fill_color?: string | null; font_color?: string | null; bold?: boolean; stop_if_true?: boolean;
   dxf_id?: number | null; raw?: string | null; editable?: boolean;
 }
+/** v0.18.0: give rows (0-based) a custom height in points, or the default again when height is null. */
+export interface SetRowHeightsRequest { base_seq: number; sheet_id?: string; rows: number[]; height: number | null }
+/** v0.19.0: read-only share links. The token is shown once; the page is /s/<token>. */
+export interface ShareLink { id: string; created_at: string; expires_at?: string | null }
+export interface ShareCreated extends ShareLink { token: string; path: string }
+export interface CreateShareRequest { expires_in_days?: number | null }
+export interface SharedWorkbook { name: string; sheets: SheetMeta[] }
 export interface ConditionalFormatList { sheet_id: string; rules: ConditionalFormat[] }
 export interface SetConditionalFormatRequest { base_seq: number; range: Range; rule?: ConditionalFormat | null }
 export interface CellLook { r: number; c: number; fill_color?: string | null; font_color?: string | null; bold?: boolean }
@@ -137,7 +144,7 @@ export type Delta =
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
   | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }
-  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[] };
+  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats" | "row_heights"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[]; rh_before?: Record<number, number>; rh_after?: Record<number, number> };
 
 export interface OperationResult {
   status: "ok" | "error"; affected: { cells?: number; rows?: number };
@@ -263,15 +270,21 @@ export const ERROR_CODES = [
   "unsupported_workbook", "import_failed", "rate_limited", "internal_error",
 ] as const;
 
+/** v0.20.0: one side of a cell border. */
+export type BorderLineStyle = "thin" | "medium" | "thick" | "dashed" | "dotted" | "double" | "hair";
+export interface BorderEdge { style: BorderLineStyle; color?: string | null }
+export interface BorderChange { preset: "all" | "outer" | "top" | "bottom" | "left" | "right" | "inside" | "none"; style?: BorderLineStyle; color?: string | null }
 export interface StyleInfo {
   id: number; number_format?: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean;
   font_name?: string; font_size?: number; font_color?: string; fill_color?: string;
   halign?: "left" | "center" | "right" | "justify"; wrap: boolean; base_id?: number;
+  border_left?: BorderEdge | null; border_right?: BorderEdge | null; border_top?: BorderEdge | null; border_bottom?: BorderEdge | null;
 }
 export interface FormatChange {
   number_format?: string | null; bold?: boolean | null; italic?: boolean | null; underline?: boolean | null; strike?: boolean | null;
   font_name?: string | null; font_size?: number | null; font_color?: string | null; fill_color?: string | null;
   halign?: "left" | "center" | "right" | "justify" | null; wrap?: boolean | null;
+  borders?: BorderChange | null;
 }
 export interface FormatRequest { base_seq: number; range: Range; change: FormatChange }
 export interface SheetLayout {

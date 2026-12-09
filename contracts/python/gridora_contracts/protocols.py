@@ -259,6 +259,19 @@ class MergeMakerEngine(Protocol):
 
 
 @runtime_checkable
+class RowHeightEngine(Protocol):
+    """Optional engine extension (v0.18.0): custom row heights (points)."""
+
+    def get_row_heights(self, wb: WorkbookHandle, sheet_id: str) -> dict[int, float]:
+        """0-based row -> custom height in points (rows at the default height are absent)."""
+        ...
+
+    def set_row_heights(self, wb: WorkbookHandle, sheet_id: str, rows: list[int], height: float | None) -> SheetMetaDelta:
+        """Give the rows a height (None = default again); returns the undoable delta (rh_before = what was there)."""
+        ...
+
+
+@runtime_checkable
 class FormulaExplainer(Protocol):
     """Optional engine extension (v0.10.0): what a cell holds and why an error happened. Read only."""
 

@@ -337,3 +337,38 @@ describe("home", () => {
     expect(m.calls.find((c) => c.path === "/workspaces/w9/files/new")?.body).toEqual({ name: "Budget" });
   });
 });
+
+describe("shared link", () => {
+  const TOKEN = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
+  const SHEET = { id: "s1", name: "Sheet1", index: 0, visible: "visible", row_count: 3, col_count: 2, rtl: false };
+
+  it("opens read only without signing in, and does not send the person to /login", async () => {
+    window.history.replaceState(null, "", `/s/${TOKEN}`);
+    const m = mockApi({
+      ...signedOut,
+      [`GET /shared/${TOKEN}`]: () => ok({ name: "Budget", sheets: [SHEET] }),
+      [`GET /shared/${TOKEN}/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26`]: () =>
+        ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [{ r: 0, c: 0, v: { k: "str", s: "Total" } }] }),
+    });
+    renderApp();
+    expect(await screen.findByRole("main", { name: "Budget" })).toBeInTheDocument();
+    expect(screen.getByText(fa["shared.readOnly"])).toBeInTheDocument();
+    expect(window.location.pathname).toBe(`/s/${TOKEN}`);
+    expect(m.calls.every((c) => c.method === "GET")).toBe(true);
+    expect(screen.queryByRole("button", { name: fa["nav.logout"] })).toBeNull();
+  });
+
+  it("says plainly that a stopped or expired link does not work", async () => {
+    window.history.replaceState(null, "", `/s/${TOKEN}`);
+    mockApi({ ...signedOut, [`GET /shared/${TOKEN}`]: () => err(404, "not_found") });
+    renderApp();
+    expect(await screen.findByRole("alert")).toHaveTextContent(fa["shared.unavailable"]);
+  });
+
+  it("a short or odd path under /s/ is not a share link", async () => {
+    window.history.replaceState(null, "", "/s/short");
+    mockApi(signedOut);
+    renderApp();
+    await waitFor(() => expect(window.location.pathname).toBe("/login"));
+  });
+});

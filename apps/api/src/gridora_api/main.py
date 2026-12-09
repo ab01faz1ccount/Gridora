@@ -17,6 +17,7 @@ from .composition.wiring import build_services
 from .config import Settings, get_settings
 from .core.errors import install_error_handlers
 from .core.middleware import RequestContextMiddleware
+from .core.publiclimit import PublicLimiter
 from .core.ratelimit import LoginLimiter
 from .core.readiness import ReadinessRegistry, storage_writable_check
 from .db.session import make_engine, make_sessionmaker
@@ -100,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.runner = runner
     app.state.implementations = {"engine": services.engine_kind, "dataops": services.dataops_kind}
+    app.state.public_limiter = PublicLimiter()
     app.state.limiter = LoginLimiter(
         settings.login_window_seconds,
         settings.login_max_failures_per_user,

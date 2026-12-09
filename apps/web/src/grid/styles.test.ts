@@ -68,3 +68,20 @@ describe("number-format text", () => {
     expect(styleCss(info(3, { strike: true, underline: true }))).toMatchObject({ textDecoration: "underline line-through" });
   });
 });
+
+describe("borders in styleCss", () => {
+  const base = { id: 1, number_format: "General", wrap: false } as StyleInfo;
+
+  it("draws each side as an inset shadow (no layout change) in its colour", () => {
+    const css = styleCss({
+      ...base, border_left: { style: "thin", color: "#FF0000" }, border_bottom: { style: "thick", color: null },
+    });
+    expect(css?.boxShadow).toBe("inset 1px 0 0 0 #FF0000, inset 0 -3px 0 0 #000000");
+  });
+
+  it("has no shadow without a border, and ignores a colour that is not #RRGGBB", () => {
+    expect(styleCss({ ...base, bold: true })?.boxShadow).toBeUndefined();
+    const css = styleCss({ ...base, border_top: { style: "medium", color: "red;background:url(x)" } });
+    expect(css?.boxShadow).toBe("inset 0 2px 0 0 #000000");
+  });
+});

@@ -99,6 +99,62 @@ def _fill_color(raw: bytes) -> str | None:
     return _rgb(ch.get("fgColor", {}))
 
 
+_SIDES = ("left", "right", "top", "bottom")
+_LINE = {
+    "thin": "thin", "medium": "medium", "thick": "thick", "dashed": "dashed", "dotted": "dotted", "double": "double",
+    "hair": "hair", "mediumDashed": "medium", "dashDot": "dashed", "mediumDashDot": "medium", "dashDotDot": "dashed",
+    "mediumDashDotDot": "medium", "slantDashDot": "medium",
+}
+_SIDE_RE = {
+    s: re.compile(rb"<%b\b[^>]*?/>|<%b\b[^>]*?>.*?</%b>" % (s.encode(), s.encode(), s.encode()), re.DOTALL) for s in _SIDES
+}
+
+
+def _edge(raw: bytes, side: str) -> tuple[str, str | None] | None:
+    """One side of a <border>: (line style, colour) or None when there is no line."""
+    m = _SIDE_RE[side].search(raw)
+    if m is None:
+        return None
+    a = _attrs(m.group(0))
+    style = _LINE.get(a.get("style", ""))
+    if style is None:
+        return None
+    c = re.search(rb"<color\b[^>]*>", m.group(0))
+    return (style, _rgb(_attrs(c.group(0))) if c else None)
+
+
+def _border_props(raw: bytes) -> dict[str, Any]:
+    return {f"border_{side}": _edge(raw, side) for side in _SIDES}
+
+
+def _edge_xml(side: str, edge: tuple[str, str | None] | None) -> bytes:
+    if edge is None:
+        return b"<%b/>" % side.encode()
+    style, color = edge
+    col = b'<color rgb="FF%b"/>' % color[1:].encode() if color else b'<color auto="1"/>'
+    return b'<%b style="%b">%b</%b>' % (side.encode(), style.encode(), col, side.encode())
+
+
+def _border_xml(root_raw: bytes | None, rp: Props, p: Props) -> bytes:
+    """The <border> for `p`: the root's own element with the changed sides replaced (diagonals and anything else we
+    do not model stay as the file has them)."""
+    raw = root_raw
+    if raw is None or not raw.lstrip().startswith(b"<border") or raw.rstrip().endswith(b"/>"):
+        raw = b"<border><left/><right/><top/><bottom/><diagonal/></border>"
+    for side in _SIDES:
+        now = getattr(p, f"border_{side}")
+        if now == getattr(rp, f"border_{side}"):
+            continue
+        new = _edge_xml(side, now)
+        if _SIDE_RE[side].search(raw):
+            raw = _SIDE_RE[side].sub(new.replace(b"\\", b"\\\\"), raw, count=1)
+        else:  # a border element without this side: put it before the diagonal (or the end)
+            at = raw.find(b"<diagonal")
+            at = at if at >= 0 else raw.rfind(b"</border>")
+            raw = raw[:at] + new + raw[at:]
+    return raw
+
+
 def _split(data: bytes) -> dict[str, Any] | None:
     """Sections of styles.xml we need, or None when the file is laid out in a way we do not patch."""
     if re.search(rb"<\w+:styleSheet\b", data):
@@ -110,6 +166,8 @@ def _split(data: bytes) -> dict[str, Any] | None:
             return None
         out[name] = (m, _items(m.group(2), item))
     out["numFmts"] = _section(data, "numFmts")
+    bm = _section(data, "borders")
+    out["borders"] = (bm, _items(bm.group(2), "border")) if bm is not None else None
     return out
 
 
@@ -129,6 +187,7 @@ def read_book(data: bytes, table: StyleInfo) -> None:
                 table.codes[int(a["numFmtId"])] = _unescape(a.get("formatCode", ""))
     fonts = [_font_props(r) for r in sec["fonts"][1]]
     fills = [_fill_color(r) for r in sec["fills"][1]]
+    borders = [_border_props(r) for r in sec["borders"][1]] if sec["borders"] is not None else []
     out: list[Props] = []
     for raw in sec["cellXfs"][1]:
         a = _attrs(raw)
@@ -139,10 +198,11 @@ def read_book(data: bytes, table: StyleInfo) -> None:
         fill = fills[int(a["fillId"])] if a.get("fillId", "").isdigit() and int(a["fillId"]) < len(fills) else None
         al = ch.get("alignment", {})
         h = al.get("horizontal")
+        border = borders[int(a["borderId"])] if a.get("borderId", "").isdigit() and int(a["borderId"]) < len(borders) else {}
         out.append(Props(
             number_format=None if code in (None, "General") else code, fill_color=fill,
             halign=h if h in ("left", "center", "right", "justify") else None,
-            wrap=al.get("wrapText", "0") in ("1", "true"), **font,
+            wrap=al.get("wrapText", "0") in ("1", "true"), **font, **border,
         ))
     if len(out) == len(table.xf_numfmt):
         table.props = out
@@ -297,7 +357,7 @@ def _xf_xml(raw: bytes, root: Props, p: Props, ids: dict[str, int]) -> bytes:
     body = b"" if selfclosed else re.sub(rb"</xf>\s*$", b"", raw[head.end():])
     for k, v in ids.items():
         tag = _set_attr(tag, k, str(v))
-    for flag in ("applyNumberFormat", "applyFont", "applyFill"):
+    for flag in ("applyNumberFormat", "applyFont", "applyFill", "applyBorder"):
         tag = _set_attr(tag, flag, "1")
     if (p.halign, p.wrap) != (root.halign, root.wrap):
         body = re.sub(rb"<alignment\b[^>]*?(?:/>|>.*?</alignment>)", b"", body, flags=re.DOTALL)
@@ -319,6 +379,8 @@ def patch_styles(data: bytes, table: StyleInfo) -> bytes:
     new_fonts: list[bytes] = []
     new_fills: list[bytes] = []
     new_xfs: list[bytes] = []
+    border_m, borders = sec["borders"] if sec["borders"] is not None else (None, [])
+    new_borders: list[bytes] = []
     xf_attrs = [_attrs(x) for x in xfs]
     for d in table.derived:
         root = d.root
@@ -340,9 +402,17 @@ def patch_styles(data: bytes, table: StyleInfo) -> bytes:
                 if lx not in new_fills:
                     new_fills.append(lx)
                 fill_id = len(fills) + new_fills.index(lx)
+        border_id = int(a["borderId"]) if a.get("borderId", "").isdigit() else 0
+        if any(getattr(p, f"border_{x}") != getattr(rp, f"border_{x}") for x in _SIDES):
+            if border_m is None:
+                raise unsupported_workbook("export.styles_not_patchable", "This workbook has no border part to extend.")
+            bx = _border_xml(borders[border_id] if border_id < len(borders) else None, rp, p)
+            if bx not in new_borders:
+                new_borders.append(bx)
+            border_id = len(borders) + new_borders.index(bx)
         fmt_id = number_format_id(table, p.number_format)
         raw = xfs[root] if root < len(xfs) else b'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        new_xfs.append(_xf_xml(raw, rp, p, {"numFmtId": fmt_id, "fontId": font_id, "fillId": fill_id}))
+        new_xfs.append(_xf_xml(raw, rp, p, {"numFmtId": fmt_id, "fontId": font_id, "fillId": fill_id, "borderId": border_id}))
     edits: list[tuple[int, int, bytes]] = []
 
     def grown(m: re.Match[bytes], items: list[bytes], added: list[bytes], tag: str) -> tuple[int, int, bytes]:
@@ -358,6 +428,8 @@ def patch_styles(data: bytes, table: StyleInfo) -> bytes:
         edits.append(grown(font_m, fonts, new_fonts, "fonts"))
     if new_fills:
         edits.append(grown(fill_m, fills, new_fills, "fills"))
+    if new_borders and border_m is not None:
+        edits.append(grown(border_m, borders, new_borders, "borders"))
     edits.append(grown(xf_m, xfs, new_xfs, "cellXfs"))
     if table.new_codes:
         add = [b'<numFmt numFmtId="%d" formatCode="%b"/>' % (k, _escape(v).encode()) for k, v in sorted(table.new_codes.items())]

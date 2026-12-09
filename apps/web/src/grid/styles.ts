@@ -1,6 +1,6 @@
 // Look of cells (font, colours, alignment ...): cells carry only a format id (`Cell.s`); the details
 // are fetched once per id, in batches, and kept here. Ids never change meaning within a workbook.
-import type { StyleInfo } from "@contracts";
+import type { BorderEdge, StyleInfo } from "@contracts";
 import type { CSSProperties } from "react";
 
 export class StyleStore {
@@ -70,6 +70,21 @@ export class StyleStore {
 /** Excel font sizes are points; the grid works in CSS pixels. */
 const PT = 4 / 3;
 
+/** Border line widths in pixels. Dashed and dotted lines are drawn solid (an inset shadow cannot be dashed). */
+const EDGE_PX: Record<string, number> = { hair: 1, thin: 1, dashed: 1, dotted: 1, medium: 2, thick: 3, double: 3 };
+
+/** The inset shadows that draw a cell's borders without moving anything (no layout change, no clash with gridlines). */
+function borderShadow(s: StyleInfo): string | undefined {
+  const sides: [BorderEdge | null | undefined, string][] = [
+    [s.border_left, "{w}px 0 0 0"], [s.border_right, "-{w}px 0 0 0"],
+    [s.border_top, "0 {w}px 0 0"], [s.border_bottom, "0 -{w}px 0 0"],
+  ];
+  const parts = sides.flatMap(([e, tpl]) => (e
+    ? [`inset ${tpl.replaceAll("{w}", String(EDGE_PX[e.style] ?? 1))} ${/^#[0-9A-Fa-f]{6}$/.test(e.color ?? "") ? e.color : "#000000"}`]
+    : []));
+  return parts.length ? parts.join(", ") : undefined;
+}
+
 export function styleCss(s: StyleInfo | undefined): CSSProperties | undefined {
   if (!s) return undefined;
   const css: CSSProperties = {};
@@ -83,5 +98,7 @@ export function styleCss(s: StyleInfo | undefined): CSSProperties | undefined {
   if (s.fill_color) css.backgroundColor = s.fill_color;
   if (s.halign) css.textAlign = s.halign;
   if (s.wrap) css.whiteSpace = "normal";
+  const shadow = borderShadow(s);
+  if (shadow) css.boxShadow = shadow;
   return Object.keys(css).length ? css : undefined;
 }

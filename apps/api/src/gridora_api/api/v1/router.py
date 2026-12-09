@@ -10,6 +10,8 @@ from . import (
     history,
     jobs,
     operations,
+    shared,
+    shares,
     suggestions,
     tables,
     tools,
@@ -28,3 +30,5 @@ api_router.include_router(tables.router)
 api_router.include_router(charts.router)
 api_router.include_router(suggestions.router)
 api_router.include_router(tools.router)
+api_router.include_router(shares.router)
+api_router.include_router(shared.router)
