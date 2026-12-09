@@ -1,6 +1,7 @@
 """Names as the axis: every row keeps its own bar, and combining rows is always said out loud."""
 import polars as pl
 from gridora_contracts.models import ChartSeries, ChartSpec, DataTableTarget
+
 from gridora_dataops.charts.adapters import build_cartesian
 from gridora_dataops.charts.profile import _column, _suggestions
 
