@@ -669,6 +669,36 @@ def test_row_heights_are_set_listed_and_undone_in_one_step(tuser: Session) -> No
     assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/row-heights").status_code == 404
 
 
+def test_borders_are_set_by_preset_seen_in_the_styles_and_undone(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/workbooks/{d.wb}"
+    box = {"sheet_id": d.sheet, "r0": 0, "c0": 0, "r1": 1, "c1": 1}
+    change = {"borders": {"preset": "outer", "style": "medium", "color": "#cc0000"}}
+    fmt = f"{base}/sheets/{d.sheet}/format"
+    r = tuser.post(fmt, json={"base_seq": 0, "range": box, "change": change})
+    assert r.status_code == 200, r.text
+
+    def style_of(row: int, col: int) -> dict:
+        params = {"r0": row, "c0": col, "rows": 1, "cols": 1}
+        cells = tuser.get(f"{base}/sheets/{d.sheet}/cells", params=params).json()["data"]["cells"]
+        sid = next(c["s"] for c in cells if (c["r"], c["c"]) == (row, col))
+        return tuser.get(f"{base}/styles", params={"ids": str(sid)}).json()["data"][0]
+
+    corner = style_of(0, 0)
+    assert corner["border_left"] == {"style": "medium", "color": "#CC0000"}
+    assert corner["border_top"]["style"] == "medium" and corner["border_right"] is None
+    assert style_of(1, 1)["border_bottom"] == {"style": "medium", "color": "#CC0000"}
+    bad = {"borders": {"preset": "all", "style": "wavy"}}
+    assert tuser.post(fmt, json={"base_seq": 1, "range": box, "change": bad}).status_code == 400
+    assert d.undo().status_code == 200
+    params = {"r0": 0, "c0": 0, "rows": 1, "cols": 1}
+    cells = tuser.get(f"{base}/sheets/{d.sheet}/cells", params=params).json()["data"]["cells"]
+    sid = next((c.get("s") for c in cells if (c["r"], c["c"]) == (0, 0)), None)
+    if sid:
+        back = tuser.get(f"{base}/styles", params={"ids": str(sid)}).json()["data"][0]
+        assert back["border_left"] is None
+
+
 # ------------------------------------------------------------------------------ explain a cell
 def test_explain_a_cell_with_an_error(tuser: Session) -> None:
     d = Doc(tuser, "real")
