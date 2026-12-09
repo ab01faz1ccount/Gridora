@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.17.0"
+CONTRACT_VERSION = "0.18.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -463,11 +463,14 @@ class SheetMetaDelta(_Base):
 
     kind: Literal["sheet_meta"] = "sheet_meta"
     sheet_id: str
-    what: Literal["validations", "conditional_formats"] = "validations"
+    what: Literal["validations", "conditional_formats", "row_heights"] = "validations"
     before: list[Validation] = Field(default_factory=list)
     after: list[Validation] = Field(default_factory=list)
     cf_before: list[ConditionalFormat] = Field(default_factory=list)   # v0.16.0
     cf_after: list[ConditionalFormat] = Field(default_factory=list)    # v0.16.0
+    # v0.18.0 (what = row_heights): the rows' custom heights in points, 0-based row -> height; absent = the default height
+    rh_before: dict[int, float] = Field(default_factory=dict)
+    rh_after: dict[int, float] = Field(default_factory=dict)
 
 
 class ValidationList(_Base):
@@ -481,6 +484,20 @@ class SetValidationRequest(_Base):
     base_seq: int = Field(ge=0)
     range: Range
     validation: Optional[Validation] = None
+
+
+MIN_ROW_HEIGHT = 4.0      # points; a row can be made smaller only by hiding it
+MAX_ROW_HEIGHT = 409.0    # Excel's limit
+
+
+class SetRowHeightsRequest(_Base):
+    """v0.18.0: give `rows` (0-based) a custom height in points, or the default height again when `height` is null.
+    One undoable history entry."""
+
+    base_seq: int = Field(ge=0)
+    sheet_id: str = ""
+    rows: list[int] = Field(min_length=1, max_length=5000)
+    height: Optional[float] = Field(default=None, ge=MIN_ROW_HEIGHT, le=MAX_ROW_HEIGHT)
 
 
 class ConditionalFormatList(_Base):

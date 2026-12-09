@@ -925,5 +925,18 @@
   "error.reason.merge_overlaps": "The selection crosses cells that are already merged.",
   "error.reason.merge_single_cell": "Select at least two cells to merge.",
   "error.reason.merge_out_of_range": "The selection is outside the sheet.",
-  "error.reason.merge_too_large": "The selection is too large to merge at once."
+  "error.reason.merge_too_large": "The selection is too large to merge at once.",
+  "shell.rowheight": "Row height",
+  "rowheight.title": "Row height",
+  "rowheight.hint": "Set the height of row {rows}, in points. You can also drag the border under a row number.",
+  "rowheight.points": "Height (points)",
+  "rowheight.range": "Use a number between 4 and 409.",
+  "rowheight.apply": "Set height",
+  "rowheight.reset": "Default height",
+  "history.set_row_height": "Changed row height",
+  "history.reset_row_height": "Reset row height",
+  "error.reason.rowheight_out_of_range": "A row height must be between 4 and 409 points.",
+  "error.reason.rowheight_bad_rows": "Those rows are outside the sheet.",
+  "error.reason.rowheight_no_change": "Those rows already have this height.",
+  "error.reason.rowheight_after_structure": "Rows or columns were just inserted or deleted: save first."
 }

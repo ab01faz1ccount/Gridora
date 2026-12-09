@@ -1,6 +1,6 @@
 // Calls behind the Save/Export, Data Table, chart and saved-tool panels.
 import type {
-  AuditResult, ConditionalFormatList, ConditionalLook, ValidationList, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
+  AuditResult, ConditionalFormatList, ConditionalLook, SheetLayout, ValidationList, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
   SuggestionRequest, SuggestionResult,
 } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -103,3 +103,6 @@ export const getConditionalLook = (
 /** Every merged range of a sheet (the count-only `listMerges` above asks for one). */
 export const getMergeRanges = (workbookId: string, sheetId: string) =>
   api.get<MergeList>(`/workbooks/${workbookId}/sheets/${sheetId}/merges`, { query: { limit: 2000 } });
+
+export const getRowHeights = (workbookId: string, sheetId: string) =>
+  api.get<SheetLayout>(`/workbooks/${workbookId}/sheets/${sheetId}/row-heights`);

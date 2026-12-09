@@ -364,3 +364,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 
 /* a merged cell is drawn over the cells it covers; they are not drawn */
 .gv-merged { z-index: 1; background: var(--bg, canvas); white-space: normal; line-height: 1.3; padding-block: 2px; }
+
+/* ---- row heights (P10) ---- */
+.gv-rowgrip { position: absolute; inset-inline: 0; inset-block-end: -3px; block-size: 7px; cursor: row-resize; z-index: 1; touch-action: none; }
+.gv-rowgrip:hover { background: var(--accent); opacity: 0.4; }

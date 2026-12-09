@@ -122,6 +122,9 @@ class SheetState:
     # Conditional format rules (ConditionalFormat models, None = not read from the file yet); same idea as validations.
     cond_formats: list[Any] | None = None
     cond_formats_dirty: bool = False
+    # Custom row heights in points (None = not read from the file yet); same idea as the two above.
+    row_heights: dict[int, float] | None = None
+    row_heights_dirty: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:

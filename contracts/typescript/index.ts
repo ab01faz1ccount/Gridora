@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.17.0";
+export const CONTRACT_VERSION = "0.18.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -125,6 +125,8 @@ export interface ConditionalFormat {
   fill_color?: string | null; font_color?: string | null; bold?: boolean; stop_if_true?: boolean;
   dxf_id?: number | null; raw?: string | null; editable?: boolean;
 }
+/** v0.18.0: give rows (0-based) a custom height in points, or the default again when height is null. */
+export interface SetRowHeightsRequest { base_seq: number; sheet_id?: string; rows: number[]; height: number | null }
 export interface ConditionalFormatList { sheet_id: string; rules: ConditionalFormat[] }
 export interface SetConditionalFormatRequest { base_seq: number; range: Range; rule?: ConditionalFormat | null }
 export interface CellLook { r: number; c: number; fill_color?: string | null; font_color?: string | null; bold?: boolean }
@@ -137,7 +139,7 @@ export type Delta =
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
   | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }
-  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[] };
+  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats" | "row_heights"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[]; rh_before?: Record<number, number>; rh_after?: Record<number, number> };
 
 export interface OperationResult {
   status: "ok" | "error"; affected: { cells?: number; rows?: number };
