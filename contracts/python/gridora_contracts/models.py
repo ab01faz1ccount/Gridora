@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.18.0"
+CONTRACT_VERSION = "0.19.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -995,6 +995,31 @@ class SheetLayout(_Base):
     hidden_cols: list[int] = []
     hidden_rows: list[int] = []
     merges: list[Range] = []
+
+
+# ------------------------------------------------- share links (v0.19.0) ----
+class ShareLink(_Base):
+    """A read-only link to a workbook. The secret is shown once, when the link is made; only a hash is kept."""
+
+    id: str
+    created_at: datetime
+    expires_at: Optional[datetime] = None
+
+
+class ShareCreated(ShareLink):
+    token: str                 # the secret part of the link; the page is /s/<token>
+    path: str                  # "/s/<token>"
+
+
+class CreateShareRequest(_Base):
+    expires_in_days: Optional[int] = Field(default=None, ge=1, le=365)   # None: never expires
+
+
+class SharedWorkbook(_Base):
+    """What a person with the link sees: the name and the sheets, nothing about the owner or the file."""
+
+    name: str
+    sheets: list[SheetMeta]
 
 
 # ------------------------------------------------- request / response ----

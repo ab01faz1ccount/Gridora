@@ -199,6 +199,15 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
             "range": {"sheet_id": ids["sheet"], "r0": 0, "c0": 0, "r1": 1, "c1": 1},
         },
     ),
+    ("POST", "/api/v1/workbooks/{id}/shares"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/shares", json={}
+    ),
+    ("GET", "/api/v1/workbooks/{id}/shares"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/shares"
+    ),
+    ("DELETE", "/api/v1/workbooks/{id}/shares/{share_id}"): lambda c, ids: c.delete(
+        f"/api/v1/workbooks/{ids['wb']}/shares/00000000-0000-4000-8000-000000000000"
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/row-heights"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/row-heights"
     ),
@@ -332,4 +341,12 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
             },
         },
     ),
+}
+
+
+# Routes that need no sign-in on purpose: the secret in the path is the credential. They are
+# checked in test_shares_api.py (wrong, revoked and expired secrets are 404; nothing is changed).
+PUBLIC_ROUTES = {
+    ("GET", "/api/v1/shared/{token}"),
+    ("GET", "/api/v1/shared/{token}/sheets/{sheet_id}/cells"),
 }

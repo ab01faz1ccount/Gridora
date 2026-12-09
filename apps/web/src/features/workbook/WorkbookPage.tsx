@@ -19,6 +19,7 @@ import { StyleStore } from "@/grid/styles";
 import { AreaBar, type AreaTask } from "./AreaBar";
 import { readArea, writeArea, SEARCH_TASKS, type AreaKey, type TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
+import { SharePanel } from "@/features/shared/SharePanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
@@ -435,7 +436,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const searchTask = (k: "group"): AreaTask => ({
@@ -464,6 +465,7 @@ function WorkbookView({
     validation: panelTask("validation", t("shell.validation")),
     condformat: panelTask("condformat", t("shell.condformat")),
     rowheight: panelTask("rowheight", t("shell.rowheight")),
+    share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
@@ -523,6 +525,11 @@ function WorkbookView({
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "share" ? (
+        <PanelModal label={t("share.title")} onClose={() => setPanel(null)}>
+          <SharePanel workbookId={editor.workbookId} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "rowheight" ? (
