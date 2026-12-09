@@ -107,7 +107,7 @@ export function newDraft(type: Kind, cols: ChartColumnProfile[]): Draft {
   const scatter = type === "scatter";
   const raw = !capabilities(type).aggregate; // charts that show the values as they are
   const time = cols.find((c) => c.looks_like === "time");
-  const cat = cols.find((c) => c.looks_like === "category");
+  const cat = cols.find((c) => c.looks_like === "category") ?? cols.find((c) => c.looks_like === "identifier" && c.kind === "text");
   const fewGroups = cols.find((c) => c.looks_like === "category" && c.distinct <= 12);
   const cats = cols.filter((c) => c.looks_like === "category");
   const measures = cols.filter(isMeasure);
@@ -118,11 +118,14 @@ export function newDraft(type: Kind, cols: ChartColumnProfile[]): Draft {
     : (time ?? cat)?.index ?? null;
   const values = pickValues(type, cols, category);
   const first = cols.find((c) => c.index === values[0]);
-  const aggOf = (i: number): AggregateChoice => (raw || type === "waterfall" ? "none" : (cols.find((c) => c.index === i)?.default_aggregate ?? "sum"));
+  const rows = Math.max(0, ...cols.map((c) => c.distinct + c.nulls));
+  const catCol = cols.find((c) => c.index === category);
+  const oneEach = !!catCol && rows > 0 && catCol.distinct > 20 && catCol.distinct >= 0.9 * rows && catCol.looks_like !== "time"; // every row has its own label
+  const aggOf = (i: number): AggregateChoice => (raw || type === "waterfall" || oneEach ? "none" : (cols.find((c) => c.index === i)?.default_aggregate ?? "sum"));
   const timeCol = cols.find((c) => c.index === category && c.looks_like === "time");
   return {
     type, title: "", category, values,
-    aggregate: raw || type === "waterfall" ? "none" : (first?.default_aggregate ?? "sum"),
+    aggregate: raw || type === "waterfall" || oneEach ? "none" : (first?.default_aggregate ?? "sum"),
     aggregates: Object.fromEntries(values.map((v) => [v, aggOf(v)])),
     sortBy: "source", sortDir: "asc", topN: null, topEnd: "top", other: false,
     granularity: timeCol && timeCol.distinct > 60 ? "month" : null,

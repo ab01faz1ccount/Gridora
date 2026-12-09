@@ -604,6 +604,7 @@ const NOTE_KEYS: Record<string, MessageKey> = {
   rows_excluded_empty_value: "charts.note.rowsEmptyValue",
   dates_unreadable: "charts.note.datesUnreadable",
   empty_values: "charts.note.emptyValues",
+  rows_grouped: "charts.note.rowsGrouped",
   negative_values: "charts.note.negativeValues",
   categories_limited: "charts.note.categoriesLimited",
   other_merged: "charts.note.otherMerged",
