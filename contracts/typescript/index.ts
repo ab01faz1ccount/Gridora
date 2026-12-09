@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.18.0";
+export const CONTRACT_VERSION = "0.19.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -127,6 +127,11 @@ export interface ConditionalFormat {
 }
 /** v0.18.0: give rows (0-based) a custom height in points, or the default again when height is null. */
 export interface SetRowHeightsRequest { base_seq: number; sheet_id?: string; rows: number[]; height: number | null }
+/** v0.19.0: read-only share links. The token is shown once; the page is /s/<token>. */
+export interface ShareLink { id: string; created_at: string; expires_at?: string | null }
+export interface ShareCreated extends ShareLink { token: string; path: string }
+export interface CreateShareRequest { expires_in_days?: number | null }
+export interface SharedWorkbook { name: string; sheets: SheetMeta[] }
 export interface ConditionalFormatList { sheet_id: string; rules: ConditionalFormat[] }
 export interface SetConditionalFormatRequest { base_seq: number; range: Range; rule?: ConditionalFormat | null }
 export interface CellLook { r: number; c: number; fill_color?: string | null; font_color?: string | null; bold?: boolean }
