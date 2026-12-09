@@ -258,6 +258,7 @@
   "charts.note.rowsEmptyValue": "{count} rows missing an x or y value were left out.",
   "charts.note.datesUnreadable": "{count} values could not be read as dates and were left out (for example {examples}).",
   "charts.note.emptyValues": "{count} empty values are shown as gaps, not zeros.",
+  "charts.note.rowsGrouped": "{rows} rows were combined into {groups} groups ({function}).",
   "charts.note.negativeValues": "{count} negative values cannot be shown in a pie chart and were left out.",
   "charts.note.categoriesLimited": "Showing {shown} of {total} categories.",
   "charts.note.otherMerged": "{count} smaller categories are added together as “Other”.",

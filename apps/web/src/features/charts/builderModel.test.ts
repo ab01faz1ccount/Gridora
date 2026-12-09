@@ -44,6 +44,11 @@ describe("newDraft", () => {
   it("uses the average for a column that is usually averaged, as a hint", () => {
     expect(newDraft("bar", [COLS[0]!, COLS[2]!]).aggregate).toBe("avg");
   });
+  it("a column of unique names is a usable axis and its rows are not silently combined", () => {
+    const cols = [col(0, "name", { looks_like: "identifier", kind: "text", distinct: 200 }), col(1, "age", { looks_like: "measure", default_aggregate: "avg", distinct: 50 })];
+    const d = newDraft("bar", cols);
+    expect([d.category, d.values, d.aggregate]).toEqual([0, [1], "none"]);
+  });
   it("pie takes one value, scatter takes numbers on both axes and never combines rows", () => {
     expect(newDraft("pie", COLS).values).toEqual([1]);
     const s = newDraft("scatter", COLS);

@@ -107,11 +107,16 @@ def _role(p: ChartColumnProfile, live: pl.Series) -> Role:
 def _suggestions(cols: list[ChartColumnProfile], rows: int) -> list[ChartSuggestion]:
     times = [c for c in cols if c.looks_like == "time"]
     cats = [c for c in cols if c.looks_like == "category"]
+    if not cats:  # a column of mostly-unique names (people, products) is still a perfectly good axis
+        cats = [c for c in cols if c.looks_like == "identifier" and c.kind == "text"]
     meas = [c for c in cols if c.looks_like == "measure"]
     out: list[ChartSuggestion] = []
 
     def series(by: ChartColumnProfile) -> list[ChartSeries]:
-        return [ChartSeries(name=m.name, value_col=m.index, category_col=by.index, aggregate=m.default_aggregate or "sum")
+        # one label per row: show each row as it is, never silently average or add rows together
+        raw = rows > 0 and by.distinct >= 0.9 * rows
+        return [ChartSeries(name=m.name, value_col=m.index, category_col=by.index,
+                            aggregate=None if raw else (m.default_aggregate or "sum"))
                 for m in meas[:MAX_SERIES_SUGGESTED]]
 
     if times and meas:

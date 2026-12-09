@@ -127,6 +127,8 @@ def build_cartesian(spec: ChartSpec, frame: pl.DataFrame) -> ChartData:
                 raise DataOpsError("invalid_param", "an aggregate needs a category column", path=pointer("series", i, "aggregate"))
             agg = aggregate_values(work, [ccol], s.aggregate, vcol, f"/series/{i}")
             cats, vals = category_values(agg[ccol]), numbers(agg["__v"])
+            if i == 0 and len(cats) < work.height:  # say so when rows were combined: never silent
+                notes.add("rows_grouped", rows=work.height, groups=len(cats), function=s.aggregate)
         else:
             cats = category_values(work[ccol]) if ccol else [float(n) for n in range(1, work.height + 1)]
             vals = numbers(work[vcol])

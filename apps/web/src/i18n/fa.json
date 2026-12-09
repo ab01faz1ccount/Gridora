@@ -258,6 +258,7 @@
   "charts.note.rowsEmptyValue": "{count} ردیف که x یا y نداشت کنار گذاشته شد.",
   "charts.note.datesUnreadable": "{count} مقدار به‌عنوان تاریخ خوانده نشد و کنار گذاشته شد (مثلاً {examples}).",
   "charts.note.emptyValues": "{count} مقدار خالی به‌صورت فاصله نشان داده شده، نه صفر.",
+  "charts.note.rowsGrouped": "{rows} ردیف در {groups} گروه ترکیب شد ({function}).",
   "charts.note.negativeValues": "{count} مقدار منفی در نمودار دایره‌ای قابل نمایش نیست و کنار گذاشته شد.",
   "charts.note.categoriesLimited": "{shown} دسته از {total} دسته نمایش داده شده است.",
   "charts.note.otherMerged": "{count} دستهٔ کوچک‌تر با هم جمع و به‌صورت «سایر» نشان داده شده است.",

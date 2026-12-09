@@ -44,7 +44,7 @@ SALES = pl.DataFrame({"c": ["b", "a", "b", "c", "a", "b"], "v": [1.0, 2.0, 3.0, 
 def test_sum_keeps_first_appearance_order_and_adds_duplicates() -> None:
     d = build(SALES)
     assert d.categories == ["b", "a", "c"] and d.series[0]["values"] == [10.0, 7.0, 4.0]
-    assert d.categories_kind == "category" and d.notes == []
+    assert d.categories_kind == "category" and [n.code for n in d.notes] == ["rows_grouped"]
 
 
 def test_all_empty_group_is_empty_not_zero() -> None:
