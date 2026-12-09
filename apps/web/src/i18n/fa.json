@@ -925,5 +925,18 @@
   "error.reason.merge_overlaps": "انتخاب شما از خانه‌هایی می‌گذرد که از قبل ادغام شده‌اند.",
   "error.reason.merge_single_cell": "برای ادغام دست‌کم دو خانه را انتخاب کنید.",
   "error.reason.merge_out_of_range": "انتخاب شما بیرون از برگه است.",
-  "error.reason.merge_too_large": "انتخاب شما برای ادغام یک‌جا بیش از حد بزرگ است."
+  "error.reason.merge_too_large": "انتخاب شما برای ادغام یک‌جا بیش از حد بزرگ است.",
+  "shell.rowheight": "ارتفاع سطر",
+  "rowheight.title": "ارتفاع سطر",
+  "rowheight.hint": "ارتفاع سطر {rows} را به پوینت تعیین کنید. می‌توانید مرز زیر شماره‌ی سطر را هم بکشید.",
+  "rowheight.points": "ارتفاع (پوینت)",
+  "rowheight.range": "عددی بین ۴ تا ۴۰۹ بنویسید.",
+  "rowheight.apply": "اعمال ارتفاع",
+  "rowheight.reset": "ارتفاع پیش‌فرض",
+  "history.set_row_height": "ارتفاع سطر تغییر کرد",
+  "history.reset_row_height": "ارتفاع سطر به حالت پیش‌فرض برگشت",
+  "error.reason.rowheight_out_of_range": "ارتفاع سطر باید بین ۴ تا ۴۰۹ پوینت باشد.",
+  "error.reason.rowheight_bad_rows": "این سطرها بیرون از برگه‌اند.",
+  "error.reason.rowheight_no_change": "این سطرها از قبل همین ارتفاع را دارند.",
+  "error.reason.rowheight_after_structure": "همین الان سطر یا ستون اضافه یا حذف شده: اول ذخیره کنید."
 }

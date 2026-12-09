@@ -7,7 +7,7 @@ export const AREA_KEYS = ["data", "analyze", "format", "review", "share"] as con
 export type AreaKey = (typeof AREA_KEYS)[number];
 
 export type TaskKey =
-  | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation" | "condformat"
+  | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation" | "condformat" | "rowheight"
   | "charts" | "pivot" | "group"
   | "history" | "explain" | "health" | "report"
   | "export" | "tools";
@@ -16,13 +16,13 @@ export type TaskKey =
 export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
   data: ["operations", "tables", "filter", "find", "freeze", "structure", "validation"],
   analyze: ["charts", "pivot", "group"],
-  format: ["condformat"],
+  format: ["condformat", "rowheight"],
   review: ["history", "explain", "health", "report"],
   share: ["export", "tools"],
 };
 
 export const TASK_ICONS: Record<TaskKey, IconName> = {
-  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat",
+  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat", rowheight: "structure",
   charts: "charts", pivot: "tables", group: "structure",
   history: "history", explain: "explain", health: "health", report: "report",
   export: "export", tools: "tools",
