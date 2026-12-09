@@ -10,7 +10,8 @@ import { WorkspacesPage } from "@/features/workspaces/WorkspacesPage";
 import { Toasts } from "@/components/Toasts";
 import { applyDocumentLocale, useT } from "@/i18n";
 import { usePrefs } from "@/state/prefs";
-import { isKnownSignedInPath, parseRoute } from "./routes";
+import { SharedPage } from "@/features/shared/SharedPage";
+import { isKnownSignedInPath, isSharedPath, parseRoute } from "./routes";
 import { navigate, usePath } from "./router";
 import { Shell } from "./Shell";
 
@@ -25,13 +26,15 @@ export function App() {
 
   // Routes: signed out -> /login; signed in -> /home.
   useEffect(() => {
-    if (session.isPending) return;
+    if (session.isPending || isSharedPath(path)) return;
     if (!signedIn && path !== "/login") navigate("/login", true);
     if (signedIn && !isKnownSignedInPath(path)) navigate("/home", true);
   }, [session.isPending, signedIn, path]);
 
   let body;
-  if (session.isPending) body = <p className="content">{t("common.loading")}</p>;
+  const shared = parseRoute(path);
+  if (shared.name === "shared") body = <SharedPage token={shared.token} />;
+  else if (session.isPending) body = <p className="content">{t("common.loading")}</p>;
   else if (!signedIn) body = <LoginPage />;
   else {
     const route = parseRoute(path);

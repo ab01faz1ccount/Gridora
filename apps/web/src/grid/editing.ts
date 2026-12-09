@@ -255,11 +255,12 @@ export class WorkbookEditor {
    * Any server write that takes the history head as `base_seq` and answers with the changed cells or
    * a job (operations, saved tools, a Data Table written into the sheet): one queue, one resync rule.
    */
-  write(path: string, body: (baseSeq: number) => unknown): Promise<void> {
+  write(path: string, body: (baseSeq: number) => unknown, method: "POST" | "PUT" = "POST"): Promise<void> {
     return this.enqueue(async () => {
       try {
         await this.load();
-        const res = await api.post<CellsChangedResult | Job>(path, body(headOf(this.history)));
+        const send = method === "PUT" ? api.put : api.post;
+        const res = await send<CellsChangedResult | Job>(path, body(headOf(this.history)));
         if ("history_entry" in res) {
           this.history = afterEdit(this.history, res.history_entry.seq);
           this.apply(res);

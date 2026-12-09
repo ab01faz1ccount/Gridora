@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  columnLetters, hiddenAxis, makeScroller, MAX_PROXY_PX, uniformAxis, variableAxis, visibleRange,
+  columnLetters,
+  heightAxis, hiddenAxis, makeScroller, MAX_PROXY_PX, uniformAxis, variableAxis, visibleRange,
 } from "./geometry";
 
 describe("uniformAxis", () => {
@@ -138,5 +139,44 @@ describe("hiddenAxis", () => {
   it("without hidden rows it is the uniform axis", () => {
     const u = hiddenAxis(5, 10, []);
     expect([u.total, u.offset(3), u.indexAt(25), u.size(2)]).toEqual([50, 30, 2, 10]);
+  });
+});
+
+describe("heightAxis", () => {
+  it("is the plain hidden-row axis when no row has a custom height", () => {
+    const a = heightAxis(10, 26, [], {});
+    expect(a.total).toBe(260);
+    expect(a.offset(4)).toBe(104);
+  });
+
+  it("makes the rows with a custom height taller or shorter and shifts the rows after them", () => {
+    const a = heightAxis(10, 26, [], { 2: 60, 5: 10 });
+    expect(a.size(2)).toBe(60);
+    expect(a.size(3)).toBe(26);
+    expect(a.offset(2)).toBe(52);
+    expect(a.offset(3)).toBe(112);
+    expect(a.offset(6)).toBe(52 + 60 + 26 * 2 + 10);
+    expect(a.total).toBe(26 * 8 + 60 + 10);
+    expect(a.offset(10)).toBe(a.total);
+  });
+
+  it("finds the row at an offset, also inside a tall row and past the end", () => {
+    const a = heightAxis(10, 26, [], { 2: 60 });
+    expect(a.indexAt(0)).toBe(0);
+    expect(a.indexAt(51)).toBe(1);
+    expect(a.indexAt(52)).toBe(2);
+    expect(a.indexAt(111)).toBe(2);
+    expect(a.indexAt(112)).toBe(3);
+    expect(a.indexAt(99999)).toBe(9);
+  });
+
+  it("keeps hidden rows at no height even when they have one, and skips them when finding a row", () => {
+    const a = heightAxis(6, 26, [[2, 3]], { 2: 90, 4: 40 });
+    expect(a.size(2)).toBe(0);
+    expect(a.isHidden(3)).toBe(true);
+    expect(a.offset(4)).toBe(52);
+    expect(a.total).toBe(26 * 3 + 40);
+    expect(a.indexAt(52)).toBe(4);
+    expect(a.shown(2, 1)).toBe(4);
   });
 });

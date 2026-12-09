@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from gridora_contracts.models import (
+    MAX_ROW_HEIGHT,
+    MIN_ROW_HEIGHT,
     AuditResult,
     Cell,
     CellEdit,
@@ -18,10 +20,14 @@ from gridora_contracts.models import (
     CellWindow,
     ColumnarRange,
     CompatibilityReport,
+    ConditionalFormat,
+    ConditionalLook,
     Delta,
     Range,
+    SheetMetaDelta,
     SheetPatch,
     UnmergePlan,
+    Validation,
     Window,
     Workbook,
 )
@@ -144,6 +150,122 @@ class GridoraEngine:
 
         return find_cells(self, wb, sheet_id, query, **opts)
 
+    # ------------------------------------------------------------------------------ data validation (v0.15.0)
+    def _validations(self, sheet: SheetState, sheet_id: str) -> list[Validation]:
+        """The sheet's rules, read from the file's sheet tail the first time they are needed."""
+        if sheet.validations is None:
+            found: list[Validation] = []
+            try:
+                from .xlsx import dvxml
+                from .xlsx.exporter import _source_of
+
+                src = _source_of(sheet)
+                tail = bytes(src.mm[src.close_end : src.size]) if src.mm is not None else b""
+                found = dvxml.read(tail, sheet_id)
+            except GridoraEngineError:
+                found = []  # CSV, or a sheet whose layout cannot be patched: no rules known
+            sheet.validations = found
+        return list(sheet.validations)
+
+    def get_validations(self, wb: WorkbookHandle, sheet_id: str) -> list[Validation]:
+        return self._validations(self._merge_sheet(wb, sheet_id), sheet_id)
+
+    def set_validations(self, wb: WorkbookHandle, sheet_id: str, after: list[Validation]) -> SheetMetaDelta:
+        """Replace the sheet's rules; the delta (before = what was there) makes it undoable."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "validation.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        before = self._validations(sheet, sheet_id)
+        delta = SheetMetaDelta(sheet_id=sheet_id, before=before, after=list(after))
+        self._apply_meta(sheet, delta.after)
+        return delta
+
+    @staticmethod
+    def _apply_meta(sheet: SheetState, rules: list[Validation]) -> None:
+        sheet.validations = list(rules)
+        sheet.validations_dirty = True
+
+    # ----------------------------------------------------------------------------- row heights (v0.18.0)
+    def _row_heights(self, sheet: SheetState) -> dict[int, float]:
+        if sheet.row_heights is None:
+            src = getattr(sheet.lazy, "source", None)
+            sheet.row_heights = dict(src.row_heights) if src is not None else {}
+        return dict(sheet.row_heights)
+
+    def get_row_heights(self, wb: WorkbookHandle, sheet_id: str) -> dict[int, float]:
+        return self._row_heights(self._merge_sheet(wb, sheet_id))
+
+    def set_row_heights(self, wb: WorkbookHandle, sheet_id: str, rows: list[int], height: float | None) -> SheetMetaDelta:
+        """Give rows a custom height in points (None: the default again). The delta makes it undoable."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "rowheight.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        if height is not None and not (MIN_ROW_HEIGHT <= height <= MAX_ROW_HEIGHT):
+            raise GridoraEngineError("bad_request", "rowheight.out_of_range", "A row height must be between 4 and 409 points.")
+        if not rows or any(r < 0 or r >= self.limits.max_rows for r in rows):
+            raise GridoraEngineError("bad_request", "rowheight.bad_rows", "These rows are outside the sheet.")
+        before = self._row_heights(sheet)
+        after = dict(before)
+        for r in set(rows):
+            if height is None:
+                after.pop(r, None)
+            else:
+                after[r] = height
+        if after == before:
+            raise GridoraEngineError("operation_conflict", "rowheight.no_change", "Those rows already have this height.")
+        delta = SheetMetaDelta(sheet_id=sheet_id, what="row_heights", rh_before=before, rh_after=after)
+        self._apply_rh(sheet, after)
+        return delta
+
+    @staticmethod
+    def _apply_rh(sheet: SheetState, heights: dict[int, float]) -> None:
+        sheet.row_heights = dict(heights)
+        sheet.row_heights_dirty = True
+
+    # ------------------------------------------------------------------------ conditional formats (v0.16.0)
+    def _cond_formats(self, wb: WorkbookHandle, sheet: SheetState, sheet_id: str) -> list[ConditionalFormat]:
+        """The sheet's rules, read from the file's sheet tail the first time they are needed."""
+        if sheet.cond_formats is None:
+            found: list[ConditionalFormat] = []
+            try:
+                from .xlsx import cfxml
+                from .xlsx.exporter import _source_of
+
+                src = _source_of(sheet)
+                tail = bytes(src.mm[src.close_end : src.size]) if src.mm is not None else b""
+                styles = self._state(wb).styles
+                found = cfxml.read(tail, sheet_id, list(styles.dxfs) if styles is not None else [])
+            except GridoraEngineError:
+                found = []  # CSV, or a sheet whose layout cannot be patched: no rules known
+            sheet.cond_formats = found
+        return list(sheet.cond_formats)
+
+    def get_conditional_formats(self, wb: WorkbookHandle, sheet_id: str) -> list[ConditionalFormat]:
+        return self._cond_formats(wb, self._merge_sheet(wb, sheet_id), sheet_id)
+
+    def set_conditional_formats(self, wb: WorkbookHandle, sheet_id: str, after: list[ConditionalFormat]) -> SheetMetaDelta:
+        """Replace the sheet's rules; the delta (cf_before = what was there) makes it undoable."""
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "condformat.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        before = self._cond_formats(wb, sheet, sheet_id)
+        delta = SheetMetaDelta(sheet_id=sheet_id, what="conditional_formats", cf_before=before, cf_after=list(after))
+        self._apply_cf(sheet, delta.cf_after)
+        return delta
+
+    @staticmethod
+    def _apply_cf(sheet: SheetState, rules: list[ConditionalFormat]) -> None:
+        sheet.cond_formats = list(rules)
+        sheet.cond_formats_dirty = True
+
+    def conditional_look(self, wb: WorkbookHandle, sheet_id: str, row0: int, col0: int, rows: int, cols: int) -> ConditionalLook:
+        """The looks the rules give to the cells of a window (read only)."""
+        from .cfeval import look_for_window
+
+        sheet = self._merge_sheet(wb, sheet_id)
+        rules = self._cond_formats(wb, sheet, sheet_id)
+        return look_for_window(self, wb, sheet_id, rules, row0, col0, rows, cols)
+
     # ------------------------------------------------------------------------------------ merged cells (v0.11.0)
     def get_merges(self, wb: WorkbookHandle, sheet_id: str) -> list[Range]:
         sheet = self._merge_sheet(wb, sheet_id)
@@ -170,6 +292,23 @@ class GridoraEngine:
         self._set_merges(sheet, gone, remove=True)
         assert isinstance(delta, CellPatchDelta)
         return delta.model_copy(update={"merges_removed": gone})
+
+    def merge_cells(self, wb: WorkbookHandle, sheet_id: str, rng: Range, clear: bool) -> Delta:
+        """Merge `rng` into one cell: only the top-left value stays. One undoable delta (`merges_added`)."""
+        from .merges import plan_merge
+
+        sheet = self._merge_sheet(wb, sheet_id)
+        if sheet.restructured:
+            raise GridoraEngineError("bad_request", "merge.after_structure", "Rows or columns were just inserted or deleted: save first.")
+        edits = plan_merge(self, wb, sheet, sheet_id, rng, clear)
+        if edits:
+            delta = self.apply_cell_edits(wb, sheet_id, edits)
+        else:
+            delta = CellPatchDelta(sheet_id=sheet_id, before=[], after=[])
+        added = [(rng.r0, rng.c0, rng.r1, rng.c1)]
+        self._set_merges(sheet, added, remove=False)
+        assert isinstance(delta, CellPatchDelta)
+        return delta.model_copy(update={"merges_added": added})
 
     @staticmethod
     def _set_merges(sheet: SheetState, merges: list[tuple[int, int, int, int]], *, remove: bool) -> None:
@@ -340,6 +479,19 @@ class GridoraEngine:
 
             apply_structure(self, wb, delta, inverse)
             return
+        if delta.kind == "sheet_meta":
+            sheet = self._merge_sheet(wb, delta.sheet_id)
+            if delta.what == "row_heights":
+                self._row_heights(sheet)
+                self._apply_rh(sheet, delta.rh_before if inverse else delta.rh_after)
+                return
+            if delta.what == "conditional_formats":
+                self._cond_formats(wb, sheet, delta.sheet_id)
+                self._apply_cf(sheet, delta.cf_before if inverse else delta.cf_after)
+                return
+            self._validations(sheet, delta.sheet_id)  # make sure the file's own rules were read before they are replaced
+            self._apply_meta(sheet, delta.before if inverse else delta.after)
+            return
         if delta.kind != "cell_patch":
             raise validation_failed("delta.unsupported_kind", "This kind of change is not supported yet.")
         state, sheet = self._sheet(wb, delta.sheet_id)
@@ -360,6 +512,8 @@ class GridoraEngine:
         self._sync_calc(state, sheet, [(c.r, c.c) for c in cells])
         if delta.merges_removed:
             self._set_merges(sheet, list(delta.merges_removed), remove=not inverse)
+        if delta.merges_added:
+            self._set_merges(sheet, list(delta.merges_added), remove=inverse)
         for other in delta.others:
             osheet = state.sheet(other.sheet_id)
             if osheet is None:

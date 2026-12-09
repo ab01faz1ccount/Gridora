@@ -376,6 +376,84 @@ def test_suggestions_are_the_owners_only_and_validate_the_source(tuser: Session)
     )
 
 
+# ------------------------------------------------------------------------------ data validation
+def _rng(sheet: str, r0: int, c0: int, r1: int, c1: int) -> dict:
+    return {"sheet_id": sheet, "r0": r0, "c0": c0, "r1": r1, "c1": c1}
+
+
+def _list(sheet: str, r0: int, c0: int, r1: int, c1: int, items: list[str]) -> dict:
+    return {
+        "kind": "list",
+        "items": items,
+        "ranges": [_rng(sheet, r0, c0, r1, c1)],
+        "allow_blank": True,
+        "show_error": True,
+    }
+
+
+def test_make_a_drop_down_list_cut_it_back_and_undo(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/validations"
+    assert tuser.get(url).json()["data"]["validations"] == []
+    body = {
+        "base_seq": 0,
+        "range": _rng(d.sheet, 0, 6, 9, 6),
+        "validation": _list(d.sheet, 0, 6, 9, 6, ["red", "green"]),
+    }
+    r = tuser.put(url, json=body)
+    assert r.status_code == 200, r.text
+    rules = tuser.get(url).json()["data"]["validations"]
+    assert [(v["items"], v["ranges"][0]["r1"]) for v in rules] == [(["red", "green"], 9)]
+    assert rules[0]["ranges"][0]["sheet_id"] == d.sheet
+    # a second list inside the first takes those cells over; the rest of the first stays
+    inner = {
+        "base_seq": 1,
+        "range": _rng(d.sheet, 3, 6, 4, 6),
+        "validation": _list(d.sheet, 3, 6, 4, 6, ["x"]),
+    }
+    assert tuser.put(url, json=inner).status_code == 200
+    got = tuser.get(url).json()["data"]["validations"]
+    flat = sorted((v["items"][0], r["r0"], r["r1"]) for v in got for r in v["ranges"])
+    assert flat == [("red", 0, 2), ("red", 5, 9), ("x", 3, 4)]
+    # removing the rule on part of the range
+    clear = {"base_seq": 2, "range": _rng(d.sheet, 0, 6, 9, 6), "validation": None}
+    assert tuser.put(url, json=clear).status_code == 200
+    assert tuser.get(url).json()["data"]["validations"] == []
+    assert (
+        d.undo().status_code == 200 and d.undo().status_code == 200 and d.undo().status_code == 200
+    )
+    assert tuser.get(url).json()["data"]["validations"] == []
+    assert d.redo().status_code == 200
+    assert len(tuser.get(url).json()["data"]["validations"]) == 1
+
+
+def test_a_bad_list_is_refused_with_a_reason(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/validations"
+
+    def put(items, seq=0):
+        return tuser.put(
+            url,
+            json={
+                "base_seq": seq,
+                "range": _rng(d.sheet, 0, 6, 3, 6),
+                "validation": _list(d.sheet, 0, 6, 3, 6, items),
+            },
+        )
+
+    for bad in (["a,b"], ['say "x"'], [""], ["x"] * 201, ["y" * 300]):
+        assert put(bad).status_code == 400, bad
+    assert (
+        tuser.put(
+            url, json={"base_seq": 0, "range": _rng(d.sheet, 0, 6, 3, 6), "validation": None}
+        ).status_code
+        == 409
+    )
+    assert put(["a"]).status_code == 200
+    assert put(["a"], 1).status_code == 409  # nothing would change
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/validations").status_code == 404
+
+
 # ----------------------------------------------------------------------------------- formula audit
 def test_audit_finds_a_typed_number_among_formulas(tuser: Session) -> None:
     d = Doc(tuser, "real")
@@ -535,6 +613,90 @@ def test_merges_validate_the_sheet_and_the_base_version(tuser: Session) -> None:
     assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/merges").status_code == 404
     bad = tuser.post(f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/unmerge", json={"base_seq": 99})
     assert bad.status_code == 409
+
+
+def test_merge_cells_asks_before_clearing_and_is_undoable(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}"
+    edits = [
+        {"r": 40, "c": 0, "value": {"k": "str", "s": "Title"}},
+        {"r": 40, "c": 1, "value": {"k": "num", "n": 2}},
+    ]
+    assert d.edit(edits).status_code == 200
+    box = {"sheet_id": d.sheet, "r0": 40, "c0": 0, "r1": 40, "c1": 2}
+
+    def merge(seq: int, rng: dict = box, **kw: object):
+        return tuser.post(f"{base}/merge", json={"base_seq": seq, "range": rng, **kw})
+
+    r = merge(1)
+    assert r.status_code == 409
+    assert [x["code"] for x in r.json()["error"]["details"]] == ["merge.would_clear"]
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0  # a refusal changes nothing
+    done = merge(1, confirm_clear=True)
+    assert done.status_code == 200, done.text
+    got = tuser.get(f"{base}/merges").json()["data"]
+    assert got["total"] == 1 and (got["ranges"][0]["r0"], got["ranges"][0]["c1"]) == (40, 2)
+    again = merge(2, confirm_clear=True)  # now the range crosses a merge
+    assert again.status_code == 409
+    assert again.json()["error"]["details"][0]["code"] == "merge.overlaps"
+    assert merge(2, {**box, "c1": 0}).status_code == 400  # one cell
+    assert d.undo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 0
+    params = {"r0": 40, "c0": 0, "rows": 1, "cols": 3}
+    cells = tuser.get(f"{base}/cells", params=params).json()["data"]["cells"]
+    assert {(c["r"], c["c"]) for c in cells} == {(40, 0), (40, 1)}  # the emptied cell is back
+    assert d.redo().status_code == 200
+    assert tuser.get(f"{base}/merges").json()["data"]["total"] == 1
+
+
+def test_row_heights_are_set_listed_and_undone_in_one_step(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/row-heights"
+    assert tuser.get(url).json()["data"]["row_heights"] == {}
+    r = tuser.put(url, json={"base_seq": 0, "rows": [2, 4], "height": 40})
+    assert r.status_code == 200, r.text
+    assert tuser.get(url).json()["data"]["row_heights"] == {"2": 40.0, "4": 40.0}
+    assert tuser.put(url, json={"base_seq": 1, "rows": [2, 4], "height": 40}).status_code == 409
+    assert tuser.put(url, json={"base_seq": 1, "rows": [2], "height": None}).status_code == 200
+    assert tuser.get(url).json()["data"]["row_heights"] == {"4": 40.0}
+    for bad in ({"rows": [1], "height": 2}, {"rows": [1], "height": 900}, {"rows": []}):
+        assert tuser.put(url, json={"base_seq": 2, **bad}).status_code == 400
+    assert tuser.put(url, json={"base_seq": 2, "rows": [-1], "height": 20}).status_code == 400
+    assert d.undo().status_code == 200 and d.undo().status_code == 200
+    assert tuser.get(url).json()["data"]["row_heights"] == {}
+    assert d.redo().status_code == 200
+    assert tuser.get(url).json()["data"]["row_heights"] == {"2": 40.0, "4": 40.0}
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/row-heights").status_code == 404
+
+
+def test_borders_are_set_by_preset_seen_in_the_styles_and_undone(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/workbooks/{d.wb}"
+    box = {"sheet_id": d.sheet, "r0": 0, "c0": 0, "r1": 1, "c1": 1}
+    change = {"borders": {"preset": "outer", "style": "medium", "color": "#cc0000"}}
+    fmt = f"{base}/sheets/{d.sheet}/format"
+    r = tuser.post(fmt, json={"base_seq": 0, "range": box, "change": change})
+    assert r.status_code == 200, r.text
+
+    def style_of(row: int, col: int) -> dict:
+        params = {"r0": row, "c0": col, "rows": 1, "cols": 1}
+        cells = tuser.get(f"{base}/sheets/{d.sheet}/cells", params=params).json()["data"]["cells"]
+        sid = next(c["s"] for c in cells if (c["r"], c["c"]) == (row, col))
+        return tuser.get(f"{base}/styles", params={"ids": str(sid)}).json()["data"][0]
+
+    corner = style_of(0, 0)
+    assert corner["border_left"] == {"style": "medium", "color": "#CC0000"}
+    assert corner["border_top"]["style"] == "medium" and corner["border_right"] is None
+    assert style_of(1, 1)["border_bottom"] == {"style": "medium", "color": "#CC0000"}
+    bad = {"borders": {"preset": "all", "style": "wavy"}}
+    assert tuser.post(fmt, json={"base_seq": 1, "range": box, "change": bad}).status_code == 400
+    assert d.undo().status_code == 200
+    params = {"r0": 0, "c0": 0, "rows": 1, "cols": 1}
+    cells = tuser.get(f"{base}/sheets/{d.sheet}/cells", params=params).json()["data"]["cells"]
+    sid = next((c.get("s") for c in cells if (c["r"], c["c"]) == (0, 0)), None)
+    if sid:
+        back = tuser.get(f"{base}/styles", params={"ids": str(sid)}).json()["data"][0]
+        assert back["border_left"] is None
 
 
 # ------------------------------------------------------------------------------ explain a cell
@@ -1431,3 +1593,102 @@ def test_a_failing_table_making_sheet_operation_leaves_nothing_and_the_history_u
     # the workbook still edits and undoes normally
     assert d.edit([{"r": 0, "c": 0, "value": {"k": "str", "s": "X"}}]).status_code == 200
     assert d.undo().status_code == 200
+
+
+# ---------------------------------------------------------------------- conditional formats
+def _cf(sheet: str, r0: int, c0: int, r1: int, c1: int, **kw) -> dict:
+    return {"ranges": [_rng(sheet, r0, c0, r1, c1)], **kw}
+
+
+def test_make_a_colour_rule_see_its_look_and_undo(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}"
+    assert tuser.get(f"{base}/conditional-formats").json()["data"]["rules"] == []
+    rule = _cf(
+        d.sheet,
+        0,
+        0,
+        9,
+        0,
+        kind="cellIs",
+        operator="greaterThan",
+        formula1="-1e9",
+        fill_color="#ffc7ce",
+        bold=True,
+    )
+    r = tuser.put(
+        f"{base}/conditional-formats",
+        json={"base_seq": 0, "range": _rng(d.sheet, 0, 0, 9, 0), "rule": rule},
+    )
+    assert r.status_code == 200, r.text
+    rules = tuser.get(f"{base}/conditional-formats").json()["data"]["rules"]
+    assert (
+        len(rules) == 1
+        and rules[0]["fill_color"] == "#FFC7CE"
+        and rules[0]["ranges"][0]["sheet_id"] == d.sheet
+    )
+    look = tuser.get(f"{base}/conditional-look", params={"r0": 0, "c0": 0, "rows": 20, "cols": 3})
+    assert look.status_code == 200, look.text
+    got = look.json()["data"]
+    assert got["sheet_id"] == d.sheet and all(
+        c["fill_color"] == "#FFC7CE" and c["bold"] for c in got["cells"]
+    )
+    assert all(c["c"] == 0 for c in got["cells"])
+    # a rule on part of the range takes those cells over and goes first; the rest stays
+    inner = _cf(d.sheet, 2, 0, 3, 0, kind="duplicateValues", font_color="#0000ff")
+    assert (
+        tuser.put(
+            f"{base}/conditional-formats",
+            json={"base_seq": 1, "range": _rng(d.sheet, 2, 0, 3, 0), "rule": inner},
+        ).status_code
+        == 200
+    )
+    got_rules = tuser.get(f"{base}/conditional-formats").json()["data"]["rules"]
+    assert [x["kind"] for x in got_rules] == ["duplicateValues", "cellIs"]
+    assert sorted((r["r0"], r["r1"]) for r in got_rules[1]["ranges"]) == [(0, 1), (4, 9)]
+    clear = {"base_seq": 2, "range": _rng(d.sheet, 0, 0, 9, 0), "rule": None}
+    assert tuser.put(f"{base}/conditional-formats", json=clear).status_code == 200
+    assert tuser.get(f"{base}/conditional-formats").json()["data"]["rules"] == []
+    for _ in range(3):
+        assert d.undo().status_code == 200
+    assert tuser.get(f"{base}/conditional-formats").json()["data"]["rules"] == []
+    assert d.redo().status_code == 200
+    assert len(tuser.get(f"{base}/conditional-formats").json()["data"]["rules"]) == 1
+
+
+def test_a_bad_colour_rule_is_refused_with_a_reason(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/conditional-formats"
+
+    def put(seq=0, **kw):
+        return tuser.put(
+            url,
+            json={
+                "base_seq": seq,
+                "range": _rng(d.sheet, 0, 6, 3, 6),
+                "rule": _cf(d.sheet, 0, 6, 3, 6, **kw),
+            },
+        )
+
+    ok_rule = {
+        "kind": "cellIs",
+        "operator": "greaterThan",
+        "formula1": "5",
+        "fill_color": "#FFFF00",
+    }
+    assert put(**{**ok_rule, "fill_color": "yellow"}).status_code == 400
+    assert put(**{**ok_rule, "fill_color": None}).status_code == 400  # no look at all
+    assert put(**{**ok_rule, "operator": "nonsense"}).status_code == 400
+    assert put(**{**ok_rule, "formula1": ""}).status_code == 400
+    assert put(**{**ok_rule, "operator": "between"}).status_code == 400  # second value missing
+    assert put(kind="containsText", text="  ", fill_color="#FFFF00").status_code == 400
+    assert put(kind="other", fill_color="#FFFF00").status_code == 400
+    assert (
+        tuser.put(
+            url, json={"base_seq": 0, "range": _rng(d.sheet, 0, 6, 3, 6), "rule": None}
+        ).status_code
+        == 409
+    )
+    assert put(**ok_rule).status_code == 200
+    assert put(1, **ok_rule).status_code == 409  # nothing would change
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/conditional-formats").status_code == 404

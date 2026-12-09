@@ -5,6 +5,7 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from gridora_contracts.models import CompatibilityReport
 
@@ -50,13 +51,24 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
     assert isinstance(model, PackageModel)
     parts = [replace(p) for p in model.parts]
     by_name = {p.name: p for p in parts}
-    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured or s.view_dirty or s.merges_dirty]
+    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured or s.view_dirty or s.merges_dirty or s.validations_dirty or s.cond_formats_dirty or s.row_heights_dirty]
     inline = 0
+    cf_looks: list[Any] = []
+    for sheet in state.sheets:
+        if sheet.cond_formats_dirty:
+            from .cfxml import new_looks
+
+            cf_looks += [x for x in new_looks(sheet.cond_formats or []) if x not in cf_looks]
+    dxf_base = 0
+    if cf_looks:
+        from .cfxml import count_dxfs
+
+        dxf_base = count_dxfs(model.read(_styles_part(model)))
     for sheet in edited:
         part = by_name[sheet.part_name]
         src = _source_of(sheet)
         part.state = "dirty"
-        part.producer = _producer(src, sheet, state)
+        part.producer = _producer(src, sheet, state, dxf_base, cf_looks)
         inline += _inline_strings(sheet)
     if edited:
         if inline:
@@ -70,8 +82,8 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
             _add(hits, "xlsx.calc_chain_dropped")
         for code, h in risks.assess(model, state).items():
             hits[code] = h
-    if state.styles is not None and (state.styles.derived or state.styles.new_codes):
-        _patch_styles(model, parts, state)
+    if state.styles is not None and (state.styles.derived or state.styles.new_codes or cf_looks):
+        _patch_styles(model, parts, state, cf_looks)
     if model.kind in ("xlsm", "xltm"):
         _add(hits, "xlsx.macro_enabled_extension")
     for fnd in state.findings:
@@ -120,7 +132,8 @@ def _source_of(sheet: SheetState) -> SheetSource:
     return src
 
 
-def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState) -> Callable[[], Iterator[bytes]]:
+def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState, dxf_base: int = 0,
+              cf_looks: list[Any] | None = None) -> Callable[[], Iterator[bytes]]:
     if sheet.restructured:
         if sheet.view_dirty:
             raise unsupported_workbook(
@@ -131,15 +144,25 @@ def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState) -> Call
     from .afxml import merge_cells_xml
 
     merge_el = merge_cells_xml(sheet.merges) if sheet.merges_dirty else None  # b"" removes the element
+    from .dvxml import xml_of
+
+    dv_el = xml_of(sheet.validations or []) if sheet.validations_dirty else None
+    from .cfxml import xml_of as cf_xml
+
+    cf_el = cf_xml(sheet.cond_formats or [], dxf_base, cf_looks or []) if sheet.cond_formats_dirty else None
+    rh = None
+    if sheet.row_heights_dirty:
+        want = sheet.row_heights or {}
+        rh = {r: (want.get(r),) for r in set(want) | set(src.row_heights) if want.get(r) != src.row_heights.get(r)}
     if not sheet.view_dirty:
-        return lambda: sheet_chunks(src, sheet, state.strings, new_dim, None, None, merge_el)
+        return lambda: sheet_chunks(src, sheet, state.strings, new_dim, None, None, merge_el, dv_el, cf_el, rh)
     from ..model.autofilter import effective_hidden
     from .afxml import autofilter_xml
 
     desired = effective_hidden(state, sheet)
     changed = {r: r in desired for r in desired ^ set(src.hidden_rows)}  # rows whose hidden state differs from the file
     element = autofilter_xml(state, sheet)
-    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element, merge_el)
+    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element, merge_el, dv_el, cf_el, rh)
 
 
 def _new_dimension(src: SheetSource, sheet: SheetState) -> str | None:
@@ -192,16 +215,28 @@ def _formulas_changed(edited: list[SheetState]) -> bool:
     return False
 
 
-def _patch_styles(model: PackageModel, parts: list[Part], state: WorkbookState) -> None:
-    """Append the formats made since import to styles.xml (existing entries never change)."""
-    name = None
+def _styles_part(model: PackageModel) -> str:
     for r in model.relationships(model.workbook_part):
         if not r.external and r.type.rsplit("/", 1)[-1] == "styles":
             name = model.actual_name(resolve_target(model.workbook_part, r.target))
-    if name is None or state.styles is None:
+            if name is not None:
+                return name
+    raise unsupported_workbook("export.styles_not_patchable", "This workbook has no cell format part to extend.")
+
+
+def _patch_styles(model: PackageModel, parts: list[Part], state: WorkbookState, cf_looks: list[Any] | None = None) -> None:
+    """Append the formats made since import to styles.xml (existing entries never change); the looks of new
+    conditional formats go into <dxfs> the same way."""
+    name = _styles_part(model)
+    if state.styles is None:
         raise unsupported_workbook("export.styles_not_patchable", "This workbook has no cell format part to extend.")
     part = next(p for p in parts if p.name == name)
-    part.data, part.state = patch_styles(model.read(name), state.styles), "dirty"
+    data = patch_styles(model.read(name), state.styles)
+    if cf_looks:
+        from .cfxml import dxf_xml, patch_dxfs
+
+        data = patch_dxfs(data, [dxf_xml(x) for x in cf_looks])
+    part.data, part.state = data, "dirty"
 
 
 def _set_full_calc(model: PackageModel, parts: list[Part]) -> bool:

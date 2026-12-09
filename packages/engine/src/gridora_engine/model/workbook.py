@@ -44,6 +44,11 @@ class Props:
     fill_color: str | None = None
     halign: str | None = None  # left | center | right | justify
     wrap: bool = False
+    # one side of the border: (line style, "#RRGGBB" or None for automatic); None = no line
+    border_left: tuple[str, str | None] | None = None
+    border_right: tuple[str, str | None] | None = None
+    border_top: tuple[str, str | None] | None = None
+    border_bottom: tuple[str, str | None] | None = None
 
 
 @dataclass
@@ -69,6 +74,7 @@ class StyleInfo:
     derived: list[Derived] = field(default_factory=list)
     codes: dict[int, str] = field(default_factory=dict)  # custom number formats by id
     new_codes: dict[int, str] = field(default_factory=dict)  # those added since import
+    dxfs: list[Any] = field(default_factory=list)  # looks of the file's <dxf> entries (conditional formats): (fill, font colour, bold)
 
 
 @dataclass
@@ -115,6 +121,15 @@ class SheetState:
     # rewrite <mergeCells>). Cells are never moved by a merge: only the top-left one holds a value.
     merges: list[tuple[int, int, int, int]] = field(default_factory=list)
     merges_dirty: bool = False
+    # Data validation rules (Validation models, None = not read from the file yet); `validations_dirty`: export rewrites them.
+    validations: list[Any] | None = None
+    validations_dirty: bool = False
+    # Conditional format rules (ConditionalFormat models, None = not read from the file yet); same idea as validations.
+    cond_formats: list[Any] | None = None
+    cond_formats_dirty: bool = False
+    # Custom row heights in points (None = not read from the file yet); same idea as the two above.
+    row_heights: dict[int, float] | None = None
+    row_heights_dirty: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:

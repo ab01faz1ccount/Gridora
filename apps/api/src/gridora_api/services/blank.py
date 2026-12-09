@@ -20,8 +20,12 @@ _PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
 
 def blank_xlsx(sheet_name: str = "Sheet1", *, rtl: bool = True) -> bytes:
     """Bytes of an .xlsx with a single empty sheet (right-to-left when `rtl`)."""
-    name = "".join(ch for ch in sheet_name if ch not in '[]:*?/\\<>&"\'')[:31] or "Sheet1"
-    view = '<sheetView rightToLeft="1" workbookViewId="0"/>' if rtl else '<sheetView workbookViewId="0"/>'
+    name = "".join(ch for ch in sheet_name if ch not in "[]:*?/\\<>&\"'")[:31] or "Sheet1"
+    view = (
+        '<sheetView rightToLeft="1" workbookViewId="0"/>'
+        if rtl
+        else '<sheetView workbookViewId="0"/>'
+    )
     parts = {
         "[Content_Types].xml": _HDR
         + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -44,7 +48,7 @@ def blank_xlsx(sheet_name: str = "Sheet1", *, rtl: bool = True) -> bytes:
         "xl/styles.xml": _HDR
         + f'<styleSheet xmlns="{_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>'
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
-        "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
         '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>'
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',

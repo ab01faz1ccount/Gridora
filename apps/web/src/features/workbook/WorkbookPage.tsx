@@ -6,7 +6,6 @@ import { errorKey } from "@/api/errors";
 import { useWorkbook } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
-import { GooeyMenu } from "@/components/GooeyMenu";
 import { PanelModal } from "@/components/PanelModal";
 import { Grid, type GridHandle } from "@/grid/Grid";
 import { sheetDataSource } from "@/grid/datasource";
@@ -17,11 +16,23 @@ import { allBounds, boundsOf, single, type FillPlan, type Selection } from "@/gr
 import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
+import { AreaBar, type AreaTask } from "./AreaBar";
+import { readArea, writeArea, SEARCH_TASKS, type AreaKey, type TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
+import { SharePanel } from "@/features/shared/SharePanel";
+import { BordersPanel } from "./BordersPanel";
+import { RowHeightPanel } from "./RowHeightPanel";
+import { useMerges } from "./useMerges";
+import { pxToPt, useRowHeights } from "./useRowHeights";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
+import { CondFormatPanel } from "@/features/condformat/CondFormatPanel";
+import { useConditionalFormats, useConditionalLook } from "@/features/condformat/useCondFormat";
+import { ValidationPanel } from "@/features/validation/ValidationPanel";
+import { allowed, listRuleAt, refusal } from "@/features/validation/rules";
+import { useListOptions, useValidations } from "@/features/validation/useValidation";
 import { ExplainPanel } from "@/features/explain/ExplainPanel";
 import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
 import { useHealthCount } from "@/features/suggestions/useHealthCount";
@@ -33,7 +44,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { useT } from "@/i18n";
 import { parseDateText } from "@/i18n/calendars";
 import { formatNumber } from "@/i18n/format";
-import { readFlag, usePrefs, writeFlag } from "@/state/prefs";
+import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 
 interface FilterState {
@@ -175,10 +186,10 @@ function WorkbookView({
   const healthCount = useHealthCount(editor.workbookId, sheet);
   const [finding, setFinding] = useState(false);
   const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
-  const [featuresOpen, setFeaturesOpenState] = useState(() => readFlag("features"));
-  const setFeaturesOpen = (open: boolean) => {
-    setFeaturesOpenState(open);
-    writeFlag("features", open);
+  const [area, setAreaState] = useState<AreaKey>(readArea);
+  const setArea = (a: AreaKey) => {
+    setAreaState(a);
+    writeArea(a);
   };
   const gridRef = useRef<GridHandle>(null);
   // Ctrl+F (by physical key, so also on a Persian layout) opens Find instead of the browser's own
@@ -230,6 +241,35 @@ function WorkbookView({
   }, []);
 
   const active = sel.active;
+  const rules = useValidations(editor.workbookId, sheet.id, version);
+  const merges = useMerges(editor.workbookId, sheet.id, version);
+  const rowHeights = useRowHeights(editor.workbookId, sheet.id, version);
+  // Row heights: one undoable step; px from a border drag, points from the panel (null: the default again)
+  const setHeights = (rows: number[], pt: number | null): Promise<void> =>
+    editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/row-heights`, (base_seq) => ({
+      base_seq, sheet_id: sheet.id, rows, height: pt,
+    }), "PUT").catch((e: unknown) => { fail(e); throw e; });
+  const [mergeAsk, setMergeAsk] = useState(false);
+  const mergeCells = (confirmClear: boolean) => {
+    editor
+      .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/merge`, (base_seq) => ({
+        base_seq, range: { sheet_id: sheet.id, r0: b.r0, c0: b.c0, r1: b.r1, c1: b.c1 }, confirm_clear: confirmClear,
+      }))
+      .then(() => setMergeAsk(false))
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.details.some((d) => d.code === "merge.would_clear")) setMergeAsk(true);
+        else {
+          setMergeAsk(false);
+          fail(e);
+        }
+      });
+    gridRef.current?.focus();
+  };
+  const colourRules = useConditionalFormats(editor.workbookId, sheet.id, version);
+  const [viewport, setViewport] = useState<{ r0: number; r1: number; c0: number; c1: number } | null>(null);
+  const condLook = useConditionalLook(editor.workbookId, sheet.id, version, colourRules, viewport);
+  const activeRule = listRuleAt(rules, active.r, active.c);
+  const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
   const raw = (void version, cellRaw(cache.getCell(active.r, active.c).cell));
   const b = boundsOf(sel);
@@ -371,6 +411,11 @@ function WorkbookView({
   }, []);
 
   const commit = (r: number, c: number, text: string) => {
+    const rule = listRuleAt(rules, r, c);
+    if (rule && rule.show_error !== false && r === active.r && c === active.c && !allowed(rule, listOptions, text)) {
+      push("error", refusal(rule, t("validation.default")));
+      return;
+    }
     const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
     editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
@@ -392,24 +437,45 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
+    label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
+  });
+  const searchTask = (k: "group"): AreaTask => ({
+    label: t(`area.${k}`), onClick: () => {
+      setTaskQuery(SEARCH_TASKS[k] ?? "");
+      setPanel("operations");
+    },
+  });
+  const tasks: Partial<Record<TaskKey, AreaTask>> = {
+    operations: { label: t("area.operations"), pressed: panel === "operations", onClick: () => setPanel(panel === "operations" ? null : "operations") },
+    tables: panelTask("tables", t("shell.tables")),
+    filter: { label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
+      title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
+    find: { label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
+    freeze: { label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
+    structure: { label: t("structure.label"), onClick: () => setChoice("structure") },
+    charts: panelTask("charts", t("shell.charts")),
+    pivot: { label: t("shell.pivot"), onClick: () => {
+      useUi.getState().setOpSeed({ type: "pivot", params: {} });
+      setPanel("operations");
+    } },
+    group: searchTask("group"),
+    history: panelTask("history", t("shell.history")),
+    explain: panelTask("explain", t("shell.explain")),
+    health: panelTask("health", t("shell.health")),
+    validation: panelTask("validation", t("shell.validation")),
+    condformat: panelTask("condformat", t("shell.condformat")),
+    rowheight: panelTask("rowheight", t("shell.rowheight")),
+    borders: panelTask("borders", t("shell.borders")),
+    share: panelTask("share", t("shell.share")),
+    export: panelTask("export", t("shell.export")),
+    tools: panelTask("tools", t("shell.tools")),
+    ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
+  };
+
   return (
     <>
       <header className="wbs-top">
-        <GooeyMenu open={featuresOpen} onToggle={() => setFeaturesOpen(!featuresOpen)} label={t("shell.features")}
-          controlsId="wbs-features" items={[
-            { key: "history", icon: "history", label: t("shell.history"), pressed: panel === "history",
-              onClick: () => setPanel(panel === "history" ? null : "history") },
-            { key: "find", icon: "find", label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
-            { key: "filter", icon: "filter", label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
-              title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
-            { key: "freeze", icon: "freeze", label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
-            { key: "structure", icon: "structure", label: t("structure.label"), onClick: () => setChoice("structure") },
-            ...(["explain", "health", "tables", "charts", "tools", "export"] as const).map((k) => ({
-              key: k, icon: k, label: t(`shell.${k}`), pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
-            })),
-            ...(hasReport ? [{ key: "report", icon: "report" as const, label: t("shell.report"), pressed: panel === "report",
-              onClick: () => setPanel(panel === "report" ? null : "report") }] : []),
-          ]} />
         <span className="spacer" />
         <h1 className="wbs-name"><bdi>{name}</bdi></h1>
         <Button disabled={!ed.canUndo} onClick={undo} title={ed.canUndo ? t("shell.undo") : t("shell.undoDisabled")}
@@ -463,6 +529,44 @@ function WorkbookView({
             query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
+      {panel === "borders" ? (
+        <PanelModal label={t("borders.title")} onClose={() => setPanel(null)}>
+          <BordersPanel onClose={() => setPanel(null)} onApply={(borders) => {
+            format({ borders });
+            return Promise.resolve();
+          }} />
+        </PanelModal>
+      ) : null}
+      {panel === "share" ? (
+        <PanelModal label={t("share.title")} onClose={() => setPanel(null)}>
+          <SharePanel workbookId={editor.workbookId} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "rowheight" ? (
+        <PanelModal label={t("rowheight.title")} onClose={() => setPanel(null)}>
+          <RowHeightPanel first={b.r0} last={Math.min(b.r1, b.r0 + 4999)} current={(() => {
+            const px = rowHeights[b.r0];
+            return px === undefined ? undefined : pxToPt(px);
+          })()} onClose={() => setPanel(null)}
+            onApply={(pt) => setHeights(Array.from({ length: Math.min(b.r1, b.r0 + 4999) - b.r0 + 1 }, (_v, i) => b.r0 + i), pt)} />
+        </PanelModal>
+      ) : null}
+      {panel === "condformat" ? (
+        <PanelModal label={t("condformat.title")} onClose={() => setPanel(null)}>
+          <CondFormatPanel sheet={sheet} bounds={b} rules={colourRules} onClose={() => setPanel(null)}
+            onApply={(range, rule) => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/conditional-formats`,
+              (base_seq) => ({ base_seq, range: { sheet_id: sheet.id, ...range }, rule }), "PUT")
+              .catch((e: unknown) => { fail(e); throw e; })} />
+        </PanelModal>
+      ) : null}
+      {panel === "validation" ? (
+        <PanelModal label={t("validation.title")} onClose={() => setPanel(null)}>
+          <ValidationPanel sheet={sheet} bounds={b} rules={rules} onClose={() => setPanel(null)}
+            onApply={(range, rule) => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/validations`,
+              (base_seq) => ({ base_seq, range: { sheet_id: sheet.id, ...range }, validation: rule }), "PUT")
+              .catch((e: unknown) => { fail(e); throw e; })} />
+        </PanelModal>
+      ) : null}
       {panel === "explain" ? (
         <PanelModal label={t("explain.title", { cell: "" })} onClose={() => setPanel(null)}>
           <ExplainPanel workbookId={editor.workbookId} sheetId={sheet.id} r={sel.active.r} c={sel.active.c} version={version}
@@ -504,7 +608,19 @@ function WorkbookView({
           <Button onClick={() => editor.dismissConflict()}>{t("common.dismiss")}</Button>
         </div>
       ) : null}
-      <FormatBar look={look} onChange={format} onAuto={autoFunction} />
+      <AreaBar area={area} onArea={setArea} tasks={tasks}>
+        <FormatBar look={look} onChange={format} onAuto={autoFunction} onMerge={() => mergeCells(false)} />
+      </AreaBar>
+      {mergeAsk ? (
+        <div className="wbs-conflict" role="alertdialog" aria-label={t("merge.confirmTitle")}>
+          <div>
+            <strong>{t("merge.confirmTitle")}</strong>
+            <div>{t("merge.confirmBody")}</div>
+          </div>
+          <Button onClick={() => mergeCells(true)}>{t("merge.confirmYes")}</Button>
+          <Button onClick={() => setMergeAsk(false)}>{t("common.cancel")}</Button>
+        </div>
+      ) : null}
       {finding ? (
         <FindBar workbookId={editor.workbookId} sheetId={sheet.id} active={sel.active}
           onGo={(r, c) => gridRef.current?.goTo(r, c)}
@@ -514,9 +630,17 @@ function WorkbookView({
         <span className="wbs-addr" dir="ltr" aria-label={t("shell.cellAddress")}>{address}</span>
         <ValueBar key={`${active.r}:${active.c}`} raw={raw} label={t("shell.formulaBar")}
           onCommit={(text) => commit(active.r, active.c, text)} />
+        {activeRule && activeRule.show_dropdown !== false && listOptions && listOptions.length > 0 ? (
+          <select className="wbs-picker" aria-label={t("validation.pick")} value=""
+            onChange={(e) => { if (e.target.value !== "") commit(active.r, active.c, e.target.value); }}>
+            <option value="">{t("validation.pick")}</option>
+            {listOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        ) : null}
       </div>
       <div className="wbs-grid gv-host">
-        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey}
+        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
+          onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem}
           hidden={hiddenRows}

@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.14.0"
+CONTRACT_VERSION = "0.20.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -353,6 +353,16 @@ class SheetPatch(_Base):
     after: list[Cell]
 
 
+BorderLineStyle = Literal["thin", "medium", "thick", "dashed", "dotted", "double", "hair"]
+
+
+class BorderEdge(_Base):
+    """v0.20.0: one side of a cell's border."""
+
+    style: BorderLineStyle
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")   # None = automatic (black)
+
+
 class StyleInfo(_Base):
     """Resolved formatting for one style id (Cell.s). Optional engine extension."""
 
@@ -369,6 +379,10 @@ class StyleInfo(_Base):
     halign: Optional[Literal["left", "center", "right", "justify"]] = None
     wrap: bool = False
     base_id: Optional[int] = None  # derived formats only: the imported format this one was made from
+    border_left: Optional[BorderEdge] = None    # v0.20.0
+    border_right: Optional[BorderEdge] = None
+    border_top: Optional[BorderEdge] = None
+    border_bottom: Optional[BorderEdge] = None
 
 
 class CellPatchDelta(_Base):
@@ -381,6 +395,8 @@ class CellPatchDelta(_Base):
     styles: list[StyleInfo] = Field(default_factory=list)
     # v0.11.0: merged ranges (r0, c0, r1, c1) this change removed from the sheet; undo puts them back.
     merges_removed: list[tuple[int, int, int, int]] = Field(default_factory=list)
+    # v0.17.0: merged ranges this change made; undo takes them away again.
+    merges_added: list[tuple[int, int, int, int]] = Field(default_factory=list)
 
 
 class TableVersionDelta(_Base):
@@ -413,8 +429,126 @@ class SheetStructureDelta(_Base):
     change: dict[str, Any]  # shape defined by the engine module in engine docs; reviewed by the maintainer
 
 
+class Validation(_Base):
+    """v0.15.0: one data-validation rule of a sheet (the drop-down list and friends). Only `list` rules can be made
+    in the app; every other kind is kept as the file declares it (`editable` False) and written back unchanged."""
+
+    ranges: list[Range]
+    kind: Literal["list", "whole", "decimal", "date", "time", "textLength", "custom"] = "list"
+    items: Optional[list[str]] = None        # an inline list ("yes,no,maybe")
+    source: Optional[str] = None             # a list read from cells ("$D$1:$D$9")
+    operator: Optional[str] = None           # for the numeric kinds (between, greaterThan, ...)
+    formula1: Optional[str] = None
+    formula2: Optional[str] = None
+    allow_blank: bool = True
+    show_dropdown: bool = True
+    show_error: bool = True
+    error_title: Optional[str] = None
+    error: Optional[str] = None
+    prompt_title: Optional[str] = None
+    prompt: Optional[str] = None
+    error_style: Literal["stop", "warning", "information"] = "stop"
+    editable: bool = True
+
+
+class ConditionalFormat(_Base):
+    """v0.16.0: one conditional-format rule of a sheet. The app makes `cellIs` (greater/less/between/equal ...),
+    `containsText`, `duplicateValues` and `uniqueValues` rules with a fill colour, a font colour and bold; every other
+    kind (colour scales, data bars, formulas ...) is kept as the file declares it (`editable` False, `raw`)."""
+
+    ranges: list[Range]
+    kind: Literal["cellIs", "containsText", "duplicateValues", "uniqueValues", "other"] = "cellIs"
+    operator: Optional[str] = None            # cellIs: greaterThan, lessThan, between, equal, notEqual, ...
+    formula1: Optional[str] = None            # cellIs: a number or a text (quoted as in a formula)
+    formula2: Optional[str] = None            # cellIs between / notBetween
+    text: Optional[str] = None                # containsText
+    fill_color: Optional[str] = None          # "#RRGGBB"
+    font_color: Optional[str] = None          # "#RRGGBB"
+    bold: bool = False
+    stop_if_true: bool = False
+    dxf_id: Optional[int] = None              # the file's own look for the rule; None = made here, written on export
+    raw: Optional[str] = None                 # `other` rules: the <cfRule> element as the file has it
+    editable: bool = True
+
+
+class SheetMetaDelta(_Base):
+    """v0.15.0: a change to something that belongs to the sheet rather than to cells (its validations; v0.16.0: its
+    conditional formats, in `cf_before` / `cf_after`). Undo swaps before and after."""
+
+    kind: Literal["sheet_meta"] = "sheet_meta"
+    sheet_id: str
+    what: Literal["validations", "conditional_formats", "row_heights"] = "validations"
+    before: list[Validation] = Field(default_factory=list)
+    after: list[Validation] = Field(default_factory=list)
+    cf_before: list[ConditionalFormat] = Field(default_factory=list)   # v0.16.0
+    cf_after: list[ConditionalFormat] = Field(default_factory=list)    # v0.16.0
+    # v0.18.0 (what = row_heights): the rows' custom heights in points, 0-based row -> height; absent = the default height
+    rh_before: dict[int, float] = Field(default_factory=dict)
+    rh_after: dict[int, float] = Field(default_factory=dict)
+
+
+class ValidationList(_Base):
+    sheet_id: str
+    validations: list[Validation] = Field(default_factory=list)
+
+
+class SetValidationRequest(_Base):
+    """v0.15.0: make `range` a drop-down list (replaces what was there); `validation` None removes it."""
+
+    base_seq: int = Field(ge=0)
+    range: Range
+    validation: Optional[Validation] = None
+
+
+MIN_ROW_HEIGHT = 4.0      # points; a row can be made smaller only by hiding it
+MAX_ROW_HEIGHT = 409.0    # Excel's limit
+
+
+class SetRowHeightsRequest(_Base):
+    """v0.18.0: give `rows` (0-based) a custom height in points, or the default height again when `height` is null.
+    One undoable history entry."""
+
+    base_seq: int = Field(ge=0)
+    sheet_id: str = ""
+    rows: list[int] = Field(min_length=1, max_length=5000)
+    height: Optional[float] = Field(default=None, ge=MIN_ROW_HEIGHT, le=MAX_ROW_HEIGHT)
+
+
+class ConditionalFormatList(_Base):
+    sheet_id: str
+    rules: list[ConditionalFormat] = Field(default_factory=list)   # in priority order, first wins on a clash
+
+
+class SetConditionalFormatRequest(_Base):
+    """v0.16.0: put `rule` on `range` (it replaces the rules that app made there); `rule` None takes the editable rules
+    off `range`. One undoable history entry."""
+
+    base_seq: int = Field(ge=0)
+    range: Range
+    rule: Optional[ConditionalFormat] = None
+
+
+class CellLook(_Base):
+    r: int = Field(ge=0)
+    c: int = Field(ge=0)
+    fill_color: Optional[str] = None
+    font_color: Optional[str] = None
+    bold: bool = False
+
+
+class ConditionalLook(_Base):
+    """v0.16.0: the looks the rules give to the cells of a window (only cells that get one are listed)."""
+
+    sheet_id: str
+    row0: int
+    col0: int
+    rows: int
+    cols: int
+    cells: list[CellLook] = Field(default_factory=list)
+
+
 Delta = Annotated[
-    Union[CellPatchDelta, TableVersionDelta, RangeSnapshotDelta, SheetStructureDelta],
+    Union[CellPatchDelta, TableVersionDelta, RangeSnapshotDelta, SheetStructureDelta, SheetMetaDelta],
     Field(discriminator="kind")
 ]
 
@@ -793,6 +927,15 @@ class UnmergeRequest(_Base):
     ranges: Optional[list[Range]] = None
 
 
+class MergeRequest(_Base):
+    """v0.17.0: merge `range` into one cell. Only the top-left value is kept; when other cells of the range hold values
+    the request is refused (409 `merge.would_clear`) unless `confirm_clear` is true."""
+
+    base_seq: int = Field(ge=0)
+    range: Range
+    confirm_clear: bool = False
+
+
 # ------------------------------------------------- cell explanation (v0.10.0) ----
 class ExplainRef(_Base):
     """A reference the formula reads. `sheet_id` None = the formula's own sheet. A single cell carries its `value`; a
@@ -868,6 +1011,31 @@ class SheetLayout(_Base):
     merges: list[Range] = []
 
 
+# ------------------------------------------------- share links (v0.19.0) ----
+class ShareLink(_Base):
+    """A read-only link to a workbook. The secret is shown once, when the link is made; only a hash is kept."""
+
+    id: str
+    created_at: datetime
+    expires_at: Optional[datetime] = None
+
+
+class ShareCreated(ShareLink):
+    token: str                 # the secret part of the link; the page is /s/<token>
+    path: str                  # "/s/<token>"
+
+
+class CreateShareRequest(_Base):
+    expires_in_days: Optional[int] = Field(default=None, ge=1, le=365)   # None: never expires
+
+
+class SharedWorkbook(_Base):
+    """What a person with the link sees: the name and the sheets, nothing about the owner or the file."""
+
+    name: str
+    sheets: list[SheetMeta]
+
+
 # ------------------------------------------------- request / response ----
 class User(_Base):
     id: str
@@ -890,6 +1058,16 @@ class FindResult(_Base):  # v0.7.0
     truncated: bool = False  # there are more matches after the last one
 
 
+class BorderChange(_Base):
+    """v0.20.0: borders for the cells of a range, as Excel's border menu does. `all`: every side of every cell;
+    `outer`: the outline of the range; `top`/`bottom`/`left`/`right`: that side of the range; `inside`: the lines
+    between cells; `none`: take every border off the cells."""
+
+    preset: Literal["all", "outer", "top", "bottom", "left", "right", "inside", "none"]
+    style: BorderLineStyle = "thin"
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
 class FormatChange(_Base):
     """What to change; a field that is not sent stays as it is, null puts the default back."""
 
@@ -904,6 +1082,7 @@ class FormatChange(_Base):
     fill_color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     halign: Optional[Literal["left", "center", "right", "justify"]] = None
     wrap: Optional[bool] = None
+    borders: Optional[BorderChange] = None    # v0.20.0
 
 
 class FormatRequest(_Base):

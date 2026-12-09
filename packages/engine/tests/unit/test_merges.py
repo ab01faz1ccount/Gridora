@@ -120,3 +120,56 @@ def test_unknown_sheet(tmp_path):
     with pytest.raises(GridoraEngineError):
         eng.get_merges(h, "nope")
     assert NS  # keep the shared import used
+
+
+# ------------------------------------------------------------------ making merges (contract 0.17.0)
+def _rng(s, r0, c0, r1, c1):
+    return Range(sheet_id=s.id, r0=r0, c0=c0, r1=r1, c1=c1)
+
+
+def test_merge_an_empty_area_keeps_the_top_left_and_is_undoable(tmp_path):
+    from gridora_contracts import MergeMakerEngine
+
+    eng, h, s = book(tmp_path, merges="")
+    assert isinstance(eng, MergeMakerEngine)
+    delta = eng.merge_cells(h, s.id, _rng(s, 6, 3, 7, 5), False)
+    assert delta.merges_added == [(6, 3, 7, 5)]
+    assert [(m.r0, m.c0, m.r1, m.c1) for m in eng.get_merges(h, s.id)] == [(6, 3, 7, 5)]
+    eng.apply_delta(h, delta, inverse=True)
+    assert eng.get_merges(h, s.id) == []
+    eng.apply_delta(h, delta, inverse=False)
+    assert len(eng.get_merges(h, s.id)) == 1
+
+
+def test_merge_with_values_in_other_cells_asks_first_then_empties_them(tmp_path):
+    eng, h, s = book(tmp_path, merges="")
+    with pytest.raises(GridoraEngineError) as e:
+        eng.merge_cells(h, s.id, _rng(s, 0, 0, 3, 1), False)     # A1 North stays; A3 and B1..B4 hold values
+    assert e.value.reason == "merge.would_clear" and "5 cells" in str(e.value)
+    assert eng.get_merges(h, s.id) == []                         # a refusal changes nothing
+    delta = eng.merge_cells(h, s.id, _rng(s, 0, 0, 3, 1), True)
+    got = {(c.r, c.c): c.v for c in eng.get_cells(h, s.id, __import__("gridora_contracts.models", fromlist=["Window"]).Window(row0=0, col0=0, rows=4, cols=2)).cells}
+    assert got.get((0, 0)) == StrValue(s="North") and (0, 1) not in got and (3, 1) not in got
+    eng.apply_delta(h, delta, inverse=True)
+    back = {(c.r, c.c): c.v for c in eng.get_cells(h, s.id, __import__("gridora_contracts.models", fromlist=["Window"]).Window(row0=0, col0=0, rows=4, cols=2)).cells}
+    assert back[(1, 1)] == NumValue(n=2)
+
+
+def test_merge_refuses_one_cell_overlaps_and_the_outside(tmp_path):
+    eng, h, s = book(tmp_path)
+    for rng_, reason in ((_rng(s, 7, 7, 7, 7), "merge.single_cell"), (_rng(s, 0, 0, 2, 0), "merge.overlaps"),
+                         (_rng(s, 0, 0, 2000000, 1), "merge.out_of_range")):
+        with pytest.raises(GridoraEngineError) as e:
+            eng.merge_cells(h, s.id, rng_, True)
+        assert e.value.reason == reason
+
+
+def test_a_made_merge_is_written_to_the_file_and_read_back(tmp_path):
+    eng, h, s = book(tmp_path, merges="")
+    eng.merge_cells(h, s.id, _rng(s, 6, 0, 6, 2), False)
+    out = tmp_path / "out.xlsx"
+    eng.export_xlsx(h, out)
+    assert '<mergeCell ref="A7:C7"/>' in sheet_xml(out)
+    back = create_engine({})
+    hb, wb, _ = back.import_xlsx(out)
+    assert [(m.r0, m.c0, m.r1, m.c1) for m in back.get_merges(hb, wb.sheets[0].id)] == [(6, 0, 6, 2)]

@@ -24,6 +24,7 @@ from .textenc import col_letters, encode_text, xml_escape
 
 _SPANS = re.compile(rb'\sspans="[^"]*"')
 _HIDDEN = re.compile(rb'\shidden="[^"]*"')
+_HEIGHT = re.compile(rb'\s(?:ht|customHeight)="[^"]*"')
 _DIMENSION = re.compile(rb'(<dimension\b[^>]*?\bref=")([^"]*)(")')
 _COPY = 1 << 20
 
@@ -108,7 +109,19 @@ def with_hidden(head: bytes, hidden: bool | None) -> bytes:
     return head[:i] + b' hidden="1"' + head[i:]
 
 
-def rebuild_row(orig: bytes, dirty_cols: dict[int, bytes | None], hidden: bool | None = None) -> bytes:
+def with_height(head: bytes, height: tuple[float | None] | None) -> bytes:
+    """A row start tag with its custom height set: None leaves it, (None,) removes it, (pt,) sets it."""
+    if height is None:
+        return head
+    head = _HEIGHT.sub(b"", head)
+    if height[0] is None:
+        return head
+    i = head.rfind(b">")
+    return head[:i] + f' ht="{height[0]:g}" customHeight="1"'.encode() + head[i:]
+
+
+def rebuild_row(orig: bytes, dirty_cols: dict[int, bytes | None], hidden: bool | None = None,
+                height: tuple[float | None] | None = None) -> bytes:
     """Rebuild an existing row: unedited cells keep their original bytes; `dirty_cols` maps a column
     to its regenerated XML (None = remove). The `spans` hint is dropped (it may no longer hold)."""
     m = ROW_RE.match(orig)
@@ -128,7 +141,7 @@ def rebuild_row(orig: bytes, dirty_cols: dict[int, bytes | None], hidden: bool |
             existing.pop(col, None)
         else:
             existing[col] = xml
-    return _with_spans(with_hidden(head, hidden), sorted(existing)) + b"".join(existing[c] for c in sorted(existing)) + tail
+    return _with_spans(with_height(with_hidden(head, hidden), height), sorted(existing)) + b"".join(existing[c] for c in sorted(existing)) + tail
 
 
 def _with_spans(head: bytes, cols: list[int]) -> bytes:
@@ -139,10 +152,11 @@ def _with_spans(head: bytes, cols: list[int]) -> bytes:
     return head[:i] + f' spans="{cols[0] + 1}:{cols[-1] + 1}"'.encode() + head[i:]
 
 
-def new_row(r: int, dirty_cols: dict[int, bytes | None], hidden: bool | None = None) -> bytes:
+def new_row(r: int, dirty_cols: dict[int, bytes | None], hidden: bool | None = None,
+            height: tuple[float | None] | None = None) -> bytes:
     cols = sorted(c for c, x in dirty_cols.items() if x is not None)
     cells = b"".join(x for _c, x in sorted(dirty_cols.items()) if x is not None)
-    return _with_spans(with_hidden(f'<row r="{r + 1}">'.encode(), hidden), cols) + cells + b"</row>"
+    return _with_spans(with_height(with_hidden(f'<row r="{r + 1}">'.encode(), hidden), height), cols) + cells + b"</row>"
 
 
 def check_fragment(xml: bytes) -> None:
@@ -167,11 +181,14 @@ def _array_ref(sheet: SheetState, key: int) -> str | None:
 def sheet_chunks(
     src: SheetSource, sheet: SheetState, strings: StringTable, new_dimension: str | None,
     hidden_rows: dict[int, bool] | None = None, autofilter: bytes | None = None, merge_cells: bytes | None = None,
+    validations: bytes | None = None, cond_formats: bytes | None = None,
+    row_heights: dict[int, tuple[float | None]] | None = None,
 ) -> Iterator[bytes]:
     """The patched worksheet XML: original bytes with the rows that contain edits rebuilt. `hidden_rows` maps
     rows whose hidden state changed (a header filter) to their new state; `autofilter` is the sheet's new
     <autoFilter> element (b"" removes it, None leaves the file's as it is)."""
     hidden_rows = hidden_rows or {}
+    row_heights = row_heights or {}
     mm = src.mm
     assert mm is not None
     by_row: dict[int, dict[int, bytes | None]] = {}
@@ -203,7 +220,7 @@ def sheet_chunks(
     yield prefix
     nums = src.row_nums
     cursor = src.data_start
-    for r in sorted(set(by_row) | rect_rows | set(hidden_rows)):
+    for r in sorted(set(by_row) | rect_rows | set(hidden_rows) | set(row_heights)):
         row_cells = cells_of_row(r)
         idx = bisect.bisect_left(nums, r)
         pos = src.row_starts[idx] if idx < len(nums) else src.data_end
@@ -213,16 +230,16 @@ def sheet_chunks(
         cursor = pos
         if idx < len(nums) and nums[idx] == r:
             end = src.row_end(idx)
-            row_xml = rebuild_row(bytes(mm[src.row_starts[idx] : end]), row_cells, hidden_rows.get(r))
+            row_xml = rebuild_row(bytes(mm[src.row_starts[idx] : end]), row_cells, hidden_rows.get(r), row_heights.get(r))
             cursor = end
         else:
-            row_xml = new_row(r, row_cells, hidden_rows.get(r))
+            row_xml = new_row(r, row_cells, hidden_rows.get(r), row_heights.get(r))
         check_fragment(row_xml)
         yield row_xml
     for a in range(cursor, src.data_end, _COPY):
         yield bytes(mm[a : min(a + _COPY, src.data_end)])
     yield b"</sheetData>"  # the original closing tag (or the one the self-closing form lacked)
-    if autofilter is not None or merge_cells is not None:  # what follows sheetData is small: read whole
+    if autofilter is not None or merge_cells is not None or validations is not None or cond_formats is not None:  # what follows sheetData is small: read whole
         from .afxml import patch_merges, patch_tail
 
         tail = bytes(mm[src.close_end : src.size])
@@ -230,6 +247,14 @@ def sheet_chunks(
             tail = patch_tail(tail, autofilter)
         if merge_cells is not None:
             tail = patch_merges(tail, merge_cells)
+        if validations is not None:
+            from .dvxml import patch as patch_validations
+
+            tail = patch_validations(tail, validations)
+        if cond_formats is not None:
+            from .cfxml import patch as patch_cf
+
+            tail = patch_cf(tail, cond_formats)
         yield tail
         return
     for a in range(src.close_end, src.size, _COPY):

@@ -7,12 +7,16 @@ from fastapi import FastAPI
 
 from .conftest import Session, run_db
 from .helpers import import_csv
-from .isolation_cases import _CHART, ISOLATION_CASES, TOOL
+from .isolation_cases import _CHART, ISOLATION_CASES, PUBLIC_ROUTES, TOOL
 from .routes import implemented_routes
 
 
 def uncovered_routes(app: FastAPI, cases: dict[tuple[str, str], object]) -> list[tuple[str, str]]:
-    return sorted((m, p) for m, p in implemented_routes(app) if "{" in p and (m, p) not in cases)
+    return sorted(
+        (m, p)
+        for m, p in implemented_routes(app)
+        if "{" in p and (m, p) not in cases and (m, p) not in PUBLIC_ROUTES
+    )
 
 
 def test_all_id_routes_have_an_isolation_case(app: FastAPI) -> None:

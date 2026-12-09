@@ -50,8 +50,8 @@ function server() {
   });
 }
 
-function page(featuresOpen = true) {
-  localStorage.setItem("gridora.features", featuresOpen ? "1" : "0");
+function page(area = "data") {
+  localStorage.setItem("gridora.area", area);
   usePrefs.setState({ digits: "latin", locale: "en" });
   useUi.setState({ toasts: [] });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -185,6 +185,7 @@ describe("WorkbookPage editing", () => {
     const user = userEvent.setup();
     page();
     await ready();
+    await user.click(screen.getByRole("tab", { name: "Review" }));
     await user.click(screen.getByRole("button", { name: "History" }));
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Sort A to Z");
@@ -286,41 +287,44 @@ describe("WorkbookPage header filter", () => {
   });
 });
 
-describe("WorkbookPage feature row", () => {
-  it("starts closed behind one button, shows the features when it is pressed, and remembers the choice", async () => {
+describe("WorkbookPage areas", () => {
+  it("shows the tasks of one area at a time and remembers the chosen area", async () => {
     server();
     const user = userEvent.setup();
-    const { unmount } = page(false);
+    const { unmount } = page("data");
     await ready();
-    expect(screen.queryByRole("button", { name: "Find" })).toBeNull();
-    const toggle = screen.getByRole("button", { name: "Features" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("tab", { name: "Data" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Find" })).toBeInTheDocument();
-    expect(localStorage.getItem("gridora.features")).toBe("1");
+    expect(screen.queryByRole("button", { name: "Charts" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Analyze" }));
+    expect(screen.getByRole("button", { name: "Charts" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pivot table" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Find" })).toBeNull();
+    expect(localStorage.getItem("gridora.area")).toBe("analyze");
     unmount();
     vi.restoreAllMocks();
   });
 
-  it("Escape closes the menu and puts focus back on its button; hidden buttons are not exposed", async () => {
+  it("the Format area holds the format bar, and arrow keys move between the tabs", async () => {
     server();
     const user = userEvent.setup();
-    page();
+    page("data");
     await ready();
-    const toggle = screen.getByRole("button", { name: "Features" });
-    await user.click(screen.getByRole("button", { name: "Find" }));
-    toggle.focus();
-    await user.keyboard("{Escape}");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Find" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Format cells" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Format" }));
+    expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+    screen.getByRole("tab", { name: "Format" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Review" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Review" })).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(screen.getByRole("tab", { name: "Data" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("tools and charts open as a popup in the middle, not a side panel", async () => {
     server();
     const user = userEvent.setup();
-    page();
+    page("share");
     await ready();
     await user.click(screen.getByRole("button", { name: "Tools" }));
     const dialog = await screen.findByRole("dialog", { name: "Saved tools" });

@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    AuditResult, CellExplanation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
+    AuditResult, CellExplanation, ConditionalFormat, ConditionalLook, SheetMetaDelta, Validation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
     Workbook,
 )
 
@@ -198,6 +198,32 @@ class ChartProfiler(Protocol):
 
 
 @runtime_checkable
+class ValidationEngine(Protocol):
+    """Optional engine extension (v0.15.0): the data-validation rules of a sheet (drop-down lists)."""
+
+    def get_validations(self, wb: WorkbookHandle, sheet_id: str) -> list[Validation]: ...
+
+    def set_validations(self, wb: WorkbookHandle, sheet_id: str, after: list[Validation]) -> SheetMetaDelta:
+        """Replace the rules; returns the undoable delta (before = what was there)."""
+        ...
+
+
+@runtime_checkable
+class ConditionalFormatEngine(Protocol):
+    """Optional engine extension (v0.16.0): the conditional-format rules of a sheet."""
+
+    def get_conditional_formats(self, wb: WorkbookHandle, sheet_id: str) -> list[ConditionalFormat]: ...
+
+    def set_conditional_formats(self, wb: WorkbookHandle, sheet_id: str, after: list[ConditionalFormat]) -> SheetMetaDelta:
+        """Replace the rules; returns the undoable delta (cf_before = what was there)."""
+        ...
+
+    def conditional_look(self, wb: WorkbookHandle, sheet_id: str, row0: int, col0: int, rows: int, cols: int) -> ConditionalLook:
+        """The looks the rules give to the cells of a window (read only)."""
+        ...
+
+
+@runtime_checkable
 class FormulaAuditor(Protocol):
     """Optional engine extension (v0.14.0): look for silent mistakes in a sheet's formulas. Read only."""
 
@@ -218,6 +244,30 @@ class MergeEngine(Protocol):
     def unmerge(self, wb: WorkbookHandle, sheet_id: str, ranges: list[Range] | None, fill: bool) -> Delta:
         """Remove the merges (and copy the top-left values into the covered cells when `fill`) as ONE undoable
         cell_patch delta whose `merges_removed` lists what was removed."""
+        ...
+
+
+@runtime_checkable
+class MergeMakerEngine(Protocol):
+    """Optional engine extension (v0.17.0): merge a range into one cell."""
+
+    def merge_cells(self, wb: WorkbookHandle, sheet_id: str, rng: Range, clear: bool) -> Delta:
+        """Merge `rng`; the other cells are emptied (refused with reason `merge.would_clear` when some hold values and
+        `clear` is false; `merge.overlaps` when it crosses an existing merge). ONE undoable cell_patch delta whose
+        `merges_added` lists the merge."""
+        ...
+
+
+@runtime_checkable
+class RowHeightEngine(Protocol):
+    """Optional engine extension (v0.18.0): custom row heights (points)."""
+
+    def get_row_heights(self, wb: WorkbookHandle, sheet_id: str) -> dict[int, float]:
+        """0-based row -> custom height in points (rows at the default height are absent)."""
+        ...
+
+    def set_row_heights(self, wb: WorkbookHandle, sheet_id: str, rows: list[int], height: float | None) -> SheetMetaDelta:
+        """Give the rows a height (None = default again); returns the undoable delta (rh_before = what was there)."""
         ...
 
 

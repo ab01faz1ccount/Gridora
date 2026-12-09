@@ -1,6 +1,6 @@
 // Calls behind the Save/Export, Data Table, chart and saved-tool panels.
 import type {
-  AuditResult, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
+  AuditResult, ConditionalFormatList, ConditionalLook, SheetLayout, SharedWorkbook, ShareCreated, ShareLink, ValidationList, CellExplanation, CellHistory, VersionMark, MergeList, ChartData, ChartProfile, ChartSpec, CompatibilityReport, DataTable, FileRecord, FindResult, Job, Range, TablePreview, TableRows, Tool,
   SuggestionRequest, SuggestionResult,
 } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -63,6 +63,8 @@ export const forgetVersion = (documentId: string, versionId: string) =>
   api.delete<{ deleted: boolean }>(`/documents/${documentId}/versions/${versionId}`);
 export const cellHistory = (workbookId: string, sheetId: string, r: number, c: number) =>
   api.get<CellHistory>(`/workbooks/${workbookId}/sheets/${sheetId}/cells/${r}/${c}/history`);
+export const getValidations = (workbookId: string, sheetId: string) =>
+  api.get<ValidationList>(`/workbooks/${workbookId}/sheets/${sheetId}/validations`);
 export const auditSheet = (workbookId: string, sheetId: string) =>
   api.get<AuditResult>(`/workbooks/${workbookId}/sheets/${sheetId}/audit`);
 export const listMerges = (workbookId: string, sheetId: string) =>
@@ -91,3 +93,23 @@ export function findInSheet(
     },
   });
 }
+
+export const getConditionalFormats = (workbookId: string, sheetId: string) =>
+  api.get<ConditionalFormatList>(`/workbooks/${workbookId}/sheets/${sheetId}/conditional-formats`);
+export const getConditionalLook = (
+  workbookId: string, sheetId: string, w: { r0: number; c0: number; rows: number; cols: number },
+) => api.get<ConditionalLook>(`/workbooks/${workbookId}/sheets/${sheetId}/conditional-look`, { query: w });
+
+/** Every merged range of a sheet (the count-only `listMerges` above asks for one). */
+export const getMergeRanges = (workbookId: string, sheetId: string) =>
+  api.get<MergeList>(`/workbooks/${workbookId}/sheets/${sheetId}/merges`, { query: { limit: 2000 } });
+
+export const getRowHeights = (workbookId: string, sheetId: string) =>
+  api.get<SheetLayout>(`/workbooks/${workbookId}/sheets/${sheetId}/row-heights`);
+
+export const getShared = (token: string) => api.get<SharedWorkbook>(`/shared/${token}`);
+export const listShares = (workbookId: string) => api.get<ShareLink[]>(`/workbooks/${workbookId}/shares`);
+export const createShare = (workbookId: string, expiresInDays: number | null) =>
+  api.post<ShareCreated>(`/workbooks/${workbookId}/shares`, { expires_in_days: expiresInDays });
+export const revokeShare = (workbookId: string, shareId: string) =>
+  api.delete<unknown>(`/workbooks/${workbookId}/shares/${shareId}`);

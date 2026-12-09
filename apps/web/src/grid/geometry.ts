@@ -110,6 +110,58 @@ export function hiddenAxis(count: number, size: number, runs: ReadonlyArray<read
   };
 }
 
+/** Rows with custom heights (px by row index), some hidden: the rows without one take `size`. With no custom
+ * height this is just `hiddenAxis`. */
+export function heightAxis(
+  count: number, size: number, runs: ReadonlyArray<readonly [number, number]>, heights: Readonly<Record<number, number>>,
+): HiddenAxis {
+  const base = hiddenAxis(count, size, runs);
+  const custom = Object.keys(heights).map(Number).filter((r) => r >= 0 && r < count && !base.isHidden(r));
+  if (custom.length === 0) return base;
+  custom.sort((a, b) => a - b);
+  // extra[k] = what the custom rows before custom[k] add to (or take from) the uniform total
+  const extra: number[] = [];
+  let acc = 0;
+  for (const r of custom) {
+    extra.push(acc);
+    acc += (heights[r] ?? size) - size;
+  }
+  const idxBefore = (i: number): number => {
+    let lo = 0;
+    let hi = custom.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (custom[mid]! < i) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo; // custom rows strictly before row i
+  };
+  const offset = (i: number): number => {
+    const x = Math.min(Math.max(i, 0), count);
+    const k = idxBefore(x);
+    const added = k === 0 ? 0 : (extra[k - 1] ?? 0) + ((heights[custom[k - 1]!] ?? size) - size);
+    return base.offset(x) + added;
+  };
+  const sizeAt = (i: number): number => (base.isHidden(i) ? 0 : (heights[i] ?? size));
+  return {
+    ...base,
+    total: base.total + acc,
+    size: sizeAt,
+    offset,
+    indexAt: (o) => {
+      if (count === 0) return 0;
+      let lo = 0;
+      let hi = count - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (offset(mid) <= o) lo = mid;
+        else hi = mid - 1;
+      }
+      return base.isHidden(lo) ? base.shown(lo, -1) >= 0 ? base.shown(lo, -1) : base.shown(lo, 1) : lo;
+    },
+  };
+}
+
 /** Variable sizes with prefix sums (columns: up to 16,384 items). */
 export function variableAxis(count: number, sizeOf: (i: number) => number): Axis {
   const prefix = new Float64Array(count + 1);

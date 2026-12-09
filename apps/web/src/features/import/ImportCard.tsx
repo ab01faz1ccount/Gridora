@@ -20,6 +20,8 @@ export function ImportCard({
   entry,
   onOpenWorkbook,
   onShowReport,
+  onOpenTools,
+  toolCount = 0,
   autoOpen = false,
 }: {
   entry: ImportEntry;
@@ -27,6 +29,10 @@ export function ImportCard({
   autoOpen?: boolean;
   onOpenWorkbook: (workbookId: string) => void;
   onShowReport: (workbookId: string) => void;
+  /** Open the workbook with the saved-tools panel, to run one of the person's tools on this new file. */
+  onOpenTools?: (workbookId: string) => void;
+  /** How many saved tools the person has: the offer is only made when there is at least one. */
+  toolCount?: number;
 }) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
@@ -90,6 +96,9 @@ export function ImportCard({
         </p>
         <div className="actions">
           {wb ? <Button variant="primary" onClick={() => onOpenWorkbook(wb)}>{t("import.open")}</Button> : null}
+          {wb && onOpenTools && toolCount > 0 ? (
+            <Button onClick={() => onOpenTools(wb)}>{t("import.runTool")}</Button>
+          ) : null}
           {wb && attention > 0 ? (
             <Button onClick={() => onShowReport(wb)}>{t("import.showReport")}</Button>
           ) : null}

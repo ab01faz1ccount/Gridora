@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import fields
 from typing import TYPE_CHECKING, Any
 
-from gridora_contracts.models import CellPatchDelta, Range
+from gridora_contracts.models import BorderEdge, CellPatchDelta, Range
 from gridora_contracts.models import StyleInfo as StyleOut
 
 from .errors import validation_failed
@@ -24,6 +24,16 @@ if TYPE_CHECKING:
 
 MAX_FORMAT_CELLS = 50_000
 _KEYS = {f.name for f in fields(Props)}
+_SIDES = ("left", "right", "top", "bottom")
+_EDGE_STYLES = ("thin", "medium", "thick", "dashed", "dotted", "double", "hair")
+
+
+def _edge_out(e: tuple[str, str | None] | None) -> BorderEdge | None:
+    return None if e is None else BorderEdge(style=e[0], color=e[1])
+
+
+def _edge_in(e: BorderEdge | None) -> tuple[str, str | None] | None:
+    return None if e is None else (e.style, e.color)
 
 
 def table_of(state: Any) -> StyleInfo:
@@ -40,6 +50,8 @@ def to_out(table: StyleInfo, xf: int) -> StyleOut:
         id=xf, number_format=p.number_format, bold=p.bold, italic=p.italic, underline=p.underline, strike=p.strike,
         font_name=p.font_name, font_size=p.font_size, font_color=p.font_color, fill_color=p.fill_color,
         halign=p.halign, wrap=p.wrap, base_id=base,
+        border_left=_edge_out(p.border_left), border_right=_edge_out(p.border_right),
+        border_top=_edge_out(p.border_top), border_bottom=_edge_out(p.border_bottom),
     )
 
 
@@ -50,6 +62,8 @@ def ensure_from_delta(state: Any, specs: list[StyleOut]) -> None:
             number_format=s.number_format, bold=s.bold, italic=s.italic, underline=s.underline,
             font_name=s.font_name, font_size=s.font_size, font_color=s.font_color, fill_color=s.fill_color,
             halign=s.halign, wrap=s.wrap,
+            border_left=_edge_in(s.border_left), border_right=_edge_in(s.border_right),
+            border_top=_edge_in(s.border_top), border_bottom=_edge_in(s.border_bottom),
         )) for s in specs
     ])
 
@@ -71,6 +85,38 @@ def _clean(change: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _border_plan(spec: dict[str, Any], rng: Range) -> Any:
+    """For a border request: a function (row, col) -> {side: edge or None} with the sides to set on that cell."""
+    preset = spec.get("preset")
+    style = spec.get("style") or "thin"
+    color = spec.get("color")
+    if preset not in ("all", "outer", "top", "bottom", "left", "right", "inside", "none") or style not in _EDGE_STYLES:
+        raise validation_failed("format.bad_border", "This border is not one of the supported kinds.")
+    if color is not None:
+        color = str(color).upper()
+    edge = (style, color)
+
+    def sides(r: int, c: int) -> dict[str, Any]:
+        top, bottom, left, right = r == rng.r0, r == rng.r1, c == rng.c0, c == rng.c1
+        if preset == "none":
+            return dict.fromkeys(_SIDES)
+        if preset == "all":
+            return dict.fromkeys(_SIDES, edge)
+        out: dict[str, Any] = {}
+        if preset == "outer":
+            want = {"top": top, "bottom": bottom, "left": left, "right": right}
+        elif preset == "inside":
+            want = {"top": not top, "bottom": not bottom, "left": not left, "right": not right}
+        else:
+            want = {preset: {"top": top, "bottom": bottom, "left": left, "right": right}[preset]}
+        for side, on in want.items():
+            if on:
+                out[side] = edge
+        return out
+
+    return sides
+
+
 def format_cells(engine: GridoraEngine, wb: WorkbookHandle, rng: Range, change: dict[str, Any]) -> CellPatchDelta:
     state, sheet = engine._sheet(wb, rng.sheet_id)
     limits = engine.limits
@@ -78,21 +124,26 @@ def format_cells(engine: GridoraEngine, wb: WorkbookHandle, rng: Range, change: 
         raise validation_failed("format.out_of_range", "The range lies outside the sheet.")
     if (rng.r1 - rng.r0 + 1) * (rng.c1 - rng.c0 + 1) > MAX_FORMAT_CELLS:
         raise validation_failed("format.too_large", "Format at most 50,000 cells at a time.")
+    change = dict(change)
+    borders = change.pop("borders", None)
+    plan_edges = _border_plan(borders, rng) if borders else None
     change = _clean(change)
-    if not change:
+    if not change and plan_edges is None:
         raise validation_failed("format.empty", "There is nothing to change.")
     table = table_of(state)
     engine._load_for_edit(sheet, list(range(rng.r0, rng.r1 + 1)))
     before = []
-    plan: dict[int, int] = {}
+    plan: dict[Any, int] = {}
     cells = [(r, c) for r in range(rng.r0, rng.r1 + 1) for c in range(rng.c0, rng.c1 + 1)]
     for r, c in cells:
         before.append(read_cell(state, sheet, r, c))
         tag, val, style, text = snapshot(sheet, r, c)
-        if style not in plan:
-            plan[style] = xs.derive(table, style, change)
-        if plan[style] != style:
-            set_cell(sheet, r, c, (tag, val, plan[style], text))
+        edges = plan_edges(r, c) if plan_edges else {}
+        key = (style, tuple(sorted(edges.items(), key=lambda kv: kv[0])))
+        if key not in plan:
+            plan[key] = xs.derive(table, style, {**change, **{f"border_{k}": v for k, v in edges.items()}})
+        if plan[key] != style:
+            set_cell(sheet, r, c, (tag, val, plan[key], text))
     after = [read_cell(state, sheet, r, c) for r, c in cells]
     used = {c.s for c in after if c.s} | {c.s for c in before if c.s}
     made = [to_out(table, i) for i in sorted(used) if i >= table.n_imported]

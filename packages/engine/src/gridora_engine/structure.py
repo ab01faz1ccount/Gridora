@@ -52,6 +52,21 @@ def _check_request(eng: GridoraEngine, axis: str, op: str, at: int, count: int) 
 
 
 def _check_package(state: WorkbookState, sheet: SheetState) -> None:
+    if sheet.validations_dirty and sheet.validations:
+        raise _refuse(
+            "structure.unsupported_feature",
+            "This sheet has drop-down lists made here: save first, then rows and columns can be inserted or deleted.",
+        )
+    if sheet.row_heights_dirty:
+        raise _refuse(
+            "structure.unsupported_feature",
+            "This sheet has row heights set here: save first, then rows and columns can be inserted or deleted.",
+        )
+    if sheet.cond_formats_dirty:
+        raise _refuse(
+            "structure.unsupported_feature",
+            "This sheet has colour rules made here: save first, then rows and columns can be inserted or deleted.",
+        )
     if sheet.merges_dirty:
         raise _refuse(
             "structure.unsupported_feature",

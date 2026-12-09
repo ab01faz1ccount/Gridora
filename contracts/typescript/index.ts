@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.14.0";
+export const CONTRACT_VERSION = "0.20.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -111,11 +111,40 @@ export interface OperationDescriptor {
 export interface SheetPatch { sheet_id: string; before: Cell[]; after: Cell[] }
 export interface SheetCells { sheet_id: string; cells: Cell[] }
 
+/** v0.15.0: a data-validation rule (the drop-down list). Only `list` rules are made in the app; others are kept as they are. */
+export interface Validation {
+  ranges: Range[]; kind: "list" | "whole" | "decimal" | "date" | "time" | "textLength" | "custom";
+  items?: string[] | null; source?: string | null; operator?: string | null; formula1?: string | null; formula2?: string | null;
+  allow_blank?: boolean; show_dropdown?: boolean; show_error?: boolean; error_title?: string | null; error?: string | null;
+  prompt_title?: string | null; prompt?: string | null; error_style?: "stop" | "warning" | "information"; editable?: boolean;
+}
+/** v0.16.0: a conditional-format rule. The app makes cellIs / containsText / duplicateValues / uniqueValues rules; others are kept as they are. */
+export interface ConditionalFormat {
+  ranges: Range[]; kind: "cellIs" | "containsText" | "duplicateValues" | "uniqueValues" | "other";
+  operator?: string | null; formula1?: string | null; formula2?: string | null; text?: string | null;
+  fill_color?: string | null; font_color?: string | null; bold?: boolean; stop_if_true?: boolean;
+  dxf_id?: number | null; raw?: string | null; editable?: boolean;
+}
+/** v0.18.0: give rows (0-based) a custom height in points, or the default again when height is null. */
+export interface SetRowHeightsRequest { base_seq: number; sheet_id?: string; rows: number[]; height: number | null }
+/** v0.19.0: read-only share links. The token is shown once; the page is /s/<token>. */
+export interface ShareLink { id: string; created_at: string; expires_at?: string | null }
+export interface ShareCreated extends ShareLink { token: string; path: string }
+export interface CreateShareRequest { expires_in_days?: number | null }
+export interface SharedWorkbook { name: string; sheets: SheetMeta[] }
+export interface ConditionalFormatList { sheet_id: string; rules: ConditionalFormat[] }
+export interface SetConditionalFormatRequest { base_seq: number; range: Range; rule?: ConditionalFormat | null }
+export interface CellLook { r: number; c: number; fill_color?: string | null; font_color?: string | null; bold?: boolean }
+export interface ConditionalLook { sheet_id: string; row0: number; col0: number; rows: number; cols: number; cells: CellLook[] }
+export interface ValidationList { sheet_id: string; validations: Validation[] }
+export interface SetValidationRequest { base_seq: number; range: Range; validation?: Validation | null }
+
 export type Delta =
   | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[] }
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
-  | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> };
+  | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }
+  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats" | "row_heights"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[]; rh_before?: Record<number, number>; rh_after?: Record<number, number> };
 
 export interface OperationResult {
   status: "ok" | "error"; affected: { cells?: number; rows?: number };
@@ -210,6 +239,8 @@ export interface CellHistory { sheet_id: string; r: number; c: number; changes: 
 /** v0.11.0: merged ranges of a sheet; `total` can exceed the listed ranges. Unmerge copies the top-left value into the rest. */
 export interface MergeList { total: number; ranges: Range[] }
 /** `CellPatchDelta.merges_removed` (v0.11.0) lists [r0, c0, r1, c1] of each merge a change removed. */
+/** v0.17.0: merge a range; refused with `merge.would_clear` unless `confirm_clear` when other cells hold values. */
+export interface MergeRequest { base_seq: number; range: Range; confirm_clear?: boolean }
 export interface UnmergeRequest { base_seq: number; fill?: boolean; ranges?: Range[] | null }
 
 /** v0.10.0: what a cell holds and, for an error, why (rule based, read only). `kind` of a cause is a key to translate. */
@@ -239,15 +270,21 @@ export const ERROR_CODES = [
   "unsupported_workbook", "import_failed", "rate_limited", "internal_error",
 ] as const;
 
+/** v0.20.0: one side of a cell border. */
+export type BorderLineStyle = "thin" | "medium" | "thick" | "dashed" | "dotted" | "double" | "hair";
+export interface BorderEdge { style: BorderLineStyle; color?: string | null }
+export interface BorderChange { preset: "all" | "outer" | "top" | "bottom" | "left" | "right" | "inside" | "none"; style?: BorderLineStyle; color?: string | null }
 export interface StyleInfo {
   id: number; number_format?: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean;
   font_name?: string; font_size?: number; font_color?: string; fill_color?: string;
   halign?: "left" | "center" | "right" | "justify"; wrap: boolean; base_id?: number;
+  border_left?: BorderEdge | null; border_right?: BorderEdge | null; border_top?: BorderEdge | null; border_bottom?: BorderEdge | null;
 }
 export interface FormatChange {
   number_format?: string | null; bold?: boolean | null; italic?: boolean | null; underline?: boolean | null; strike?: boolean | null;
   font_name?: string | null; font_size?: number | null; font_color?: string | null; fill_color?: string | null;
   halign?: "left" | "center" | "right" | "justify" | null; wrap?: boolean | null;
+  borders?: BorderChange | null;
 }
 export interface FormatRequest { base_seq: number; range: Range; change: FormatChange }
 export interface SheetLayout {
