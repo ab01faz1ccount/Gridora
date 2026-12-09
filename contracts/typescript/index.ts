@@ -209,6 +209,7 @@ export interface ChartColumnProfile {
   index: number; name: string; kind: "number" | "text" | "date" | "bool" | "empty";
   nulls: number; distinct: number; min?: number | string | null; max?: number | string | null; mean?: number | null;
   date_text?: "gregorian" | "jalali" | null; looks_like?: "category" | "measure" | "time" | "identifier" | null;
+  stat_type?: "nominal" | "ordinal" | "discrete" | "continuous" | "temporal" | "identifier" | "boolean" | null;
   default_aggregate?: ChartAggregate | null;
 }
 /** A chart that fits the columns, mapping filled in (column indexes). `reason` is a stable key to translate. */
