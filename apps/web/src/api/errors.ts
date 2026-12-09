@@ -24,6 +24,7 @@ const REASONS: Record<string, MessageKey> = {
   "validation.only_lists": "error.reason.validation_only_lists",
   "validation.overlaps_locked": "error.reason.validation_overlaps_locked",
   "validation.no_change": "error.reason.validation_no_change",
+  "format.bad_border": "error.reason.format_bad_border",
   "rowheight.out_of_range": "error.reason.rowheight_out_of_range",
   "rowheight.bad_rows": "error.reason.rowheight_bad_rows",
   "rowheight.no_change": "error.reason.rowheight_no_change",
