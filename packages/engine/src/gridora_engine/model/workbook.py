@@ -44,6 +44,11 @@ class Props:
     fill_color: str | None = None
     halign: str | None = None  # left | center | right | justify
     wrap: bool = False
+    # one side of the border: (line style, "#RRGGBB" or None for automatic); None = no line
+    border_left: tuple[str, str | None] | None = None
+    border_right: tuple[str, str | None] | None = None
+    border_top: tuple[str, str | None] | None = None
+    border_bottom: tuple[str, str | None] | None = None
 
 
 @dataclass
