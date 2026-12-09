@@ -26,6 +26,14 @@ SECURITY_HEADERS: dict[str, str] = {
 }
 
 
+_SHARED_SECRET = re.compile(r"^(/api/v1/shared/)[^/]+")
+
+
+def loggable_path(path: str) -> str:
+    """The path as logged: a share link's secret is a credential and is never written down."""
+    return _SHARED_SECRET.sub(r"\1[secret]", path)
+
+
 class RequestContextMiddleware:
     def __init__(self, app: ASGIApp, extra_headers: dict[str, str] | None = None) -> None:
         self.app = app
@@ -65,7 +73,7 @@ class RequestContextMiddleware:
                 "request_id=%s method=%s path=%s status=%s ms=%.1f",
                 rid,
                 scope.get("method"),
-                scope.get("path"),
+                loggable_path(str(scope.get("path"))),
                 status,
                 (time.perf_counter() - started) * 1000,
             )
