@@ -41,3 +41,10 @@ No e-mail address on accounts, so there is no self-service password reset and no
 
 
 Malware scanning of uploads, SSO, per-field encryption, sharing between users (not offered in v1).
+
+
+## Share links (contract 0.19.0)
+- The secret is 256 random bits (`secrets.token_urlsafe(32)`); only its SHA-256 is stored, so a database leak gives no working links. It is shown once, to the owner, in the answer that makes the link.
+- The two `/shared/...` routes are the only routes with no sign-in. They are read only, resolve the secret to one workbook and nothing else, and answer 404 alike for unknown, revoked and expired secrets. They are listed in `PUBLIC_ROUTES` of the isolation tests and tested in `test_shares_api.py`.
+- Answers carry `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`; nginx also sends `no-referrer`, so the secret in the page address is not passed to other sites.
+- Abuse limit: 120 requests a minute per address, counted in the API process (not shared between processes).
