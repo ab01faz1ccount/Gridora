@@ -8,6 +8,7 @@ import { initTheme } from "@/state/theme";
 import { useUi } from "@/state/ui";
 import "@/styles/app.css";
 import "@/styles/brand.css";
+import "@/styles/chart.css";
 
 initTheme();
 

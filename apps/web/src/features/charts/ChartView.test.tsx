@@ -12,6 +12,12 @@ const spec = (type: ChartSpec["type"], options: Partial<ChartSpec["options"]> = 
 });
 const bars: ChartData = { categories: ["a", "b", "c"], series: [{ name: "s1", values: [4, null, -2] }, { name: "s2", values: [1, 2, 3] }] };
 const shapes = (c: HTMLElement, sel: string) => c.querySelectorAll(sel);
+/** What a mark's tooltip says, as plain lines: the heading, then "name: value" per row, then the footer. */
+const tipOf = (el: Element | null | undefined): string => {
+  const t = JSON.parse(el?.getAttribute("data-tip") ?? "{}") as { h?: string; rows?: { k?: string; v: string }[]; f?: string };
+  return [t.h, ...(t.rows ?? []).map((r) => (r.k ? `${r.k}: ${r.v}` : r.v)), t.f].filter((x) => x !== undefined).join("\n");
+};
+const tips = (c: HTMLElement) => [...c.querySelectorAll("[data-tip]")].map((e) => tipOf(e));
 
 describe("ChartView", () => {
   it("draws nothing for empty data (no crash)", () => {
@@ -22,7 +28,7 @@ describe("ChartView", () => {
   it("an empty value is not drawn as a zero-height bar", () => {
     const { container } = render(<ChartView spec={spec("bar")} data={bars} />);
     expect(shapes(container, "rect").length).toBe(5); // 6 cells, one empty
-    expect([...shapes(container, "title")].some((t) => t.textContent?.includes("b — s1"))).toBe(false);
+    expect(tips(container).some((t) => t.startsWith("b\ns1"))).toBe(false);
   });
 
   it("a line breaks at an empty value instead of dropping to zero", () => {
@@ -41,7 +47,7 @@ describe("ChartView", () => {
   it("percent stacks tell the share in the tooltip", () => {
     const d: ChartData = { categories: ["a"], series: [{ name: "x", values: [1] }, { name: "y", values: [3] }] };
     const { container } = render(<ChartView spec={spec("bar", { stack: "percent" })} data={d} />);
-    expect([...shapes(container, "title")].map((t) => t.textContent)).toEqual(["a — x: 1 (25%)", "a — y: 3 (75%)"]);
+    expect(tips(container)).toEqual(["a\nx: 1 (25%)", "a\ny: 3 (75%)"]);
   });
 
   it("horizontal bars put categories on the vertical axis and grow with their number", () => {
@@ -64,7 +70,7 @@ describe("ChartView", () => {
     const { container, rerender } = render(<ChartView spec={spec("bar", { axis_titles: { x: "Month", y: "Sales" } })} data={bars} />);
     expect(container.textContent).toContain("Month");
     expect(container.textContent).toContain("Sales");
-    expect(shapes(container, ".chart-legend span").length).toBe(2);
+    expect(shapes(container, ".chart-legend button").length).toBe(2);
     rerender(<ChartView spec={spec("bar")} data={{ categories: ["a"], series: [{ name: "only", values: [1] }] }} />);
     expect(shapes(container, ".chart-legend").length).toBe(0);
   });
@@ -104,7 +110,7 @@ describe("distribution charts", () => {
     const { container } = render(<ChartView spec={spec("histogram")} data={hist} />);
     const bars = [...container.querySelectorAll("rect")];
     expect(bars).toHaveLength(3);
-    expect(bars[0]!.querySelector("title")!.textContent).toBe("0–5: 6 (66.67%)");
+    expect(tipOf(bars[0])).toBe("0–5\nCount: 6\nShare of total: 66.67%");
     expect(Number(bars[2]!.getAttribute("height"))).toBe(0); // an empty range is an empty slot, not a gap in the axis
     const x = bars.map((b) => Number(b.getAttribute("x")) + Number(b.getAttribute("width")));
     expect(x[0]!).toBeLessThan(Number(bars[1]!.getAttribute("x")) + 1.01);
@@ -126,8 +132,8 @@ describe("distribution charts", () => {
     const { container } = render(<ChartView spec={spec("boxplot")} data={boxes([box()])} />);
     expect(container.querySelectorAll(".chart-box")).toHaveLength(1);
     expect(container.querySelectorAll(".chart-box circle")).toHaveLength(1);
-    expect(container.querySelector(".chart-box title")!.textContent).toBe(
-      "north\nValues: 12\nLargest: 30\nThird quartile: 9\nMedian: 6\nFirst quartile: 4\nSmallest: 1");
+    expect(tipOf(container.querySelector(".chart-box"))).toBe(
+      "north\nLargest: 30\nThird quartile: 9\nMedian: 6\nFirst quartile: 4\nSmallest: 1\nValues: 12 · Outliers: 1");
     expect(container.textContent).toContain("north");
   });
 
@@ -169,16 +175,16 @@ describe("heatmap and treemap", () => {
 
   it("a heatmap draws one cell per pair; a missing pair is a quiet empty cell, not a zero", () => {
     const { container } = render(<ChartView spec={spec("heatmap")} data={heat()} />);
-    const cells = [...container.querySelectorAll("rect")].filter((r) => r.querySelector("title"));
+    const cells = [...container.querySelectorAll("rect")].filter((r) => r.querySelector("title") || r.hasAttribute("data-tip"));
     expect(cells).toHaveLength(4);
-    const titles = cells.map((c) => c.querySelector("title")!.textContent);
-    expect(titles).toEqual(["a × x: 1", "a × y: 2", "b × x: no data", "b × y: 8"]);
+    const titles = cells.map((c) => (c.hasAttribute("data-tip") ? tipOf(c) : c.querySelector("title")!.textContent));
+    expect(titles).toEqual(["a × x\nValue: 1", "a × y\nValue: 2", "b × x: no data", "b × y\nValue: 8"]);
     expect(Number(cells[2]!.getAttribute("fill-opacity"))).toBeLessThan(0.1);
   });
 
   it("bigger values are darker and the colour key shows the range", () => {
     const { container } = render(<ChartView spec={spec("heatmap")} data={heat()} />);
-    const op = (i: number) => Number([...container.querySelectorAll("rect")].filter((r) => r.querySelector("title"))[i]!.getAttribute("fill-opacity"));
+    const op = (i: number) => Number([...container.querySelectorAll("rect")].filter((r) => r.querySelector("title") || r.hasAttribute("data-tip"))[i]!.getAttribute("fill-opacity"));
     expect(op(3)).toBeGreaterThan(op(0));
     expect(container.querySelector("linearGradient")).not.toBeNull();
     expect(container.textContent).toContain("8");
@@ -197,17 +203,17 @@ describe("heatmap and treemap", () => {
 
   it("a treemap gives each box an area in proportion to its value, children inside their parent", () => {
     const { container } = render(<ChartView spec={spec("treemap")} data={tree()} />);
-    const byTitle = (t: string) => [...container.querySelectorAll("rect")].find((r) => r.querySelector("title")?.textContent?.startsWith(t))!;
+    const byTitle = (t: string) => [...container.querySelectorAll("rect")].find((r) => tipOf(r).startsWith(t))!;
     const area = (r: Element) => Number(r.getAttribute("width")) * Number(r.getAttribute("height"));
-    const big = byTitle("big:");
-    const small = byTitle("small:");
+    const big = byTitle("big\n");
+    const small = byTitle("small\n");
     expect(area(big) / area(small)).toBeGreaterThan(2.5); // 75 : 25, less the margins
-    const one = byTitle("big / one:");
+    const one = byTitle("big / one\n");
     const bx = Number(big.getAttribute("x")); const by = Number(big.getAttribute("y"));
     expect(Number(one.getAttribute("x"))).toBeGreaterThanOrEqual(bx);
     expect(Number(one.getAttribute("y"))).toBeGreaterThanOrEqual(by);
     expect(Number(one.getAttribute("x")) + Number(one.getAttribute("width"))).toBeLessThanOrEqual(bx + Number(big.getAttribute("width")) + 0.01);
-    expect(byTitle("big / one:").querySelector("title")!.textContent).toBe("big / one: 50 (50%)");
+    expect(tipOf(byTitle("big / one\n"))).toBe("big / one\nValue: 50\nShare of total: 50%");
   });
 
   it("a one-level treemap and an empty or malformed one", () => {
@@ -250,8 +256,7 @@ describe("waterfall", () => {
     const { container } = render(<ChartView spec={spec("waterfall")} data={wf(STEPS)} />);
     const fills = [...container.querySelectorAll("rect")].map((r) => r.getAttribute("fill"));
     expect(new Set(fills).size).toBe(3);
-    const tips = [...container.querySelectorAll("rect title")].map((x) => x.textContent);
-    expect(tips).toEqual(["Start: +100 → 100", "Costs: \u221230 → 70", "Total: 70"]);
+    expect(tips(container)).toEqual(["Start\nIncrease: +100\nRunning total: 100", "Costs\nDecrease: \u221230\nRunning total: 70", "Total\nTotal: 70"]);
     expect(screen.getAllByText(/Increase|Decrease|Total/).length).toBeGreaterThanOrEqual(3);
   });
 

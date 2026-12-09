@@ -2,7 +2,7 @@
 // No chart library: the data is small and the output must follow the page's colours, digits and direction.
 // All arithmetic lives in chartLayout.ts; this file only turns it into shapes, labels and notes.
 import type { ChartData, ChartNote, ChartSpec } from "@contracts";
-import { useId, type ReactElement } from "react";
+import { createContext, useContext, useId, useState, type ReactElement } from "react";
 import { formatNumber } from "@/i18n/format";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs, type Digits } from "@/state/prefs";
@@ -11,32 +11,86 @@ import {
   ticksWithin, valueRange, type Seg,
 } from "./chartLayout";
 
+import { ChartTooltip, mark, useChartInteraction, type Interaction, type Tip } from "./chartInteraction";
+
 const W = 360;
-const COLORS = ["var(--accent)", "#c2410c", "#15803d", "#7e22ce", "#0e7490", "#a16207"];
-const color = (k: number): string => COLORS[k % COLORS.length]!;
+/** Categorical colours come from the theme tokens (chart.css): series k is always the same hue in both themes. */
+const color = (k: number): string => `var(--chart-c${(k % 8) + 1})`;
+
+/** Position of each drawn series in the original data: hiding a series must not recolour the others. */
+const SeriesIndex = createContext<number[] | null>(null);
+const useSeriesColor = (): ((k: number) => string) => {
+  const map = useContext(SeriesIndex);
+  return (k) => color(map ? map[k] ?? k : k);
+};
+const useOriginal = (): ((k: number) => number) => {
+  const map = useContext(SeriesIndex);
+  return (k) => (map ? map[k] ?? k : k);
+};
+const InteractionCtx = createContext<Interaction | null>(null);
+
+const SERIES_CHARTS = new Set<ChartSpec["type"]>(["bar", "line", "area", "scatter"]);
 
 export function ChartView({ spec, data }: { spec: ChartSpec; data: ChartData }) {
+  // a different chart (type, data shape) starts with a clean highlight, hidden series and selection
+  const key = `${spec.type}|${data.categories.length}|${data.series.map((x) => x.name).join("\u0000")}`;
+  return <Figure key={key} spec={spec} data={data} />;
+}
+
+function Figure({ spec, data }: { spec: ChartSpec; data: ChartData }) {
+  const t = useT();
   const digits = usePrefs((s) => s.digits);
+  const ix = useChartInteraction();
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
   const label = spec.title ?? spec.type;
-  const empty = data.categories.length === 0 || data.series.length === 0;
-  const body = spec.type === "waterfall" ? <Waterfall spec={spec} data={data} label={label} digits={digits} />
-    : spec.type === "heatmap" ? <Heatmap spec={spec} data={data} label={label} digits={digits} />
-    : spec.type === "treemap" ? <Treemap spec={spec} data={data} label={label} digits={digits} />
-    : spec.type === "histogram" ? <Histogram spec={spec} data={data} label={label} digits={digits} />
-    : spec.type === "boxplot" ? <BoxPlot spec={spec} data={data} label={label} digits={digits} />
-    : empty ? null : spec.type === "pie" ? <Pie spec={spec} data={data} label={label} digits={digits} />
-    : spec.type === "scatter" ? <Scatter spec={spec} data={data} label={label} digits={digits} />
-    : <Cartesian spec={spec} data={data} label={label} digits={digits} />;
+  const bySeries = SERIES_CHARTS.has(spec.type);
+  const shownIdx = data.series.map((_, k) => k).filter((k) => !hidden.has(k));
+  const view: ChartData = bySeries && hidden.size > 0 ? { ...data, series: shownIdx.map((k) => data.series[k]!) } : data;
+  const empty = view.categories.length === 0 || data.series.length === 0;
+  const body = spec.type === "waterfall" ? <Waterfall spec={spec} data={view} label={label} digits={digits} />
+    : spec.type === "heatmap" ? <Heatmap spec={spec} data={view} label={label} digits={digits} />
+    : spec.type === "treemap" ? <Treemap spec={spec} data={view} label={label} digits={digits} />
+    : spec.type === "histogram" ? <Histogram spec={spec} data={view} label={label} digits={digits} />
+    : spec.type === "boxplot" ? <BoxPlot spec={spec} data={view} label={label} digits={digits} />
+    : empty ? null : spec.type === "pie" ? <Pie spec={spec} data={view} label={label} digits={digits} />
+    : spec.type === "scatter" ? <Scatter spec={spec} data={view} label={label} digits={digits} />
+    : <Cartesian spec={spec} data={view} label={label} digits={digits} />;
+  function toggleSeries(k: number) {
+    setHidden((h) => {
+      const next = new Set(h);
+      if (next.has(k)) next.delete(k);
+      else if (next.size < data.series.length - 1) next.add(k); // the last visible series stays
+      return next;
+    });
+  }
   return (
-    <figure className="chart">
-      {body}
-      {!empty && spec.type !== "pie" && spec.options.legend && data.series.length > 1 ? (
-        <figcaption className="chart-legend">
-          {data.series.map((s, k) => <span key={k}><i style={{ background: color(k) }} /><bdi>{s.name}</bdi></span>)}
-        </figcaption>
-      ) : null}
-      <Notes notes={data.notes ?? []} />
-    </figure>
+    <InteractionCtx.Provider value={ix}>
+      <SeriesIndex.Provider value={bySeries ? shownIdx : null}>
+        <figure className="chart" aria-label={label} {...ix.figureProps}>
+          {body}
+          {!empty && bySeries && spec.options.legend && data.series.length > 1 ? (
+            <figcaption className="chart-legend">
+              {data.series.map((s, k) => (
+                <button type="button" key={k} className={`chart-legend-item${hidden.has(k) ? " is-off" : ""}`} aria-pressed={!hidden.has(k)}
+                  title={t(hidden.has(k) ? "charts.legend.show" : "charts.legend.hide", { name: s.name })}
+                  onClick={() => toggleSeries(k)} onPointerEnter={() => !hidden.has(k) && ix.legendFocus({ s: k })} onPointerLeave={() => ix.legendFocus(null)}
+                  onFocus={() => !hidden.has(k) && ix.legendFocus({ s: k })} onBlur={() => ix.legendFocus(null)}>
+                  <i style={{ background: color(k) }} /><bdi>{s.name}</bdi>
+                </button>
+              ))}
+            </figcaption>
+          ) : null}
+          {ix.selected ? (
+            <p className="chart-selection">
+              <span>{t("charts.selected")}</span>
+              <button type="button" onClick={ix.clear}>{t("charts.clearSelection")}</button>
+            </p>
+          ) : null}
+          <Notes notes={data.notes ?? []} />
+          <ChartTooltip shown={ix.shown} tipRef={ix.tipRef} />
+        </figure>
+      </SeriesIndex.Provider>
+    </InteractionCtx.Provider>
   );
 }
 
@@ -49,7 +103,7 @@ function AxisTitle({ text, x, y, rotate }: { text?: string; x: number; y: number
   return <text x={x} y={y} textAnchor="middle" className="chart-text chart-axis-title" transform={rotate ? `rotate(-90 ${x} ${y})` : undefined}>{text}</text>;
 }
 
-const STEP_COLOR = { increase: "#15803d", decrease: "#b91c1c", zero: "#6b7280", total: "var(--accent)", final: "var(--accent)" } as const;
+const STEP_COLOR = { increase: "var(--chart-pos)", decrease: "var(--chart-neg)", zero: "var(--chart-zero)", total: "var(--chart-total)", final: "var(--chart-total)" } as const;
 
 function Waterfall({ spec, data, label, digits }: Props) {
   const t = useT();
@@ -83,16 +137,18 @@ function Waterfall({ spec, data, label, digits }: Props) {
         ))}
         {ya.lo < 0 && ya.hi > 0 ? <line x1={pad.l} x2={W - pad.r} y1={py(0)} y2={py(0)} className="chart-axis" /> : null}
         {steps.slice(0, -1).map((st, i) => (
-          <line key={`k${i}`} x1={cx(i) + bw / 2} x2={cx(i + 1) - bw / 2} y1={py(st.end)} y2={py(st.end)} stroke="currentColor" strokeOpacity={0.5} strokeDasharray="2 2" />
+          <line key={`k${i}`} x1={cx(i) + bw / 2} x2={cx(i + 1) - bw / 2} y1={py(st.end)} y2={py(st.end)} stroke="var(--chart-axis)" strokeDasharray="2 2" />
         ))}
         {steps.map((st, i) => {
           const top = py(Math.max(st.start, st.end));
           const h = Math.max(1.5, Math.abs(py(st.start) - py(st.end)));
           const isTotal = st.type === "total" || st.type === "final";
-          const text = isTotal ? fmt(st.end) : `${signed(st.delta, fmt)} → ${fmt(st.end)}`;
           return (
             <g key={i}>
-              <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} fill={STEP_COLOR[st.type]}><title>{`${name(st)}: ${text}`}</title></rect>
+              <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} rx={2} fill={STEP_COLOR[st.type]}
+                {...mark(`w${i}`, isTotal
+                  ? { h: name(st), rows: [{ c: STEP_COLOR[st.type], k: t("charts.waterfall.total"), v: fmt(st.end) }] }
+                  : { h: name(st), rows: [{ c: STEP_COLOR[st.type], k: t(`charts.waterfall.${st.type === "zero" ? "increase" : st.type}` as MessageKey), v: signed(st.delta, fmt) }, { k: t("charts.tip.cumulative"), v: fmt(st.end) }] })} />
               {labels ? (
                 <text x={cx(i)} y={st.delta < 0 && !isTotal ? top + h + 10 : top - 3} textAnchor="middle" className="chart-text chart-value">
                   {isTotal ? localizeDigits(compact(st.end), digits) : localizeDigits(signed(st.delta, compact), digits)}
@@ -109,7 +165,7 @@ function Waterfall({ spec, data, label, digits }: Props) {
       </svg>
       <figcaption className="chart-legend">
         {(["increase", "decrease", "total"] as const).filter((k) => present.has(k)).map((k) => (
-          <span key={k}><i style={{ background: STEP_COLOR[k] }} />{t(`charts.waterfall.${k}` as MessageKey)}</span>
+          <span key={k} className="chart-legend-item"><i style={{ background: STEP_COLOR[k] }} />{t(`charts.waterfall.${k}` as MessageKey)}</span>
         ))}
       </figcaption>
     </>
@@ -145,17 +201,16 @@ function Heatmap({ spec, data, label, digits }: Props) {
         </linearGradient>
       </defs>
       {cells.map((row, r) => row.map((v, c) => v === null ? (
-        <rect key={`${r}-${c}`} x={pad.l + c * cw + 0.5} y={pad.t + r * ch + 0.5} width={cw - 1} height={ch - 1} fill="currentColor" fillOpacity={0.05}>
+        <rect key={`${r}-${c}`} x={pad.l + c * cw + 0.5} y={pad.t + r * ch + 0.5} width={cw - 1} height={ch - 1} fill="var(--chart-text-2)" fillOpacity={0.08}>
           <title>{`${names[r]} × ${columns[c]}: ${t("charts.heat.empty")}`}</title>
         </rect>
       ) : (
         <g key={`${r}-${c}`}>
-          <rect x={pad.l + c * cw + 0.5} y={pad.t + r * ch + 0.5} width={cw - 1} height={ch - 1} {...heatAttrs(v, lo, hi)}>
-            <title>{`${names[r]} × ${columns[c]}: ${num(v, digits)}`}</title>
-          </rect>
+          <rect x={pad.l + c * cw + 0.5} y={pad.t + r * ch + 0.5} width={cw - 1} height={ch - 1} rx={1.5} {...heatAttrs(v, lo, hi)}
+            {...mark(`h${r}-${c}`, { h: `${names[r]} × ${columns[c]}`, rows: [{ k: t("charts.tip.value"), v: num(v, digits) }] })} />
           {showValues ? (
             <text x={pad.l + c * cw + cw / 2} y={pad.t + r * ch + ch / 2 + 3} textAnchor="middle" className="chart-text chart-value"
-              fill={heatFill(v, lo, hi).opacity > 0.6 ? "#fff" : "currentColor"}>{localizeDigits(compact(v), digits)}</text>
+              style={{ fill: heatFill(v, lo, hi).opacity > 0.6 ? "var(--chart-on-fill)" : "var(--chart-text)" }} pointerEvents="none">{localizeDigits(compact(v), digits)}</text>
           ) : null}
         </g>
       )))}
@@ -178,6 +233,7 @@ const heatAttrs = (v: number, lo: number, hi: number) => {
 };
 
 function Treemap({ data, label, digits }: Props) {
+  const t = useT();
   const meta = asTreemap(data.meta);
   if (!meta || meta.nodes.length === 0) return null;
   const H = 260;
@@ -195,25 +251,23 @@ function Treemap({ data, label, digits }: Props) {
         const kids = n.children.length > 0 ? squarify(n.children.map((c) => c.value), inner) : [];
         return (
           <g key={i}>
-            <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={color(i)} fillOpacity={n.children.length ? 0.28 : 0.85}>
-              <title>{`${n.name}: ${num(n.value, digits)} (${pct(n.value)})`}</title>
-            </rect>
+            <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={2} fill={color(i)} fillOpacity={n.children.length ? 0.28 : 0.85}
+              {...mark(`t${i}`, { h: n.name, rows: [{ c: color(i), k: t("charts.tip.value"), v: num(n.value, digits) }, { k: t("charts.tip.share"), v: pct(n.value) }] })} />
             {kids.map((k, j) => {
               const kr = inset(k, 0.75);
               return (
                 <g key={j}>
-                  <rect x={kr.x} y={kr.y} width={kr.w} height={kr.h} fill={color(i)} fillOpacity={0.55 + 0.35 * (1 - j / Math.max(1, kids.length))}>
-                    <title>{`${n.name} / ${n.children[j]!.name}: ${num(n.children[j]!.value, digits)} (${pct(n.children[j]!.value)})`}</title>
-                  </rect>
-                  {kr.w >= 36 && kr.h >= 16 ? <text x={kr.x + 3} y={kr.y + 11} className="chart-text chart-pie-label">{fit(n.children[j]!.name, kr.w - 6)}</text> : null}
+                  <rect x={kr.x} y={kr.y} width={kr.w} height={kr.h} rx={2} fill={color(i)} fillOpacity={0.55 + 0.35 * (1 - j / Math.max(1, kids.length))}
+                    {...mark(`t${i}-${j}`, { h: `${n.name} / ${n.children[j]!.name}`, rows: [{ c: color(i), k: t("charts.tip.value"), v: num(n.children[j]!.value, digits) }, { k: t("charts.tip.share"), v: pct(n.children[j]!.value) }] })} />
+                  {kr.w >= 36 && kr.h >= 16 ? <text x={kr.x + 3} y={kr.y + 11} className="chart-text chart-pie-label" pointerEvents="none">{fit(n.children[j]!.name, kr.w - 6)}</text> : null}
                 </g>
               );
             })}
             {r.w >= 34 && (head > 0 ? r.h >= 40 : r.h >= 16) ? (
-              <text x={r.x + 3} y={r.y + 11} className={head > 0 ? "chart-text chart-axis-title" : "chart-text chart-pie-label"}>{fit(n.name, r.w - 6)}</text>
+              <text x={r.x + 3} y={r.y + 11} className={head > 0 ? "chart-text chart-axis-title" : "chart-text chart-pie-label"} pointerEvents="none">{fit(n.name, r.w - 6)}</text>
             ) : null}
             {head === 0 && n.children.length === 0 && r.w >= 44 && r.h >= 30 ? (
-              <text x={r.x + 3} y={r.y + 23} className="chart-text chart-pie-label">{localizeDigits(compact(n.value), digits)}</text>
+              <text x={r.x + 3} y={r.y + 23} className="chart-text chart-pie-label" pointerEvents="none">{localizeDigits(compact(n.value), digits)}</text>
             ) : null}
           </g>
         );
@@ -223,6 +277,7 @@ function Treemap({ data, label, digits }: Props) {
 }
 
 function Histogram({ spec, data, label, digits }: Props) {
+  const t = useT();
   const meta = asHistogram(data.meta);
   if (!meta || meta.counts.length === 0) return null;
   const { edges, counts, total } = meta;
@@ -247,9 +302,8 @@ function Histogram({ spec, data, label, digits }: Props) {
         </g>
       ))}
       {values.map((v, i) => (
-        <rect key={i} x={px(edges[i]!) + 0.5} y={py(v)} width={Math.max(0.5, px(edges[i + 1]!) - px(edges[i]!) - 1)} height={Math.max(0, py(0) - py(v))} fill={color(0)}>
-          <title>{`${data.categories[i]}: ${num(counts[i]!, digits)}${total ? ` (${num((counts[i]! / total) * 100, digits)}%)` : ""}`}</title>
-        </rect>
+        <rect key={i} x={px(edges[i]!) + 0.5} y={py(v)} width={Math.max(0.5, px(edges[i + 1]!) - px(edges[i]!) - 1)} height={Math.max(0, py(0) - py(v))} rx={1.5} fill={color(0)}
+          {...mark(`g${i}`, { h: localizeDigits(String(data.categories[i]), digits), rows: [{ c: color(0), k: t("charts.tip.count"), v: num(counts[i]!, digits) }, ...(total ? [{ k: t("charts.tip.share"), v: `${num((counts[i]! / total) * 100, digits)}%` }] : [])] })} />
       ))}
       {ticksWithin(lo, hi, 6).map((tk) => (
         <text key={`x${tk}`} x={px(tk)} y={H - pad.b + 12} textAnchor="middle" className="chart-text">{localizeDigits(compact(tk), digits)}</text>
@@ -277,9 +331,13 @@ function BoxPlot({ spec, data, label, digits }: Props) {
   const bw = Math.min(44, band * 0.6);
   const cx = (i: number) => pad.l + (i + 0.5) * band;
   const names = pickLabelIndexes(boxes.length, Math.max(1, Math.floor(plotW / 46)));
-  const tip = (b: (typeof boxes)[number]) => [b.category, `${t("charts.stat.count")}: ${num(b.n, digits)}`, `${t("charts.stat.max")}: ${num(b.max, digits)}`,
-    `${t("charts.stat.q3")}: ${num(b.q3, digits)}`, `${t("charts.stat.median")}: ${num(b.median, digits)}`, `${t("charts.stat.q1")}: ${num(b.q1, digits)}`,
-    `${t("charts.stat.min")}: ${num(b.min, digits)}`].join("\n");
+  const tip = (b: (typeof boxes)[number], c: string): Tip => ({
+    h: b.category,
+    rows: ([["max", b.max], ["q3", b.q3], ["median", b.median], ["q1", b.q1], ["min", b.min]] as const).map(([k, v], r) => ({
+      ...(r === 0 ? { c } : {}), k: t(`charts.stat.${k}` as MessageKey), v: num(v, digits),
+    })),
+    f: `${t("charts.stat.count")}: ${num(b.n, digits)}${b.outliers.length ? ` · ${t("charts.stat.outliers")}: ${num(b.outliers.length, digits)}` : ""}`,
+  });
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ direction: "ltr" }} className="chart-svg">
       {ya.ticks.map((tk) => (
@@ -289,8 +347,8 @@ function BoxPlot({ spec, data, label, digits }: Props) {
         </g>
       ))}
       {boxes.map((b, i) => (
-        <g key={i} className="chart-box">
-          <title>{tip(b)}</title>
+        <g key={i} {...mark(`x${i}`, tip(b, color(i)))} className="chart-mark chart-box">
+          <rect x={cx(i) - band / 2} y={pad.t} width={band} height={plotH} fill="transparent" />
           <line x1={cx(i)} x2={cx(i)} y1={py(b.whisker_high)} y2={py(b.q3)} stroke={color(i)} strokeWidth={1.5} />
           <line x1={cx(i)} x2={cx(i)} y1={py(b.q1)} y2={py(b.whisker_low)} stroke={color(i)} strokeWidth={1.5} />
           <line x1={cx(i) - bw / 4} x2={cx(i) + bw / 4} y1={py(b.whisker_high)} y2={py(b.whisker_high)} stroke={color(i)} strokeWidth={1.5} />
@@ -310,6 +368,9 @@ function BoxPlot({ spec, data, label, digits }: Props) {
 }
 
 function Cartesian({ spec, data, label, digits }: Props) {
+  const t = useT();
+  const sc = useSeriesColor();
+  const orig = useOriginal();
   const horizontal = spec.type === "bar" && spec.options.orientation === "horizontal";
   const mode = stackMode(spec);
   const n = data.categories.length;
@@ -335,10 +396,9 @@ function Cartesian({ spec, data, label, digits }: Props) {
   const cpos = (i: number) => (horizontal ? pad.t : pad.l) + (i + 0.5) * band;
   const pct = mode === "percent";
   const tickText = (v: number) => localizeDigits(compact(v), digits) + (pct ? "%" : "");
-  const tip = (i: number, s: number, seg: Seg) => {
-    const share = pct ? ` (${num(seg.hi - seg.lo, digits)}%)` : "";
-    return `${names[i]} — ${data.series[s]!.name}: ${num(seg.v, digits)}${share}`;
-  };
+  const rowOf = (i: number, s: number, seg: Seg) => ({
+    c: sc(s), k: data.series[s]!.name, v: `${num(seg.v, digits)}${pct ? ` (${num(seg.hi - seg.lo, digits)}%)` : ""}`,
+  });
   const showLabels = spec.options.labels !== undefined && spec.options.labels !== "none" && n * k <= 24;
   const absTotals = values.map((s) => s.reduce<number>((a, v) => a + Math.abs(v ?? 0), 0));
   const labelText = (seg: Seg, si: number) => {
@@ -354,7 +414,7 @@ function Cartesian({ spec, data, label, digits }: Props) {
   const shapes: ReactElement[] = [];
 
   data.series.forEach((_, si) => {
-    const c = color(si);
+    const c = sc(si);
     if (spec.type === "bar") {
       const grouped = mode === "none";
       const bw = grouped ? (band * 0.8) / k : band * 0.7;
@@ -366,7 +426,8 @@ function Cartesian({ spec, data, label, digits }: Props) {
         const geo = horizontal
           ? { x: Math.min(a, b), y: cpos(i) + off, width: Math.abs(b - a), height: bw }
           : { x: cpos(i) + off, y: Math.min(a, b), width: bw, height: Math.abs(b - a) };
-        shapes.push(<rect key={`b${si}-${i}`} {...geo} fill={c}><title>{tip(i, si, seg)}</title></rect>);
+        shapes.push(<rect key={`b${si}-${i}`} {...geo} rx={Math.min(3, bw / 3)} fill={c}
+          {...mark(`b${si}-${i}`, { h: names[i], rows: [rowOf(i, si, seg)] }, orig(si))} />);
         if (showLabels) {
           const mid = grouped ? (seg.v >= 0 ? seg.hi : seg.lo) : (seg.lo + seg.hi) / 2;
           const tx = horizontal ? vpos(mid) + (grouped ? (seg.v >= 0 ? 3 : -3) : 0) : cpos(i) + off + bw / 2;
@@ -384,17 +445,29 @@ function Cartesian({ spec, data, label, digits }: Props) {
       const line = piece.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ");
       if (spec.type === "area" && piece.length > 1) {
         const back = [...piece].reverse().map((p) => `L${p.x},${p.by}`).join(" ");
-        shapes.push(<path key={`a${si}-${piece[0]!.x}`} d={`${line} ${back} Z`} fill={c} opacity={0.25} />);
+        shapes.push(<path key={`a${si}-${piece[0]!.x}`} d={`${line} ${back} Z`} fill={c} opacity={0.25} className="chart-series" data-s={orig(si)} pointerEvents="none" />);
       }
-      if (piece.length > 1) shapes.push(<path key={`p${si}-${piece[0]!.x}`} d={line} fill="none" stroke={c} strokeWidth={2} />);
+      if (piece.length > 1) shapes.push(<path key={`p${si}-${piece[0]!.x}`} d={line} fill="none" stroke={c} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="chart-series" data-s={orig(si)} pointerEvents="none" />);
     }
     segs[si]!.forEach((seg, i) => {
       if (!seg) return;
       const alone = !segs[si]![i - 1] && !segs[si]![i + 1];
       if (n <= 40 || alone) {
-        shapes.push(<circle key={`m${si}-${i}`} cx={cpos(i)} cy={vpos(edge(seg))} r={alone ? 3 : 2.5} fill={c}><title>{tip(i, si, seg)}</title></circle>);
+        shapes.push(<circle key={`m${si}-${i}`} cx={cpos(i)} cy={vpos(edge(seg))} r={alone ? 3 : 2.5} fill={c} className="chart-series chart-dot" data-s={orig(si)} pointerEvents="none" />);
       }
     });
+  });
+  // line and area: one invisible band per category finds the nearest x, draws a guide and lists every series there
+  const hits = spec.type === "bar" ? null : cats.map((i) => {
+    const rows = data.series.flatMap((_, si) => (segs[si]![i] ? [rowOf(i, si, segs[si]![i]!)] : []));
+    if (rows.length === 0) return null;
+    const total = mode === "stacked" && rows.length > 1 ? data.series.reduce((a, s) => a + (s.values[i] ?? 0), 0) : null;
+    return (
+      <g key={`hit${i}`} className="chart-hit" data-mk={`c${i}`} data-tip={JSON.stringify({ h: names[i], rows, ...(total === null ? {} : { f: `${t("charts.tip.total")}: ${num(total, digits)}` }) })}>
+        <rect className="chart-band" x={cpos(i) - band / 2} y={pad.t} width={band} height={plotH} />
+        <line className="chart-guide" x1={cpos(i)} x2={cpos(i)} y1={pad.t} y2={pad.t + plotH} />
+      </g>
+    );
   });
 
   return (
@@ -415,6 +488,7 @@ function Cartesian({ spec, data, label, digits }: Props) {
         ? <line x1={vpos(0)} x2={vpos(0)} y1={pad.t} y2={H - pad.b} className="chart-axis" />
         : <line x1={pad.l} x2={Wd - pad.r} y1={vpos(0)} y2={vpos(0)} className="chart-axis" />) : null}
       {shapes}
+      {hits}
       {cats.map((i) => {
         const txt = shorten(localizeDigits(names[i]!, digits), maxChars);
         const full = localizeDigits(names[i]!, digits);
@@ -431,6 +505,8 @@ function Cartesian({ spec, data, label, digits }: Props) {
 }
 
 function Scatter({ spec, data, label, digits }: Props) {
+  const sc = useSeriesColor();
+  const orig = useOriginal();
   const xs = data.categories.map(Number);
   const titles = spec.options.axis_titles ?? {};
   const H = 220;
@@ -444,6 +520,9 @@ function Scatter({ spec, data, label, digits }: Props) {
   const px = (x: number) => pad.l + ((x - xa.lo) / (xa.hi - xa.lo || 1)) * plotW;
   const py = (y: number) => pad.t + (1 - (y - ya.lo) / (ya.hi - ya.lo || 1)) * plotH;
   const small = xs.length <= 300;
+  const t = useT();
+  const axisX = titles.x || "x";
+  const axisY = titles.y || t("charts.tip.value");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ direction: "ltr" }} className="chart-svg">
       {ya.ticks.map((tk) => (
@@ -456,9 +535,8 @@ function Scatter({ spec, data, label, digits }: Props) {
         <text key={`x${tk}`} x={px(tk)} y={H - pad.b + 12} textAnchor="middle" className="chart-text">{localizeDigits(compact(tk), digits)}</text>
       ))}
       {data.series.map((s, si) => s.values.map((v, i) => v === null || !Number.isFinite(xs[i]!) ? null : (
-        <circle key={`${si}-${i}`} cx={px(xs[i]!)} cy={py(v)} r={small ? 3 : 2} fill={color(si)} fillOpacity={small ? 1 : 0.6}>
-          <title>{`${s.name}: (${num(xs[i]!, digits)}, ${num(v, digits)})`}</title>
-        </circle>
+        <circle key={`${si}-${i}`} cx={px(xs[i]!)} cy={py(v)} r={small ? 3.2 : 2.2} fill={sc(si)} fillOpacity={small ? 0.9 : 0.55} stroke="transparent" strokeWidth={8} paintOrder="fill"
+          {...mark(`p${si}-${i}`, { h: s.name, rows: [{ c: sc(si), k: axisX, v: num(xs[i]!, digits) }, { k: axisY, v: num(v, digits) }] }, orig(si))} />
       )))}
       <AxisTitle text={titles.x} x={pad.l + plotW / 2} y={H - 4} />
       <AxisTitle text={titles.y} x={11} y={pad.t + plotH / 2} rotate />
@@ -467,6 +545,8 @@ function Scatter({ spec, data, label, digits }: Props) {
 }
 
 function Pie({ spec, data, label, digits }: Props) {
+  const t = useT();
+  const ix = useContext(InteractionCtx);
   const values = data.series[0]?.values ?? [];
   const names = data.labels ?? data.categories.map(String);
   const slices = pieSlices(values);
@@ -492,15 +572,27 @@ function Pie({ spec, data, label, digits }: Props) {
           const [lx, ly] = at(mid, (R + r0) / 2).split(",").map(Number) as [number, number];
           return (
             <g key={sl.index}>
-              <path d={d} fill={color(sl.index)} fillRule="evenodd"><title>{`${names[sl.index]}: ${num(sl.value, digits)} (${num(sl.fraction * 100, digits)}%)`}</title></path>
-              {show !== "none" && sl.fraction >= 0.06 ? <text x={lx} y={ly + 3} textAnchor="middle" className="chart-text chart-pie-label">{text(sl)}</text> : null}
+              <path d={d} fill={color(sl.index)} fillRule="evenodd" stroke="var(--surface)" strokeWidth={1.5} strokeLinejoin="round"
+                {...mark(`s${sl.index}`, { h: names[sl.index], rows: [{ c: color(sl.index), k: t("charts.tip.value"), v: num(sl.value, digits) }, { k: t("charts.tip.share"), v: `${num(sl.fraction * 100, digits)}%` }] })}
+                className="chart-mark chart-pie-seg" style={{ "--dx": `${Math.cos(mid) * 5}px`, "--dy": `${Math.sin(mid) * 5}px` } as React.CSSProperties} />
+              {show !== "none" && sl.fraction >= 0.06 ? <text x={lx} y={ly + 3} textAnchor="middle" className="chart-text chart-pie-label" pointerEvents="none">{text(sl)}</text> : null}
             </g>
           );
         })}
+        {r0 ? (
+          <g pointerEvents="none">
+            <text x={W / 2} y={H / 2 + 1} textAnchor="middle" className="chart-value chart-center">{localizeDigits(compact(slices.reduce((a, x) => a + x.value, 0)), digits)}</text>
+            <text x={W / 2} y={H / 2 + 15} textAnchor="middle" className="chart-text">{t("charts.tip.total")}</text>
+          </g>
+        ) : null}
       </svg>
       <figcaption className="chart-legend">
         {slices.map((sl) => (
-          <span key={sl.index}><i style={{ background: color(sl.index) }} /><bdi>{names[sl.index]}</bdi> <span className="muted">{localizeDigits((sl.fraction * 100).toFixed(1), digits)}%</span></span>
+          <button type="button" key={sl.index} className="chart-legend-item" onClick={() => ix?.select(`s${sl.index}`)}
+            onPointerEnter={() => ix?.legendFocus({ id: `s${sl.index}` })} onPointerLeave={() => ix?.legendFocus(null)}
+            onFocus={() => ix?.legendFocus({ id: `s${sl.index}` })} onBlur={() => ix?.legendFocus(null)}>
+            <i style={{ background: color(sl.index) }} /><bdi>{names[sl.index]}</bdi> <span className="muted">{localizeDigits((sl.fraction * 100).toFixed(1), digits)}%</span>
+          </button>
         ))}
       </figcaption>
     </>
