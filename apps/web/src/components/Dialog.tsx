@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 const FOCUSABLE =
@@ -44,13 +45,15 @@ export function Dialog({
     }
   }
 
-  return (
+  // rendered on <body>: a parent with transform/filter/animation would otherwise become the "screen" of position:fixed
+  return createPortal(
     <div className="overlay">
       <div ref={ref} className={size === "lg" ? "dialog dialog-lg" : "dialog"} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onKeyDown={onKeyDown}>
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

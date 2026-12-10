@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 const FOCUSABLE =
@@ -46,12 +47,14 @@ export function PanelModal({ label, belowLabel, onClose, children, below, wide =
     }
   }
 
-  return (
+  // rendered on <body>: a parent with transform/filter/animation would otherwise become the "screen" of position:fixed
+  return createPortal(
     <div className="overlay popup-overlay" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} className="popup-stack" onKeyDown={onKeyDown}>
         <div className={wide ? "popup popup-wide" : "popup"} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
         {below ? <div className="popup popup-below" role="region" aria-label={belowLabel ?? label}>{below}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
