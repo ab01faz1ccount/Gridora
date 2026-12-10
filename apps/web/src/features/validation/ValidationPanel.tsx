@@ -21,8 +21,9 @@ export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Prop
   const [allowBlank, setAllowBlank] = useState(here?.allow_blank ?? true);
   const [message, setMessage] = useState(here?.error ?? "");
   const [busy, setBusy] = useState(false);
-  const items = text.split(/\r?\n/).map((x) => x.trim()).filter((x) => x !== "");
-  const bad = items.some((x) => x.includes(",") || x.includes('"')) || items.join(",").length > 255 || items.length > 200;
+  // one per line, or separated by a comma (, ،) or semicolon (; ؛): typing "مرد، زن" just works
+  const items = text.split(/[\r\n,،;؛]+/).map((x) => x.trim()).filter((x) => x !== "");
+  const bad = items.some((x) => x.includes('"')) || items.join(",").length > 255 || items.length > 200;
   const range = { r0: bounds.r0, c0: bounds.c0, r1: bounds.r1, c1: bounds.c1 };
   const label = range.r0 === range.r1 && range.c0 === range.c1
     ? cellAddress(range.r0, range.c0) : `${cellAddress(range.r0, range.c0)}:${cellAddress(range.r1, range.c1)}`;

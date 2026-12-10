@@ -64,4 +64,11 @@ describe("parseCellInput", () => {
     expect(editFor(0, 0, "")).toEqual({ r: 0, c: 0 });
     expect(editFor(1, 1, "007", { asText: true })).toEqual({ r: 1, c: 1, value: { k: "str", s: "007" } });
   });
+
+  it("keeps every digit of identifiers: leading zeros and long numbers stay text, ordinary numbers do not", () => {
+    for (const t of ["0912", "007", "۰۹۱۲۳۴۵", "6037997812345678"]) expect(parseCellInput(t)).toEqual({ value: { k: "str", s: t } });
+    expect(parseCellInput("0")).toEqual({ value: { k: "num", n: 0 } });
+    expect(parseCellInput("0.5")).toEqual({ value: { k: "num", n: 0.5 } });
+    expect(parseCellInput("120")).toEqual({ value: { k: "num", n: 120 } });
+  });
 });
