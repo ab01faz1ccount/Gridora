@@ -61,3 +61,19 @@ def test_bad_spec_and_unknown_sheet(user: Session, kind: str) -> None:
     bad = {"range": {"r0": 3, "c0": 0, "r1": 1, "c1": 1}}
     assert user.put(url(d), json={"filter": bad}).status_code == 400
     assert user.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/filter").status_code == 404
+
+
+def test_filter_after_deleting_a_row_just_works(user: Session, kind: str) -> None:
+    """It used to answer 409 'save first, then filter' (and saving did not help)."""
+    if kind == "stub":
+        return
+    d = Doc(user, kind, CSV)
+    r = user.post(
+        f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/structure",
+        json={"base_seq": 0, "axis": "row", "op": "delete", "at": 4, "count": 1},
+    )
+    assert r.status_code == 200, r.text
+    spec = {**SPEC, "range": {"r0": 0, "c0": 0, "r1": 3, "c1": 1}}
+    r = user.put(url(d), json={"filter": spec})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["hidden"] == [[2, 2]]

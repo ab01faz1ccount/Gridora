@@ -135,11 +135,7 @@ def _source_of(sheet: SheetState) -> SheetSource:
 def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState, dxf_base: int = 0,
               cf_looks: list[Any] | None = None) -> Callable[[], Iterator[bytes]]:
     if sheet.restructured:
-        if sheet.view_dirty:
-            raise unsupported_workbook(
-                "export.filter_after_structure", "A sheet whose rows or columns were inserted or deleted cannot also export a changed filter."
-            )
-        return lambda: relaid_chunks(src, sheet, state.strings)
+        return lambda: relaid_chunks(src, sheet, state.strings, state)
     new_dim = _new_dimension(src, sheet)
     from .afxml import merge_cells_xml
 

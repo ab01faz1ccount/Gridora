@@ -13,7 +13,7 @@ from ..formula.refs import MAX_COLS
 from ..formula.structure import range_axis, transform_index
 from ..model.sheet import _KEY_ROWS, CHUNK_SHIFT
 from ..model.values import StringTable
-from ..model.workbook import SheetState
+from ..model.workbook import WorkbookState, SheetState
 from .rowpatch import _COPY, _DIMENSION, cell_xml, check_fragment
 from .sheetsource import ROW_RE, SheetSource
 from .textenc import col_letters
@@ -75,7 +75,33 @@ def _patch_cols(head: bytes, ops: list[tuple[str, str, int, int]]) -> bytes:
     return head[: m.start()] + b"<cols>" + cols + b"</cols>" + head[m.end():]
 
 
-def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable) -> Iterator[bytes]:
+_HIDDEN_ATTR = re.compile(rb'\s?hidden="[^"]*"')
+
+
+def _set_hidden(attrs: bytes | None, hidden: bool) -> bytes | None:
+    """Row-tag attributes with `hidden` switched on or off (None stays None when there is nothing to say)."""
+    clean = _HIDDEN_ATTR.sub(b"", attrs or b"").strip()
+    if hidden:
+        clean = (clean + b' hidden="1"').strip()
+    return clean or None
+
+
+def _filter_rows(state: WorkbookState, sheet: SheetState, attrs: dict[int, bytes]) -> set[int] | None:
+    """Rows that must be hidden once the sheet is re-laid out (None: the filter was never touched, keep the file's).
+    Hidden rows from the file travel with their rows (`attrs` is already at the new row numbers); the filter's rows
+    are computed on the current cells, so inserts and deletes before filtering cannot misplace them."""
+    if not sheet.view_dirty:
+        return None
+    from ..model.autofilter import filtered_rows
+
+    base = {r for r, a in attrs.items() if b'hidden="1"' in a}
+    af = sheet.autofilter
+    if af is not None and af.criteria:
+        base = {r for r in base if not (af.r0 < r <= af.r1)}  # criteria decide every row of the range
+    return base | filtered_rows(state, sheet)
+
+
+def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable, state: WorkbookState | None = None) -> Iterator[bytes]:
     mm = src.mm
     assert mm is not None
     ops = sheet.layout_ops
@@ -86,6 +112,9 @@ def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable) -> 
     head = _DIMENSION.sub(lambda m: m.group(1) + dim + m.group(3), head, count=1)
     yield head + b"<sheetData>"
     attrs = replayed_row_attrs(src, ops)
+    hide = _filter_rows(state, sheet, attrs) if state is not None else None
+    if hide:
+        rows = max(rows, max(hide) + 1)
     total = max(rows, (max(attrs) + 1) if attrs else 0)
     formulas = sheet.formulas
     for bi in range((total + 255) >> CHUNK_SHIFT):
@@ -105,6 +134,8 @@ def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable) -> 
                     if x:
                         cells.append(x)
             a = attrs.get(r)
+            if hide is not None:
+                a = _set_hidden(a, r in hide)
             if not cells and a is None:
                 continue
             start = b'<row r="%d"' % (r + 1) + (b" " + a if a else b"")
@@ -114,5 +145,10 @@ def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable) -> 
         if out:
             yield b"".join(out)
     yield b"</sheetData>"
+    if sheet.view_dirty and state is not None:
+        from .afxml import autofilter_xml, patch_tail
+
+        yield patch_tail(bytes(mm[src.close_end : src.size]), autofilter_xml(state, sheet))
+        return
     for pos in range(src.close_end, src.size, _COPY):
         yield bytes(mm[pos : min(pos + _COPY, src.size)])

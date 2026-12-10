@@ -110,11 +110,27 @@ describe("tables panel", () => {
     expect(created?.body).toMatchObject({ workbook_id: "w1", header_row: true, name: "People", range: { r0: 0, r1: 2 } });
   });
 
-  it("asks for a range when only one cell is selected", async () => {
-    mockApi({ "GET /workspaces/ws1/tables": () => ok([]) });
-    wrap(<TablesPanel workspaceId="ws1" workbookId="w1" sheet={SHEET} bounds={{ r0: 0, c0: 0, r1: 0, c1: 0 }} active={{ r: 0, c: 0 }}
+  it("a single cell or a whole column still makes a table: it grows to the data block / the filled area", async () => {
+    const api = mockApi({
+      "GET /workspaces/ws1/tables": () => ok([]),
+      "GET /workbooks/w1/sheets/s1/current-region?r=4&c=1": () => ok({ r0: 2, c0: 0, r1: 6, c1: 2 }),
+      "POST /tables/from-range": () => ok({ columns: [{ name: "a", dtype: "string", nullable: true }], rows: [["x"]], row_count: 4, warnings: [] }),
+    });
+    const { unmount } = wrap(<TablesPanel workspaceId="ws1" workbookId="w1" sheet={SHEET} bounds={{ r0: 4, c0: 1, r1: 4, c1: 1 }} active={{ r: 4, c: 1 }}
       editor={{ write: vi.fn() } as never} onClose={() => {}} />);
     await userEvent.click(await screen.findByRole("button", { name: "Make a table from the selection" }));
-    expect(screen.getByText(/Select a range with a header row/)).toBeInTheDocument();
+    expect(await screen.findByText(/found/)).toBeInTheDocument();
+    expect(screen.getByText(/set automatically/)).toBeInTheDocument();
+    expect(api.calls.find((c) => c.method === "POST")?.body).toMatchObject({ range: { r0: 2, c0: 0, r1: 6, c1: 2 } });
+    unmount();
+    const api2 = mockApi({
+      "GET /workspaces/ws1/tables": () => ok([]),
+      "POST /tables/from-range": () => ok({ columns: [{ name: "a", dtype: "string", nullable: true }], rows: [["x"]], row_count: 9, warnings: [] }),
+    });
+    wrap(<TablesPanel workspaceId="ws1" workbookId="w1" sheet={SHEET} bounds={{ r0: 0, c0: 1, r1: 1048575, c1: 1 }} active={{ r: 0, c: 1 }}
+      editor={{ write: vi.fn() } as never} onClose={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Make a table from the selection" }));
+    await screen.findByText(/found/);
+    expect(api2.calls.find((c) => c.method === "POST")?.body).toMatchObject({ range: { r0: 0, c0: 1, r1: 9, c1: 1 } });
   });
 });
