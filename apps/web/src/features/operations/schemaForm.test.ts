@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dedupe, columnNames, headerName } from "./columns";
-import { cleanValue, defaultFor, fieldPath, isVisible, orderedKeys, resolve, unionOf, type Schema } from "./schemaForm";
+import { cleanValue, defaultFor, fieldPath, isScalarUnion, isVisible, orderedKeys, parseScalar, resolve, unionOf, type Schema } from "./schemaForm";
 import { normalizeText, opEntries, searchOps } from "./searchOps";
 
 const SORT: Schema = {
@@ -110,5 +110,21 @@ describe("task search", () => {
   });
   it("an empty query lists everything", () => {
     expect(searchOps(entries, "  ")).toHaveLength(2);
+  });
+});
+
+describe("scalar unions (filter value, fill value)", () => {
+  const schema = { anyOf: [{ type: "boolean" }, { type: "number" }, { type: "string" }, { type: "null" }] };
+  it("is recognised", () => {
+    expect(isScalarUnion(schema)).toBe(true);
+    expect(isScalarUnion({ anyOf: [{ type: "string" }, { type: "null" }] })).toBe(true);
+    expect(isScalarUnion({ type: "string" })).toBe(false);
+  });
+  it("parses what was typed", () => {
+    expect(parseScalar("")).toBeNull();
+    expect(parseScalar("12.5")).toBe(12.5);
+    expect(parseScalar("۱۲")).toBe(12);
+    expect(parseScalar("007")).toBe("007");
+    expect(parseScalar("abc")).toBe("abc");
   });
 });
