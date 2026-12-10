@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import type { RangeBounds } from "@/grid/selection";
 import { cellAddress } from "@/features/explain/ExplainPanel";
 import { useT } from "@/i18n";
-import { listRuleAt } from "./rules";
+import { CHECK_MARK, isCheckRule, listRuleAt } from "./rules";
 import type { Validation } from "@contracts";
 
 const MAX_ROW = 1_048_575, MAX_COL = 16_383;
@@ -19,7 +19,10 @@ interface Props {
 export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Props) {
   const t = useT();
   const here = listRuleAt(rules, bounds.r0, bounds.c0);
-  const [text, setText] = useState((here?.items ?? []).join("\n"));
+  const [mode, setMode] = useState<"list" | "check">(isCheckRule(here) ? "check" : "list");
+  const [text, setText] = useState(isCheckRule(here) ? "" : (here?.items ?? []).join("\n"));
+  const [on, setOn] = useState(isCheckRule(here) ? here!.items![0]! : t("validation.checkOnDefault"));
+  const [off, setOff] = useState(isCheckRule(here) ? here!.items![1]! : t("validation.checkOffDefault"));
   const [allowBlank, setAllowBlank] = useState(here?.allow_blank ?? true);
   const [message, setMessage] = useState(here?.error ?? "");
   const [busy, setBusy] = useState(false);
@@ -40,7 +43,12 @@ export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Prop
     setBusy(true);
     onApply(range, rule).then(onClose, () => undefined).finally(() => setBusy(false));
   };
-  const rule: Validation = {
+  const checkItems = [on.trim(), off.trim()];
+  const checkBad = checkItems.some((x) => x === "" || /[",]/.test(x)) || checkItems[0] === checkItems[1];
+  const rule: Validation = mode === "check"
+    ? { kind: "list", items: checkItems, ranges: [{ sheet_id: sheet.id, ...range }], allow_blank: true, show_dropdown: false,
+        show_error: false, error: null, error_style: "stop", editable: true, prompt_title: CHECK_MARK }
+    : {
     kind: "list", items, ranges: [{ sheet_id: sheet.id, ...range }], allow_blank: allowBlank, show_dropdown: true,
     show_error: true, error: message.trim() || null, error_style: "stop", editable: true,
   };
@@ -50,17 +58,36 @@ export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Prop
         <h2 id="validation-title">{t("validation.title")}</h2>
         <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
       </header>
-      <p className="muted">{t("validation.hint", { range: label })}</p>
-      <label className="field">{t("validation.items")}
-        <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} dir="auto" />
-      </label>
-      {bad ? <p role="alert">{t("validation.bad")}</p> : null}
-      <label className="field"><input type="checkbox" checked={allowBlank} onChange={(e) => setAllowBlank(e.target.checked)} /> {t("validation.allowBlank")}</label>
-      <label className="field">{t("validation.message")}
-        <input type="text" value={message} onChange={(e) => setMessage(e.target.value)} dir="auto" placeholder={t("validation.messagePlaceholder")} />
-      </label>
+      <div className="op-row" role="tablist">
+        <Button role="tab" aria-selected={mode === "list"} onClick={() => setMode("list")}>{t("validation.modeList")}</Button>
+        <Button role="tab" aria-selected={mode === "check"} onClick={() => setMode("check")}>{t("validation.modeCheck")}</Button>
+      </div>
+      {mode === "check" ? (
+        <>
+          <p className="muted">{t("validation.checkHint", { range: label })}</p>
+          <label className="field">{t("validation.checkOn")}
+            <input type="text" value={on} onChange={(e) => setOn(e.target.value)} dir="auto" />
+          </label>
+          <label className="field">{t("validation.checkOff")}
+            <input type="text" value={off} onChange={(e) => setOff(e.target.value)} dir="auto" />
+          </label>
+          {checkBad ? <p role="alert">{t("validation.checkSame")}</p> : null}
+        </>
+      ) : (
+        <>
+          <p className="muted">{t("validation.hint", { range: label })}</p>
+          <label className="field">{t("validation.items")}
+            <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} dir="auto" />
+          </label>
+          {bad ? <p role="alert">{t("validation.bad")}</p> : null}
+          <label className="field"><input type="checkbox" checked={allowBlank} onChange={(e) => setAllowBlank(e.target.checked)} /> {t("validation.allowBlank")}</label>
+          <label className="field">{t("validation.message")}
+            <input type="text" value={message} onChange={(e) => setMessage(e.target.value)} dir="auto" placeholder={t("validation.messagePlaceholder")} />
+          </label>
+        </>
+      )}
       <div className="op-row">
-        <Button onClick={() => run(rule)} disabled={busy || bad || items.length === 0}>{t("validation.apply")}</Button>
+        <Button onClick={() => run(rule)} disabled={busy || (mode === "check" ? checkBad : bad || items.length === 0)}>{mode === "check" ? t("validation.checkApply") : t("validation.apply")}</Button>
         <Button onClick={() => run(null)} disabled={busy || !here}>{t("validation.remove")}</Button>
       </div>
       {here?.source ? <p className="muted">{t("validation.fromCells", { source: here.source })}</p> : null}

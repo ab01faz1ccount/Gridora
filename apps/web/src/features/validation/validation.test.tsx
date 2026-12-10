@@ -105,3 +105,31 @@ describe("drop-down lists", () => {
     expect(screen.queryByRole("combobox", { name: "Choose from the list" })).toBeNull();
   });
 });
+
+describe("tick-box cells", () => {
+  const CHECK = { kind: "list", items: ["Done", "Not done"], prompt_title: "gridora:check", ranges: [rng(0, 0, 9, 0)], allow_blank: true, show_dropdown: false, editable: true };
+
+  it("shows a tick and writes the matching text when Space is pressed", async () => {
+    start([CHECK]);
+    page();
+    const user = userEvent.setup();
+    const grid = await screen.findByRole("grid");
+    expect((await screen.findAllByText("☐")).length).toBeGreaterThan(0);
+    grid.focus();
+    await user.keyboard(" ");
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({ edits: [{ r: 0, c: 0, value: { k: "str", s: "Done" } }] });
+  });
+
+  it("makes the selection tick boxes from the panel, marked and with the two texts", async () => {
+    start([]);
+    page();
+    const user = userEvent.setup();
+    await screen.findByRole("searchbox");
+    act(() => useUi.getState().setPanel("validation"));
+    await user.click(await screen.findByRole("tab", { name: "Tick box" }));
+    await user.click(screen.getByRole("button", { name: "Make these tick boxes" }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]).toMatchObject({ validation: { kind: "list", items: ["Done", "Not done"], prompt_title: "gridora:check" } });
+  });
+});

@@ -32,7 +32,7 @@ import { OperationPanel } from "@/features/operations/OperationPanel";
 import { CondFormatPanel } from "@/features/condformat/CondFormatPanel";
 import { useConditionalFormats, useConditionalLook } from "@/features/condformat/useCondFormat";
 import { ValidationPanel } from "@/features/validation/ValidationPanel";
-import { allowed, listRuleAt, refusal } from "@/features/validation/rules";
+import { allowed, checkGlyph, checkRuleAt, listRuleAt, refusal } from "@/features/validation/rules";
 import { useListOptions, useValidations } from "@/features/validation/useValidation";
 import { ExplainPanel } from "@/features/explain/ExplainPanel";
 import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
@@ -270,6 +270,14 @@ function WorkbookView({
   const [viewport, setViewport] = useState<{ r0: number; r1: number; c0: number; c1: number } | null>(null);
   const condLook = useConditionalLook(editor.workbookId, sheet.id, version, colourRules, viewport);
   const activeRule = listRuleAt(rules, active.r, active.c);
+  /** Tick or untick a tick-box cell (the active one); false when the cell is not one. */
+  const toggleCheck = (r: number, c: number): boolean => {
+    const k = checkRuleAt(rules, r, c);
+    if (!k || r !== active.r || c !== active.c) return false;
+    const [on = "", off = ""] = k.items ?? [];
+    commit(r, c, raw.trim() === on.trim() ? off : on);
+    return true;
+  };
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
   const raw = (void version, cellRaw(cache.getCell(active.r, active.c).cell));
@@ -649,8 +657,10 @@ function WorkbookView({
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
           onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
-          hasPicker={(r, c) => r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}
-          onPickerOpen={(_r, _c, anchor) => setPick(anchor)} />
+          cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}
+          onToggleCell={(r, c) => toggleCheck(r, c)}
+          hasPicker={(r, c) => !!checkRuleAt(rules, r, c) || r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}
+          onPickerOpen={(r, c, anchor) => { if (!toggleCheck(r, c)) setPick(anchor); }} />
         {pick && listOptions ? (
           <PickMenu anchor={pick} options={listOptions} label={t("validation.pick")}
             onPick={(o) => { setPick(null); commit(active.r, active.c, o); }} onClose={() => setPick(null)} />

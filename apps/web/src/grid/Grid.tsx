@@ -76,6 +76,10 @@ export interface GridProps {
   /** Cells with a pick-from-list rule show an arrow when active; it asks for the list next to `anchor`. */
   hasPicker?: (r: number, c: number) => boolean;
   onPickerOpen?: (r: number, c: number, anchor: DOMRect) => void;
+  /** Text drawn before a cell's own text (the tick of a tick-box cell). */
+  cellMark?: (r: number, c: number, text: string) => string;
+  /** Space on the active cell: toggles it when it is a tick-box cell (true = handled). */
+  onToggleCell?: (r: number, c: number) => boolean;
   /** Ctrl+D / Ctrl+R or a drag of the fill handle: continue `source` into the adjacent `target`. */
   onFill?: (plan: FillPlan) => void;
   /** Rows and columns kept in view while scrolling (off in the very tall "scaled" mode). */
@@ -218,7 +222,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, colWidth, onSelectionChange, label,
+  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, cellMark, onToggleCell, colWidth, onSelectionChange, label,
   onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
 }: GridProps) {
   const t = useT();
@@ -469,6 +473,10 @@ export function Grid({
       }
     }
     if (editable) {
+      if (e.key === " " && !mod && !e.altKey && !e.shiftKey && onToggleCell?.(sel.active.r, sel.active.c)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "F2") {
         e.preventDefault();
         startEdit(sel.active);
@@ -660,7 +668,7 @@ export function Grid({
       <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
         w={merge ? cols.offset(merge.c1 + 1) - cols.offset(merge.c0) : cols.size(c)}
         h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : heights[r] !== undefined ? rows.size(r) : undefined}
-        text={d.text} kind={d.kind}
+        text={cellMark ? `${cellMark(r, c, d.text)}${d.text}` : d.text} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
         selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
         look={withCondLook(styleCss(styles?.get(look.cell?.s)), condLook?.(r, c))} />
