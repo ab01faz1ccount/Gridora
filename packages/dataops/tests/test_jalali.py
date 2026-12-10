@@ -134,3 +134,25 @@ def test_on_a_sheet_writes_text_and_undoes() -> None:
     assert res.status == "ok" and [ctx.grid[(r, 0)].v for r in (1, 2)] == [txt("1403/01/01"), txt("1404/01/01")]
     ctx.apply_delta(res.delta, inverse=True)  # type: ignore[arg-type]
     assert ctx.snapshot() == original
+
+
+# ------------------------------------------------------------ Hijri (lunar)
+def test_hijri_directions_round_trip_and_between_calendars() -> None:
+    day = dt.date(2024, 3, 20)  # 1403/01/01 Jalali; 9 Ramadan 1445 (civil tabular: 10 Ramadan at most one day off)
+    h = conv(pl.DataFrame({"d": [day, None]}), direction="to_hijri", digits="latin").frame["d"].to_list()
+    assert h[1] is None and h[0].startswith("1445/09/")
+    back = conv(pl.DataFrame({"d": [h[0], ""]}), direction="from_hijri", on_error="null").frame["d"].to_list()
+    assert back == [day, None]
+    j = conv(pl.DataFrame({"d": ["1403/01/01"]}), direction="jalali_to_hijri", digits="latin").frame["d"].to_list()
+    assert j == [h[0]]
+    assert conv(pl.DataFrame({"d": [h[0]]}), direction="hijri_to_jalali", digits="latin").frame["d"].to_list() == ["1403/01/01"]
+    assert conv(pl.DataFrame({"d": ["۱۴۴۵/۰۹/۰۹"]}), direction="from_hijri").frame["d"].to_list()[0] is not None  # Persian digits read
+    parts = conv(pl.DataFrame({"d": [day]}), direction="to_hijri", format="parts")
+    assert parts.frame.columns == ["d_year", "d_month", "d_day"]
+
+
+def test_hijri_bad_values_fail_or_become_empty() -> None:
+    with pytest.raises(DataOpsError):
+        conv(pl.DataFrame({"d": ["1445/13/40"]}), direction="from_hijri")
+    out = conv(pl.DataFrame({"d": ["1445/13/40"]}), direction="from_hijri", on_error="null")
+    assert out.frame["d"].to_list() == [None] and out.warnings

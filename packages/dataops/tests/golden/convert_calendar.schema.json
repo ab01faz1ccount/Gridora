@@ -20,7 +20,12 @@
       },
       "x-gridora-persian-option": true,
       "x-gridora-visible-if": {
-        "equals": "to_jalali",
+        "in": [
+          "to_jalali",
+          "to_hijri",
+          "jalali_to_hijri",
+          "hijri_to_jalali"
+        ],
         "property": "direction"
       }
     },
@@ -28,12 +33,20 @@
       "default": "to_jalali",
       "enum": [
         "to_jalali",
-        "from_jalali"
+        "from_jalali",
+        "to_hijri",
+        "from_hijri",
+        "jalali_to_hijri",
+        "hijri_to_jalali"
       ],
       "title": "ops.convert_calendar.params.direction.title",
       "type": "string",
       "x-gridora-enum-labels": {
+        "from_hijri": "ops.convert_calendar.params.direction.options.from_hijri",
         "from_jalali": "ops.convert_calendar.params.direction.options.from_jalali",
+        "hijri_to_jalali": "ops.convert_calendar.params.direction.options.hijri_to_jalali",
+        "jalali_to_hijri": "ops.convert_calendar.params.direction.options.jalali_to_hijri",
+        "to_hijri": "ops.convert_calendar.params.direction.options.to_hijri",
         "to_jalali": "ops.convert_calendar.params.direction.options.to_jalali"
       }
     },
@@ -50,7 +63,10 @@
         "text": "ops.convert_calendar.params.format.options.text"
       },
       "x-gridora-visible-if": {
-        "equals": "to_jalali",
+        "in": [
+          "to_jalali",
+          "to_hijri"
+        ],
         "property": "direction"
       }
     },

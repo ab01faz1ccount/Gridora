@@ -1,4 +1,4 @@
-"""convert_calendar: Gregorian <-> Jalali. Explicit only: nothing converts dates implicitly (I18N_SPEC).
+"""convert_calendar: Gregorian <-> Jalali <-> Hijri (lunar, tabular civil calendar). Explicit only: nothing converts dates implicitly (I18N_SPEC).
 
 Storage stays Gregorian. `to_jalali` turns a date column into text `YYYY/MM/DD` (or three integer columns);
 `from_jalali` turns Jalali text (any digit script; `/`, `-`, `.` separators) into a real date.
@@ -15,6 +15,7 @@ from pydantic import Field
 from ..errors import DataOpsError, pointer
 from ..ops_common import unique_name
 from ..persian.chars import variant_fold
+from ..persian import hijri
 from ..persian.jalali import MAX_YEAR, MIN_YEAR, format_jalali, from_jalali, to_jalali
 from ..spec import OperationSpec, OpOutput, ParamsModel, PlanEnv, RewriteParams, column_field
 
@@ -22,16 +23,39 @@ from ..spec import OperationSpec, OpOutput, ParamsModel, PlanEnv, RewriteParams,
 class CalendarParams(RewriteParams):
     has_header: bool = Field(True, json_schema_extra={"x-gridora-order": 0})
     column: str = column_field()
-    direction: Literal["to_jalali", "from_jalali"] = "to_jalali"
+    direction: Literal["to_jalali", "from_jalali", "to_hijri", "from_hijri", "jalali_to_hijri", "hijri_to_jalali"] = "to_jalali"
     format: Literal["text", "parts"] = Field("text", json_schema_extra={
-        "x-gridora-visible-if": {"property": "direction", "equals": "to_jalali"}})
+        "x-gridora-visible-if": {"property": "direction", "in": ["to_jalali", "to_hijri"]}})
     digits: Literal["persian", "latin"] = Field("persian", json_schema_extra={
-        "x-gridora-persian-option": True, "x-gridora-visible-if": {"property": "direction", "equals": "to_jalali"}})
+        "x-gridora-persian-option": True,
+        "x-gridora-visible-if": {"property": "direction", "in": ["to_jalali", "to_hijri", "jalali_to_hijri", "hijri_to_jalali"]}})
     output_column: Optional[str] = Field(None, max_length=200, json_schema_extra={"x-gridora-group": "ops.groups.advanced"})
     on_error: Literal["fail", "null"] = "fail"
 
 
 _JALALI_TEXT = r"^(\d{3,4})/(\d{1,2})/(\d{1,2})$"
+_TEXT_OUT = ("to_jalali", "to_hijri", "jalali_to_hijri", "hijri_to_jalali")
+
+
+def _hijri_parts(dates: pl.Series) -> pl.DataFrame:
+    got = [hijri.from_date(d) if d is not None else None for d in dates.to_list()]
+    return pl.DataFrame({k: pl.Series(k, [g[i] if g else None for g in got], dtype=pl.Int64) for i, k in enumerate(("year", "month", "day"))})
+
+
+def _hijri_to_dates(y: pl.Series, m: pl.Series, d: pl.Series) -> pl.Series:
+    out = [hijri.to_date(a, b, c) if None not in (a, b, c) else None for a, b, c in zip(y.to_list(), m.to_list(), d.to_list(), strict=True)]
+    return pl.Series("d", out, dtype=pl.Date)
+
+
+def _text_dates(frame: pl.DataFrame, col: str, calendar: str) -> tuple[pl.Series, pl.Series]:
+    """Text in the given calendar (any digits, / - . separators) -> (Gregorian dates, mask of non-blank cells)."""
+    src = frame[col]
+    text = frame.select(variant_fold(pl.col(col).str.strip_chars()).str.replace_all(r"[-.]", "/").alias("t"))["t"]
+    m = text.str.extract_groups(_JALALI_TEXT)
+    y, mo, d = (m.struct.field(str(i)).cast(pl.Int64, strict=False) for i in (1, 2, 3))
+    dates = from_jalali(y, mo, d) if calendar == "jalali" else _hijri_to_dates(y, mo, d)
+    return dates, src.is_not_null() & (src.str.strip_chars() != "")
+
 
 
 class ConvertCalendarOp(OperationSpec):
@@ -45,17 +69,19 @@ class ConvertCalendarOp(OperationSpec):
         col = params.column
         dtype = frame.schema[col]
         src = frame[col]
-        if params.direction == "to_jalali":
+        direction = params.direction
+        persian = params.digits == "persian"
+        if direction in ("to_jalali", "to_hijri"):
+            cal = "jalali" if direction == "to_jalali" else "hijri"
             if not (dtype == pl.Date or isinstance(dtype, pl.Datetime)):
                 raise DataOpsError("type_mismatch", f"'{col}' is not a date column",
                                    path=pointer("params", "column"), hint="use change_type to make it a date first")
             dates = src.dt.date() if isinstance(dtype, pl.Datetime) else src
-            parts = to_jalali(dates)
+            parts = to_jalali(dates) if cal == "jalali" else _hijri_parts(dates)
             bad = int((dates.is_not_null() & parts["year"].is_null()).sum())
             examples = [str(x) for x in dates.filter(dates.is_not_null() & parts["year"].is_null()).head(3).to_list()]
             if params.format == "text":
-                new = [format_jalali(parts["year"], parts["month"], parts["day"], persian_digits=params.digits == "persian")
-                       .alias(params.output_column or col)]
+                new = [format_jalali(parts["year"], parts["month"], parts["day"], persian_digits=persian).alias(params.output_column or col)]
             else:
                 base = params.output_column or col
                 taken = set(frame.columns) - ({col} if params.output_column is None else set())
@@ -67,14 +93,15 @@ class ConvertCalendarOp(OperationSpec):
         else:
             if dtype != pl.String:
                 raise DataOpsError("type_mismatch", f"'{col}' is not text", path=pointer("params", "column"))
-            text = frame.select(variant_fold(pl.col(col).str.strip_chars()).str.replace_all(r"[-.]", "/").alias("t"))["t"]
-            m = text.str.extract_groups(_JALALI_TEXT)
-            y, mo, d = (m.struct.field(str(i)).cast(pl.Int64, strict=False) for i in (1, 2, 3))
-            dates = from_jalali(y, mo, d)
-            nonblank = src.is_not_null() & (src.str.strip_chars() != "")
+            read_as = "hijri" if direction in ("from_hijri", "hijri_to_jalali") else "jalali"
+            dates, nonblank = _text_dates(frame, col, read_as)
             bad = int((nonblank & dates.is_null()).sum())
             examples = [str(x) for x in src.filter(nonblank & dates.is_null()).head(3).to_list()]
-            new = [dates.alias(params.output_column or col)]
+            if direction in ("from_jalali", "from_hijri"):
+                new = [dates.alias(params.output_column or col)]
+            else:  # text in one lunar/solar calendar -> text in the other, without a date column in between
+                parts = _hijri_parts(dates) if direction == "jalali_to_hijri" else to_jalali(dates)
+                new = [format_jalali(parts["year"], parts["month"], parts["day"], persian_digits=persian).alias(params.output_column or col)]
         if bad and params.on_error == "fail":
             raise DataOpsError("type_mismatch", f"{bad} value(s) cannot be converted (supported Jalali years "
                                f"{MIN_YEAR}-{MAX_YEAR})", path=pointer("params", "column"), hint="e.g. " + "; ".join(examples))
