@@ -41,6 +41,9 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
+type Level = "basic" | "advanced" | "pro";
+const LEVELS: readonly Level[] = ["basic", "advanced", "pro"];
+
 export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, page = false, extraActions }: Props) {
   const t = useT();
   const displayCalendar = usePrefs((s) => s.calendar);
@@ -69,6 +72,8 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
 
   const ctx = useMemo(() => (source ? { documentId, source, columns: cols } : null), [documentId, source, cols]);
   const spec = useMemo(() => (draft && ctx ? draftToSpec(draft, ctx, initial?.id) : null), [draft, ctx, initial?.id]);
+  const [level, setLevel] = useState<Level>("basic");
+  const at = (l: Level) => !page || LEVELS.indexOf(l) <= LEVELS.indexOf(level);
   const [view3d, setView3d] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
   const [cap3d] = useState(() => detect3D());
@@ -210,6 +215,14 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     <>
       <details className="cb-more" open={page}>
         <summary>{t("charts.step.more")}</summary>
+        {page ? (
+          <div className="cb-levels" role="group" aria-label={t("charts.level.label")}>
+            {LEVELS.map((l) => (
+              <button key={l} type="button" className="cb-level" aria-pressed={level === l} onClick={() => setLevel(l)}>{t(`charts.level.${l}`)}</button>
+            ))}
+          </div>
+        ) : null}
+        {page ? <p className="muted cb-needs">{t(`charts.needs.${draft.type}`)}</p> : null}
         <label className="field">{t("charts.titleField")}
           <input value={draft.title} onChange={(e) => set({ title: e.target.value })} dir="auto" />
         </label>
@@ -295,7 +308,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
             {fieldProblem("limit")}
           </fieldset>
         ) : null}
-        {cap.seriesAxis && draft.splitBy !== null ? (
+        {cap.seriesAxis && draft.splitBy !== null && at("advanced") ? (
           <>
             {draft.type === "heatmap" ? (
               <div className="cb-row">
@@ -331,23 +344,23 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
           <Select label={t("charts.orientation.label")} value={draft.orientation} onChange={(v) => set({ orientation: v as Draft["orientation"] })}
             options={[["vertical", t("charts.orientation.vertical")], ["horizontal", t("charts.orientation.horizontal")]]} />
         ) : null}
-        {cap.labels ? (
+        {cap.labels && at("advanced") ? (
           <Select label={t("charts.labels.label")} value={draft.labels} onChange={(v) => set({ labels: v as Draft["labels"] })}
             options={[["none", t("charts.labels.none")], ["value", t("charts.labels.value")], ...(draft.type === "heatmap" || draft.type === "waterfall" ? [] : [["percent", t("charts.labels.percent")] as [string, string]])]} />
         ) : null}
-        {cap.nulls ? (
+        {cap.nulls && at("advanced") ? (
           <Select label={t("charts.nulls.label")} value={draft.nulls} onChange={(v) => set({ nulls: v as Draft["nulls"] })}
             options={[["gap", t("charts.nulls.gap")], ["zero", t("charts.nulls.zero")]]} />
         ) : null}
         {cap.donut ? <label className="check"><input type="checkbox" checked={draft.donut} onChange={(e) => set({ donut: e.target.checked })} /> {t("charts.donut")}</label> : null}
-        {cap.axisTitles ? (
+        {cap.axisTitles && at("advanced") ? (
           <>
             <label className="field">{t("charts.axisX")}<input value={draft.axisX} onChange={(e) => set({ axisX: e.target.value })} dir="auto" /></label>
             <label className="field">{t("charts.axisY")}<input value={draft.axisY} onChange={(e) => set({ axisY: e.target.value })} dir="auto" /></label>
           </>
         ) : null}
-        <label className="check"><input type="checkbox" checked={draft.legend} onChange={(e) => set({ legend: e.target.checked })} /> {t("charts.legend")}</label>
-        <Filters draft={draft} cols={cols} onChange={(filters) => set({ filters })} problem={fieldProblem("filters")} />
+        {at("advanced") ? <label className="check"><input type="checkbox" checked={draft.legend} onChange={(e) => set({ legend: e.target.checked })} /> {t("charts.legend")}</label> : null}
+        {at("advanced") ? <Filters draft={draft} cols={cols} onChange={(filters) => set({ filters })} problem={fieldProblem("filters")} /> : null}
       </details>
     </>
   );
@@ -386,7 +399,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         <form className="card chart-settings cb" aria-label={t("chartPage.settings")} onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
           <h2>{t("chartPage.settings")}</h2>
           {moreBlock}
-          <details className="cb-more">
+          {at("pro") ? <details className="cb-more">
             <summary>{t("chartPage.typeAndColumns")}</summary>
             {typeBlock}
             {fieldsBlock}
@@ -403,7 +416,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
                 </div>
               ))}
             </fieldset>
-          </details>
+          </details> : null}
           <div className="panel-actions">
             <Button type="submit" variant="primary" disabled={!ready}>{t("charts.saveChanges")}</Button>
             {extraActions}

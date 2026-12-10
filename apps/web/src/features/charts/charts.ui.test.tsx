@@ -78,6 +78,26 @@ describe("chart page", () => {
     expect(sent.id).toBe(CH);
   });
 
+  it("settings come in levels: basic first, advanced adds labels and legend, professional adds type and column types", async () => {
+    mockApi({
+      [`GET /documents/${WB}/charts`]: () => ok([SPEC]),
+      [`GET /charts/${CH}/data`]: () => ok(DATA),
+      [`POST /documents/${WB}/charts/profile`]: () => ok(PROFILE),
+      [`POST /documents/${WB}/charts/preview`]: () => ok(DATA),
+    });
+    wrap(<ChartPage workbookId={WB} chartId={CH} />);
+    const user = userEvent.setup();
+    expect(await screen.findByLabelText("Title")).toBeInTheDocument();
+    expect(screen.getByText(/^Bar: one column for the categories/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Show the legend" })).toBeNull();
+    expect(screen.queryByText("Column types")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Advanced" }));
+    expect(screen.getByRole("checkbox", { name: "Show the legend" })).toBeInTheDocument();
+    expect(screen.queryByText("Column types")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Professional" }));
+    expect(screen.getByText("Chart type and columns")).toBeInTheDocument();
+  });
+
   it("a histogram's page offers its own options (ranges, percent), not the bar ones", async () => {
     const hist: ChartSpec = { ...SPEC, type: "histogram", series: [{ value_col: 1 }] };
     mockApi({
