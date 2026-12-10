@@ -1,6 +1,6 @@
 import type { ChartSpec } from "@contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseRoute } from "@/app/routes";
@@ -96,6 +96,28 @@ describe("chart page", () => {
     expect(screen.queryByText("Column types")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Professional" }));
     expect(screen.getByText("Chart type and columns")).toBeInTheDocument();
+  });
+
+  it("a column type the person sets is saved with the chart, and the level choice is remembered", async () => {
+    const saved: ChartSpec = { ...SPEC, series: [{ name: "n", value_col: 1, category_col: 0, aggregate: "sum" }] };
+    const api = mockApi({
+      [`GET /documents/${WB}/charts`]: () => ok([saved]),
+      [`GET /charts/${CH}/data`]: () => ok(DATA),
+      [`POST /documents/${WB}/charts/profile`]: () => ok(PROFILE),
+      [`POST /documents/${WB}/charts/preview`]: () => ok(DATA),
+      [`PUT /charts/${CH}`]: () => ok(SPEC),
+    });
+    wrap(<ChartPage workbookId={WB} chartId={CH} />);
+    const user = userEvent.setup();
+    await screen.findByLabelText("Title");
+    await user.click(screen.getByRole("button", { name: "Professional" }));
+    await user.click(screen.getByText("Chart type and columns"));
+    await user.selectOptions(within(screen.getByText("Column types").closest("fieldset")!).getByLabelText("n"), "continuous");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === "PUT")).toBe(true));
+    expect((api.calls.find((c) => c.method === "PUT")!.body as ChartSpec).options.column_types).toEqual({ 1: "continuous" });
+    expect(localStorage.getItem("gridora.chartLevel")).toBe("pro");
   });
 
   it("a histogram's page offers its own options (ranges, percent), not the bar ones", async () => {

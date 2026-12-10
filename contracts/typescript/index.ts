@@ -184,6 +184,7 @@ export interface ChartOptions {
   labels?: "none" | "value" | "percent"; nulls?: "gap" | "zero"; donut?: boolean;
   bins?: number | null; bin_width?: number | null; as_percent?: boolean; outliers?: boolean; // v0.7.0 histogram / boxplot
   show_total?: boolean; totals?: string[]; // v0.7.0 waterfall
+  column_types?: Record<string, "nominal" | "ordinal" | "discrete" | "continuous" | "temporal" | "identifier" | "boolean"> | null; // the person's own column types, by column index
 }
 export interface ChartSpec {
   schema_version: number; id?: string; document_id: string;

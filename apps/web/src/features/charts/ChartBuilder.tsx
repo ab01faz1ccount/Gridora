@@ -10,6 +10,7 @@ import { Button } from "@/components/Button";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs } from "@/state/prefs";
 import { ChartView } from "./ChartView";
+import { readChoice, writeChoice } from "@/state/prefs";
 import { applyOverrides, hintFor, type Hint, STAT_TYPES, type Overrides, type StatType } from "./statModel";
 import { Chart3D } from "./chart3d/Chart3D";
 import { detect3D, MAX_BARS_3D, TYPES_3D } from "./chart3d/capability";
@@ -44,6 +45,12 @@ function useDebounced<T>(value: T, ms: number): T {
 type Level = "basic" | "advanced" | "pro";
 const LEVELS: readonly Level[] = ["basic", "advanced", "pro"];
 
+function savedOverrides(spec?: ChartSpec): Overrides {
+  const out: Record<number, StatType> = {};
+  for (const [k, v] of Object.entries(spec?.options.column_types ?? {})) if ((STAT_TYPES as readonly string[]).includes(v)) out[Number(k)] = v as StatType;
+  return out;
+}
+
 export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, page = false, extraActions }: Props) {
   const t = useT();
   const displayCalendar = usePrefs((s) => s.calendar);
@@ -54,7 +61,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     queryKey: ["chart-profile", documentId, JSON.stringify(source)], enabled: Boolean(source), retry: false,
     queryFn: () => profileChartSource(documentId, source!),
   });
-  const [overrides, setOverrides] = useState<Overrides>({});
+  const [overrides, setOverrides] = useState<Overrides>(() => savedOverrides(initial));
   const cols = useMemo(() => applyOverrides(profile.data?.columns ?? [], overrides), [profile.data, overrides]);
   const suggestions = useMemo(() => profile.data?.suggestions ?? [], [profile.data]);
   // First draft once the columns are known: the saved chart, else the best suggestion, else a plain bar chart.
@@ -71,8 +78,14 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
   const saveProblem = saved && saved.for === draft ? saved.problem : null;
 
   const ctx = useMemo(() => (source ? { documentId, source, columns: cols } : null), [documentId, source, cols]);
-  const spec = useMemo(() => (draft && ctx ? draftToSpec(draft, ctx, initial?.id) : null), [draft, ctx, initial?.id]);
-  const [level, setLevel] = useState<Level>("basic");
+  const spec = useMemo(() => {
+    if (!draft || !ctx) return null;
+    const sp = draftToSpec(draft, ctx, initial?.id);
+    const kept = Object.keys(overrides).length ? { column_types: overrides as Record<string, StatType> } : {};
+    return { ...sp, options: { ...sp.options, ...kept } };
+  }, [draft, ctx, initial?.id, overrides]);
+  const [level, setLevelState] = useState<Level>(() => { const v = readChoice("chartLevel"); return LEVELS.find((l) => l === v) ?? "basic"; });
+  const setLevel = (l: Level) => { setLevelState(l); writeChoice("chartLevel", l); };
   const at = (l: Level) => !page || LEVELS.indexOf(l) <= LEVELS.indexOf(level);
   const [view3d, setView3d] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
@@ -105,7 +118,9 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
   // parts of a box are added up, so averages and the like make no sense once a treemap has a second level
   const aggChoices = draft.type === "treemap" && draft.splitBy !== null ? AGGREGATES.filter((a) => a === "sum" || a === "count")
     : draft.type === "waterfall" ? AGGREGATES.filter((a) => a === "none" || a === "sum" || a === "count") : AGGREGATES;
-  const fieldProblem = (f: Field) => (problem?.field === f ? <ProblemText problem={problem} /> : null);
+  // too many bars: one click keeps the 50 biggest (a visible, reversible choice in the Top N setting)
+  const fix = problem?.key === "charts.problem.tooManyCategories" && cap.limit && draft.topN === null ? () => set({ topN: 50, other: false }) : undefined;
+  const fieldProblem = (f: Field) => (problem?.field === f ? <ProblemText problem={problem} onFix={fix} /> : null);
   // a new chart type keeps the date settings while the axis column stays; a new axis column starts in the display calendar
   const pickType = (k: Kind) => {
     const next = switchType(draft, k, cols, suggestions);
@@ -207,7 +222,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         {!ready ? <p className="muted">{t("charts.previewEmpty")}</p> : null}
         {ready && preview.isFetching ? <p className="muted" role="status">{t("charts.previewing")}</p> : null}
         {ready && preview.data && !(preview.isError) ? <ChartView spec={spec} data={preview.data} /> : null}
-        {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
+        {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} onFix={fix} /> : null}
       </section>
     </>
   );
@@ -394,7 +409,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
             ? <Chart3D spec={spec} data={preview.data} cap={cap3d} onFail={fail3d} />
             : <ChartView spec={spec} data={preview.data} />) : null}
           {failed3d ? <p className="muted" role="status">{t("charts.view3d.failed")}</p> : null}
-          {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
+          {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} onFix={fix} /> : null}
         </div>
         <form className="card chart-settings cb" aria-label={t("chartPage.settings")} onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
           <h2>{t("chartPage.settings")}</h2>
@@ -443,10 +458,15 @@ function visibleField(f: Field): boolean {
   return ["category", "values", "splitBy", "aggregate", "limit", "time", "filters", "bins"].includes(f);
 }
 
-function ProblemText({ problem }: { problem: Problem }) {
+function ProblemText({ problem, onFix }: { problem: Problem; onFix?: () => void }) {
   const t = useT();
   const text = problem.key ? t(problem.key, problem.params ?? {}) : problem.message ?? t("error.generic");
-  return <p role="alert" className="field-error">{text}{problem.hint && !problem.key ? ` ${problem.hint}` : ""}</p>;
+  return (
+    <div role="alert" className="field-error">
+      <p>{text}{problem.hint && !problem.key ? ` ${problem.hint}` : ""}</p>
+      {onFix ? <Button onClick={onFix}>{t("charts.problem.showTop50")}</Button> : null}
+    </div>
+  );
 }
 
 function Gallery({ kinds, current, onPick, star }: { kinds: Kind[]; current: Kind; onPick: (k: Kind) => void; star?: boolean }) {

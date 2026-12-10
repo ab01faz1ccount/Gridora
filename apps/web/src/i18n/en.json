@@ -404,6 +404,7 @@
   "charts.problem.valueNotNumber": "“{column}” is not a column of numbers. Choose a numeric column, or combine rows with “Count of rows”.",
   "charts.problem.xNotNumber": "The x axis of a scatter chart must be a column of numbers.",
   "charts.problem.tooManyCategories": "There are too many different categories to draw. Show only the biggest ones, or group dates by month.",
+  "charts.problem.showTop50": "Show only the 50 biggest",
   "charts.problem.tooManySeries": "Too many series (at most 30). Use a condition, or a column with fewer different values.",
   "charts.problem.seriesMismatch": "All series must use the same label column.",
   "charts.problem.unknownColumn": "That column is no longer in the data. Choose another one.",

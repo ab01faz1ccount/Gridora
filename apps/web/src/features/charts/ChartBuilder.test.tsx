@@ -309,4 +309,15 @@ describe("ChartBuilder", () => {
     await waitFor(() => expect(api.calls.filter((c) => c.path.endsWith("/profile")).at(-1)?.body).toEqual({ source: two[1]!.source }));
     expect(within(document.body).getByRole("radio", { name: /The whole sheet/ })).toBeChecked();
   });
+
+  it("too many bars: one button keeps the 50 biggest, as a visible Top N setting", async () => {
+    let calls = 0;
+    const api = mockApi({
+      "POST /documents/w1/charts/profile": () => ok(PROFILE),
+      "POST /documents/w1/charts/preview": () => (++calls === 1 ? err(400, "validation_failed", undefined, [{ code: "chart_too_many_categories", message: "x", path: "/series/0/category_col" }]) : ok(DATA)),
+    });
+    wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Show only the 50 biggest" }));
+    await waitFor(() => expect(lastPreview(api).limit).toEqual({ top_n: 50, end: "top", other: false }));
+  });
 });
