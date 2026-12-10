@@ -10,6 +10,7 @@ import { Button } from "@/components/Button";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs } from "@/state/prefs";
 import { ChartView } from "./ChartView";
+import { applyOverrides, hintFor, type Hint, STAT_TYPES, type Overrides, type StatType } from "./statModel";
 import { Chart3D } from "./chart3d/Chart3D";
 import { detect3D, MAX_BARS_3D, TYPES_3D } from "./chart3d/capability";
 import {
@@ -50,7 +51,8 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     queryKey: ["chart-profile", documentId, JSON.stringify(source)], enabled: Boolean(source), retry: false,
     queryFn: () => profileChartSource(documentId, source!),
   });
-  const cols = useMemo(() => profile.data?.columns ?? [], [profile.data]);
+  const [overrides, setOverrides] = useState<Overrides>({});
+  const cols = useMemo(() => applyOverrides(profile.data?.columns ?? [], overrides), [profile.data, overrides]);
   const suggestions = useMemo(() => profile.data?.suggestions ?? [], [profile.data]);
   // First draft once the columns are known: the saved chart, else the best suggestion, else a plain bar chart.
   // Edits sit on top of it and are dropped on their own when the data (or the chart being edited) changes.
@@ -154,6 +156,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         {cap.categoryRole !== "none" ? (
           <ColumnSelect label={t(cap.categoryRole === "x" ? "charts.role.x" : cap.categoryRole === "group" ? "charts.role.group" : draft.type === "heatmap" ? "charts.role.rows" : draft.type === "waterfall" ? "charts.role.steps" : timeAxis ? "charts.role.time" : "charts.role.category")}
             cols={cols} value={draft.category} optional={cap.categoryRole === "group"}
+            hint={cap.aggregate ? hintFor("axis", cols.find((c) => c.index === draft.category), false) : null}
             onChange={(v) => set({ category: v, values: draft.values.filter((x) => x !== v) })} />
         ) : null}
         {need.includes("category") ? <p className="muted">{t("charts.needCategory")}</p> : null}
@@ -184,6 +187,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         ) : (
           <ColumnSelect label={t(cap.bins || cap.outliers ? "charts.role.distValue" : "charts.role.value")}
             cols={cols.filter((c) => c.index !== draft.category && (!(cap.bins || cap.outliers) || c.kind === "number"))} value={draft.values[0] ?? null}
+            hint={hintFor("value", cols.find((c) => c.index === draft.values[0]), !cap.aggregate || draft.aggregate === "count" || draft.aggregate === "count_distinct")}
             onChange={(v) => set({ values: v === null ? [] : [v] })} />
         )}
         {need.includes("values") && !need.includes("category") ? <p className="muted">{t("charts.needValues")}</p> : null}
@@ -386,6 +390,19 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
             <summary>{t("chartPage.typeAndColumns")}</summary>
             {typeBlock}
             {fieldsBlock}
+            <fieldset className="cb-section">
+              <legend>{t("charts.stat.title")}</legend>
+              <p className="muted">{t("charts.stat.help")}</p>
+              {cols.filter((c) => c.kind !== "empty").map((c) => (
+                <div className="field" key={c.index}>
+                  <label><span>{c.name}</span>
+                    <select value={c.stat_type ?? "nominal"} onChange={(e) => setOverrides({ ...overrides, [c.index]: e.target.value as StatType })}>
+                      {STAT_TYPES.map((k) => <option key={k} value={k}>{t(`charts.stat.${k}`)}</option>)}
+                    </select>
+                  </label>
+                </div>
+              ))}
+            </fieldset>
           </details>
           <div className="panel-actions">
             <Button type="submit" variant="primary" disabled={!ready}>{t("charts.saveChanges")}</Button>
@@ -466,9 +483,9 @@ function Select({ label, value, onChange, options, problem, hideLabel }: {
   );
 }
 
-function ColumnSelect({ label, cols, value, onChange, optional, problem, hideLabel }: {
+function ColumnSelect({ label, cols, value, onChange, optional, problem, hideLabel, hint }: {
   label: string; cols: ChartColumnProfile[]; value: number | null; onChange: (v: number | null) => void; optional?: boolean; problem?: ReactNode;
-  hideLabel?: boolean;
+  hideLabel?: boolean; hint?: Hint;
 }) {
   const t = useT();
   return (
@@ -476,9 +493,10 @@ function ColumnSelect({ label, cols, value, onChange, optional, problem, hideLab
       <label><span className={hideLabel ? "sr-only" : undefined}>{label}</span>
         <select value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}>
           <option value="">{optional ? t("charts.noColumn") : t("charts.choose")}</option>
-          {cols.filter((c) => c.kind !== "empty").map((c) => <option key={c.index} value={c.index}>{c.name}</option>)}
+          {cols.filter((c) => c.kind !== "empty").map((c) => <option key={c.index} value={c.index}>{c.stat_type ? `${c.name} · ${t(`charts.stat.${c.stat_type}`)}` : c.name}</option>)}
         </select>
       </label>
+      {hint ? <p className="muted field-hint">{t(`charts.hint.${hint}`)}</p> : null}
       {problem}
     </div>
   );

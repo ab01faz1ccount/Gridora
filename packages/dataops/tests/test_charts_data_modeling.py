@@ -31,3 +31,52 @@ def test_repeated_names_combine_but_say_so():
     note = next(n for n in d.notes if n.code == "rows_grouped")
     assert (note.params["rows"], note.params["groups"]) == (200, 11)
     assert not [n for n in build_cartesian(_spec(None), f).notes if n.code == "rows_grouped"]
+
+
+def _stat(name, values):
+    s = pl.Series(name, values)
+    return _column(0, name, s).stat_type
+
+
+def test_statistical_types():
+    n = 1000
+    assert _stat("grade", ["low", "medium", "high"] * 50) == "ordinal"
+    assert _stat("level", ["کم", "متوسط", "زیاد"] * 50) == "ordinal"
+    assert _stat("city", ["Tehran", "Shiraz", "Yazd"] * 50) == "nominal"
+    assert _stat("flag", [True, False] * 50) == "boolean"
+    assert _stat("kids", [i % 5 for i in range(n)]) == "discrete"
+    assert _stat("height", [150 + i * 0.1 for i in range(n)]) == "continuous"
+    assert _stat("price", [1000 + i * 7 for i in range(n)]) == "continuous"  # whole but with a huge range of values
+    assert _stat("user_id", list(range(n))) == "identifier"
+    assert _stat("name", [f"n{i}" for i in range(n)]) == "identifier"
+    assert _stat("empty", [None] * 5) is None
+
+
+import time
+
+import pytest
+
+from gridora_dataops.charts.adapters import build_cartesian as _bc  # noqa: F401
+
+
+@pytest.mark.parametrize("n", [200, 1_000, 10_000, 100_000])
+def test_every_record_counts_at_every_size(n):
+    """Rows are never dropped or merged behind the person's back. Up to the category limit every row is a bar; past it
+    the chart refuses out loud (with a hint) instead of quietly showing a part, and Top N / grouping always work."""
+    from gridora_contracts.models import ChartLimit
+
+    from gridora_dataops.errors import DataOpsError
+    f = pl.DataFrame({"name": [f"p{i}" for i in range(n)], "age": [18 + i % 60 for i in range(n)]})
+    t0 = time.perf_counter()
+    if n <= 5000:
+        d = build_cartesian(_spec(None), f)
+        assert len(d.categories) == n and len(d.series[0]["values"]) == n and not d.notes
+    else:
+        with pytest.raises(DataOpsError) as e:
+            build_cartesian(_spec(None), f)
+        assert e.value.code == "chart_too_many_categories" and e.value.errors[0].hint
+        top = _spec(None).model_copy(update={"limit": ChartLimit(top_n=20)})
+        assert len(build_cartesian(top, f).categories) == 20
+    grouped = build_cartesian(_spec("avg"), f.with_columns(pl.col("name").str.slice(0, 2).alias("name")))
+    assert any(n_.code == "rows_grouped" for n_ in grouped.notes)
+    assert time.perf_counter() - t0 < 10

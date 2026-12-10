@@ -78,6 +78,7 @@ def _column(index: int, name: str, s: pl.Series) -> ChartColumnProfile:
     elif kind == "text":
         prof.date_text = _date_text_calendar(live)
     prof.looks_like = _role(prof, live)
+    prof.stat_type = _stat_type(prof, live, rows)
     if prof.looks_like == "measure":
         prof.default_aggregate = "avg" if _AVG_NAME.search(name) else "sum"
     elif prof.looks_like == "identifier":
@@ -85,6 +86,7 @@ def _column(index: int, name: str, s: pl.Series) -> ChartColumnProfile:
     return prof
 
 
+StatType = Literal["nominal", "ordinal", "discrete", "continuous", "temporal", "identifier", "boolean"]
 Role = Optional[Literal["category", "measure", "time", "identifier"]]
 
 
@@ -102,6 +104,35 @@ def _role(p: ChartColumnProfile, live: pl.Series) -> Role:
         return "identifier" if _ID_NAME.search(p.name) or counter else "measure"
     n = len(live)
     return "identifier" if p.distinct > 200 and p.distinct >= 0.9 * n else "category"
+
+
+_ORDINAL_SCALES = [
+    {"low", "medium", "high"}, {"small", "medium", "large"}, {"poor", "fair", "good", "excellent"},
+    {"never", "rarely", "sometimes", "often", "always"}, {"disagree", "neutral", "agree"},
+    {"کم", "متوسط", "زیاد"}, {"ضعیف", "متوسط", "خوب", "عالی"}, {"خیلی کم", "کم", "متوسط", "زیاد", "خیلی زیاد"},
+    {"a", "b", "c", "d", "f"}, {"1st", "2nd", "3rd"}, {"jan", "feb", "mar"},
+]
+DISCRETE_MAX_DISTINCT = 20
+
+
+def _stat_type(p: ChartColumnProfile, live: pl.Series, rows: int) -> Optional[StatType]:
+    """What the values are, statistically. A hint: the person can change it, and nothing breaks if it is wrong."""
+    if p.kind == "empty":
+        return None
+    if p.kind == "bool":
+        return "boolean"
+    if p.kind == "date" or p.date_text:
+        return "temporal"
+    if p.looks_like == "identifier" and p.kind in ("text", "number"):
+        return "identifier"
+    if p.kind == "number":
+        whole = bool(len(live)) and (live.dtype.is_integer() or bool((live.cast(pl.Float64) % 1 == 0).all()))
+        few = p.distinct <= DISCRETE_MAX_DISTINCT or (rows > 0 and p.distinct <= max(DISCRETE_MAX_DISTINCT, 0.02 * rows) and p.distinct <= 50)
+        return "discrete" if whole and few else "continuous"
+    seen = {v.strip().lower() for v in live.unique().head(60).to_list()}
+    if seen and any(len(seen & scale) >= max(2, len(scale) - 1) for scale in _ORDINAL_SCALES):
+        return "ordinal"
+    return "nominal"
 
 
 def _suggestions(cols: list[ChartColumnProfile], rows: int) -> list[ChartSuggestion]:

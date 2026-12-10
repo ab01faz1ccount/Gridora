@@ -785,6 +785,9 @@ class ChartColumnProfile(_Base):
     mean: Optional[float] = None
     date_text: Optional[Literal["gregorian", "jalali"]] = None  # a text column whose values read as dates
     looks_like: Optional[Literal["category", "measure", "time", "identifier"]] = None
+    # statistical type (a hint the person can override in the editor): what the values ARE, which decides what is
+    # sensible to do with them (count, average, bin, compare)
+    stat_type: Optional[Literal["nominal", "ordinal", "discrete", "continuous", "temporal", "identifier", "boolean"]] = None
     default_aggregate: Optional[ChartAggregate] = None
 
 
