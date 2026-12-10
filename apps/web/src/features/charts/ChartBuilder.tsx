@@ -3,13 +3,17 @@
 // everything advanced sits in one collapsed section that shows only what the chosen chart type can use.
 import type { ChartColumnProfile, ChartSpec } from "@contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { errorKey } from "@/api/errors";
 import { createChart, previewChart, profileChartSource, updateChart } from "@/api/panels";
 import { Button } from "@/components/Button";
 import { useT, type MessageKey } from "@/i18n";
 import { usePrefs } from "@/state/prefs";
 import { ChartView } from "./ChartView";
+import { readChoice, writeChoice } from "@/state/prefs";
+import { applyOverrides, hintFor, type Hint, STAT_TYPES, type Overrides, type StatType } from "./statModel";
+import { Chart3D } from "./chart3d/Chart3D";
+import { detect3D, MAX_BARS_3D, TYPES_3D } from "./chart3d/capability";
 import {
   AGGREGATES, FILTER_OPS, GROUPS, KINDS, capabilities, draftFromSuggestion, draftToSpec, isTime, missing, newDraft,
   problemOf, specToDraft, switchType, withDisplayCalendar, type Draft, type DraftFilter, type Field, type Kind, type Problem,
@@ -38,6 +42,15 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
+type Level = "basic" | "advanced" | "pro";
+const LEVELS: readonly Level[] = ["basic", "advanced", "pro"];
+
+function savedOverrides(spec?: ChartSpec): Overrides {
+  const out: Record<number, StatType> = {};
+  for (const [k, v] of Object.entries(spec?.options.column_types ?? {})) if ((STAT_TYPES as readonly string[]).includes(v)) out[Number(k)] = v as StatType;
+  return out;
+}
+
 export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, page = false, extraActions }: Props) {
   const t = useT();
   const displayCalendar = usePrefs((s) => s.calendar);
@@ -48,7 +61,8 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     queryKey: ["chart-profile", documentId, JSON.stringify(source)], enabled: Boolean(source), retry: false,
     queryFn: () => profileChartSource(documentId, source!),
   });
-  const cols = useMemo(() => profile.data?.columns ?? [], [profile.data]);
+  const [overrides, setOverrides] = useState<Overrides>(() => savedOverrides(initial));
+  const cols = useMemo(() => applyOverrides(profile.data?.columns ?? [], overrides), [profile.data, overrides]);
   const suggestions = useMemo(() => profile.data?.suggestions ?? [], [profile.data]);
   // First draft once the columns are known: the saved chart, else the best suggestion, else a plain bar chart.
   // Edits sit on top of it and are dropped on their own when the data (or the chart being edited) changes.
@@ -64,7 +78,19 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
   const saveProblem = saved && saved.for === draft ? saved.problem : null;
 
   const ctx = useMemo(() => (source ? { documentId, source, columns: cols } : null), [documentId, source, cols]);
-  const spec = useMemo(() => (draft && ctx ? draftToSpec(draft, ctx, initial?.id) : null), [draft, ctx, initial?.id]);
+  const spec = useMemo(() => {
+    if (!draft || !ctx) return null;
+    const sp = draftToSpec(draft, ctx, initial?.id);
+    const kept = Object.keys(overrides).length ? { column_types: overrides as Record<string, StatType> } : {};
+    return { ...sp, options: { ...sp.options, ...kept } };
+  }, [draft, ctx, initial?.id, overrides]);
+  const [level, setLevelState] = useState<Level>(() => { const v = readChoice("chartLevel"); return LEVELS.find((l) => l === v) ?? "basic"; });
+  const setLevel = (l: Level) => { setLevelState(l); writeChoice("chartLevel", l); };
+  const at = (l: Level) => !page || LEVELS.indexOf(l) <= LEVELS.indexOf(level);
+  const [view3d, setView3d] = useState(false);
+  const [failed3d, setFailed3d] = useState(false);
+  const [cap3d] = useState(() => detect3D());
+  const fail3d = useCallback(() => setFailed3d(true), []);
   const need = draft ? missing(draft) : [];
   const ready = Boolean(spec) && need.length === 0;
   const debounced = useDebounced(spec, 350);
@@ -73,6 +99,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     enabled: ready && Boolean(debounced), retry: false, placeholderData: keepPreviousData,
     queryFn: () => previewChart(documentId, debounced!),
   });
+  const ok3d = cap3d.level !== "unsupported" && (preview.data?.categories.length ?? 0) <= MAX_BARS_3D;
   const problem: Problem | null = (preview.isError && draft ? problemOf(preview.error, draft, cols) : null) ?? saveProblem;
 
   if (!source) return <p className="muted">{t("charts.needRange")}</p>;
@@ -91,7 +118,9 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
   // parts of a box are added up, so averages and the like make no sense once a treemap has a second level
   const aggChoices = draft.type === "treemap" && draft.splitBy !== null ? AGGREGATES.filter((a) => a === "sum" || a === "count")
     : draft.type === "waterfall" ? AGGREGATES.filter((a) => a === "none" || a === "sum" || a === "count") : AGGREGATES;
-  const fieldProblem = (f: Field) => (problem?.field === f ? <ProblemText problem={problem} /> : null);
+  // too many bars: one click keeps the 50 biggest (a visible, reversible choice in the Top N setting)
+  const fix = problem?.key === "charts.problem.tooManyCategories" && cap.limit && draft.topN === null ? () => set({ topN: 50, other: false }) : undefined;
+  const fieldProblem = (f: Field) => (problem?.field === f ? <ProblemText problem={problem} onFix={fix} /> : null);
   // a new chart type keeps the date settings while the axis column stays; a new axis column starts in the display calendar
   const pickType = (k: Kind) => {
     const next = switchType(draft, k, cols, suggestions);
@@ -147,6 +176,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         {cap.categoryRole !== "none" ? (
           <ColumnSelect label={t(cap.categoryRole === "x" ? "charts.role.x" : cap.categoryRole === "group" ? "charts.role.group" : draft.type === "heatmap" ? "charts.role.rows" : draft.type === "waterfall" ? "charts.role.steps" : timeAxis ? "charts.role.time" : "charts.role.category")}
             cols={cols} value={draft.category} optional={cap.categoryRole === "group"}
+            hint={cap.aggregate ? hintFor("axis", cols.find((c) => c.index === draft.category), false) : null}
             onChange={(v) => set({ category: v, values: draft.values.filter((x) => x !== v) })} />
         ) : null}
         {need.includes("category") ? <p className="muted">{t("charts.needCategory")}</p> : null}
@@ -177,6 +207,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         ) : (
           <ColumnSelect label={t(cap.bins || cap.outliers ? "charts.role.distValue" : "charts.role.value")}
             cols={cols.filter((c) => c.index !== draft.category && (!(cap.bins || cap.outliers) || c.kind === "number"))} value={draft.values[0] ?? null}
+            hint={hintFor("value", cols.find((c) => c.index === draft.values[0]), !cap.aggregate || draft.aggregate === "count" || draft.aggregate === "count_distinct")}
             onChange={(v) => set({ values: v === null ? [] : [v] })} />
         )}
         {need.includes("values") && !need.includes("category") ? <p className="muted">{t("charts.needValues")}</p> : null}
@@ -191,7 +222,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
         {!ready ? <p className="muted">{t("charts.previewEmpty")}</p> : null}
         {ready && preview.isFetching ? <p className="muted" role="status">{t("charts.previewing")}</p> : null}
         {ready && preview.data && !(preview.isError) ? <ChartView spec={spec} data={preview.data} /> : null}
-        {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
+        {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} onFix={fix} /> : null}
       </section>
     </>
   );
@@ -199,6 +230,14 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
     <>
       <details className="cb-more" open={page}>
         <summary>{t("charts.step.more")}</summary>
+        {page ? (
+          <div className="cb-levels" role="group" aria-label={t("charts.level.label")}>
+            {LEVELS.map((l) => (
+              <button key={l} type="button" className="cb-level" aria-pressed={level === l} onClick={() => setLevel(l)}>{t(`charts.level.${l}`)}</button>
+            ))}
+          </div>
+        ) : null}
+        {page ? <p className="muted cb-needs">{t(`charts.needs.${draft.type}`)}</p> : null}
         <label className="field">{t("charts.titleField")}
           <input value={draft.title} onChange={(e) => set({ title: e.target.value })} dir="auto" />
         </label>
@@ -284,7 +323,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
             {fieldProblem("limit")}
           </fieldset>
         ) : null}
-        {cap.seriesAxis && draft.splitBy !== null ? (
+        {cap.seriesAxis && draft.splitBy !== null && at("advanced") ? (
           <>
             {draft.type === "heatmap" ? (
               <div className="cb-row">
@@ -320,23 +359,23 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
           <Select label={t("charts.orientation.label")} value={draft.orientation} onChange={(v) => set({ orientation: v as Draft["orientation"] })}
             options={[["vertical", t("charts.orientation.vertical")], ["horizontal", t("charts.orientation.horizontal")]]} />
         ) : null}
-        {cap.labels ? (
+        {cap.labels && at("advanced") ? (
           <Select label={t("charts.labels.label")} value={draft.labels} onChange={(v) => set({ labels: v as Draft["labels"] })}
             options={[["none", t("charts.labels.none")], ["value", t("charts.labels.value")], ...(draft.type === "heatmap" || draft.type === "waterfall" ? [] : [["percent", t("charts.labels.percent")] as [string, string]])]} />
         ) : null}
-        {cap.nulls ? (
+        {cap.nulls && at("advanced") ? (
           <Select label={t("charts.nulls.label")} value={draft.nulls} onChange={(v) => set({ nulls: v as Draft["nulls"] })}
             options={[["gap", t("charts.nulls.gap")], ["zero", t("charts.nulls.zero")]]} />
         ) : null}
         {cap.donut ? <label className="check"><input type="checkbox" checked={draft.donut} onChange={(e) => set({ donut: e.target.checked })} /> {t("charts.donut")}</label> : null}
-        {cap.axisTitles ? (
+        {cap.axisTitles && at("advanced") ? (
           <>
             <label className="field">{t("charts.axisX")}<input value={draft.axisX} onChange={(e) => set({ axisX: e.target.value })} dir="auto" /></label>
             <label className="field">{t("charts.axisY")}<input value={draft.axisY} onChange={(e) => set({ axisY: e.target.value })} dir="auto" /></label>
           </>
         ) : null}
-        <label className="check"><input type="checkbox" checked={draft.legend} onChange={(e) => set({ legend: e.target.checked })} /> {t("charts.legend")}</label>
-        <Filters draft={draft} cols={cols} onChange={(filters) => set({ filters })} problem={fieldProblem("filters")} />
+        {at("advanced") ? <label className="check"><input type="checkbox" checked={draft.legend} onChange={(e) => set({ legend: e.target.checked })} /> {t("charts.legend")}</label> : null}
+        {at("advanced") ? <Filters draft={draft} cols={cols} onChange={(filters) => set({ filters })} problem={fieldProblem("filters")} /> : null}
       </details>
     </>
   );
@@ -356,17 +395,43 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
       <div className="chart-page-body">
         <div className="chart-big card" aria-live="polite">
           {ready && preview.isFetching ? <p className="muted" role="status">{t("charts.previewing")}</p> : null}
-          {ready && preview.data && !preview.isError ? <ChartView spec={spec} data={preview.data} /> : null}
-          {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} /> : null}
+          {ready && preview.data && !preview.isError && TYPES_3D.has(spec.type) ? (
+            <div className="chart3d-bar">
+              <Button
+                aria-pressed={view3d && ok3d}
+                disabled={!ok3d}
+                title={t(!ok3d ? (cap3d.level === "unsupported" ? "charts.view3d.unsupported" : "charts.view3d.tooMany") : cap3d.level === "limited" ? "charts.view3d.limited" : "charts.view3d.info")}
+                onClick={() => { setView3d((v) => !v); setFailed3d(false); }}
+              >{t("charts.view3d.toggle")}</Button>
+            </div>
+          ) : null}
+          {ready && preview.data && !preview.isError ? (view3d && ok3d && !failed3d && TYPES_3D.has(spec.type)
+            ? <Chart3D spec={spec} data={preview.data} cap={cap3d} onFail={fail3d} />
+            : <ChartView spec={spec} data={preview.data} />) : null}
+          {failed3d ? <p className="muted" role="status">{t("charts.view3d.failed")}</p> : null}
+          {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} onFix={fix} /> : null}
         </div>
         <form className="card chart-settings cb" aria-label={t("chartPage.settings")} onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
           <h2>{t("chartPage.settings")}</h2>
           {moreBlock}
-          <details className="cb-more">
+          {at("pro") ? <details className="cb-more">
             <summary>{t("chartPage.typeAndColumns")}</summary>
             {typeBlock}
             {fieldsBlock}
-          </details>
+            <fieldset className="cb-section">
+              <legend>{t("charts.stat.title")}</legend>
+              <p className="muted">{t("charts.stat.help")}</p>
+              {cols.filter((c) => c.kind !== "empty").map((c) => (
+                <div className="field" key={c.index}>
+                  <label><span>{c.name}</span>
+                    <select value={c.stat_type ?? "nominal"} onChange={(e) => setOverrides({ ...overrides, [c.index]: e.target.value as StatType })}>
+                      {STAT_TYPES.map((k) => <option key={k} value={k}>{t(`charts.stat.${k}`)}</option>)}
+                    </select>
+                  </label>
+                </div>
+              ))}
+            </fieldset>
+          </details> : null}
           <div className="panel-actions">
             <Button type="submit" variant="primary" disabled={!ready}>{t("charts.saveChanges")}</Button>
             {extraActions}
@@ -393,10 +458,15 @@ function visibleField(f: Field): boolean {
   return ["category", "values", "splitBy", "aggregate", "limit", "time", "filters", "bins"].includes(f);
 }
 
-function ProblemText({ problem }: { problem: Problem }) {
+function ProblemText({ problem, onFix }: { problem: Problem; onFix?: () => void }) {
   const t = useT();
   const text = problem.key ? t(problem.key, problem.params ?? {}) : problem.message ?? t("error.generic");
-  return <p role="alert" className="field-error">{text}{problem.hint && !problem.key ? ` ${problem.hint}` : ""}</p>;
+  return (
+    <div role="alert" className="field-error">
+      <p>{text}{problem.hint && !problem.key ? ` ${problem.hint}` : ""}</p>
+      {onFix ? <Button onClick={onFix}>{t("charts.problem.showTop50")}</Button> : null}
+    </div>
+  );
 }
 
 function Gallery({ kinds, current, onPick, star }: { kinds: Kind[]; current: Kind; onPick: (k: Kind) => void; star?: boolean }) {
@@ -446,9 +516,9 @@ function Select({ label, value, onChange, options, problem, hideLabel }: {
   );
 }
 
-function ColumnSelect({ label, cols, value, onChange, optional, problem, hideLabel }: {
+function ColumnSelect({ label, cols, value, onChange, optional, problem, hideLabel, hint }: {
   label: string; cols: ChartColumnProfile[]; value: number | null; onChange: (v: number | null) => void; optional?: boolean; problem?: ReactNode;
-  hideLabel?: boolean;
+  hideLabel?: boolean; hint?: Hint;
 }) {
   const t = useT();
   return (
@@ -456,9 +526,10 @@ function ColumnSelect({ label, cols, value, onChange, optional, problem, hideLab
       <label><span className={hideLabel ? "sr-only" : undefined}>{label}</span>
         <select value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}>
           <option value="">{optional ? t("charts.noColumn") : t("charts.choose")}</option>
-          {cols.filter((c) => c.kind !== "empty").map((c) => <option key={c.index} value={c.index}>{c.name}</option>)}
+          {cols.filter((c) => c.kind !== "empty").map((c) => <option key={c.index} value={c.index}>{c.stat_type ? `${c.name} · ${t(`charts.stat.${c.stat_type}`)}` : c.name}</option>)}
         </select>
       </label>
+      {hint ? <p className="muted field-hint">{t(`charts.hint.${hint}`)}</p> : null}
       {problem}
     </div>
   );

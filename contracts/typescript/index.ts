@@ -184,6 +184,7 @@ export interface ChartOptions {
   labels?: "none" | "value" | "percent"; nulls?: "gap" | "zero"; donut?: boolean;
   bins?: number | null; bin_width?: number | null; as_percent?: boolean; outliers?: boolean; // v0.7.0 histogram / boxplot
   show_total?: boolean; totals?: string[]; // v0.7.0 waterfall
+  column_types?: Record<string, "nominal" | "ordinal" | "discrete" | "continuous" | "temporal" | "identifier" | "boolean"> | null; // the person's own column types, by column index
 }
 export interface ChartSpec {
   schema_version: number; id?: string; document_id: string;
@@ -209,6 +210,7 @@ export interface ChartColumnProfile {
   index: number; name: string; kind: "number" | "text" | "date" | "bool" | "empty";
   nulls: number; distinct: number; min?: number | string | null; max?: number | string | null; mean?: number | null;
   date_text?: "gregorian" | "jalali" | null; looks_like?: "category" | "measure" | "time" | "identifier" | null;
+  stat_type?: "nominal" | "ordinal" | "discrete" | "continuous" | "temporal" | "identifier" | "boolean" | null;
   default_aggregate?: ChartAggregate | null;
 }
 /** A chart that fits the columns, mapping filled in (column indexes). `reason` is a stable key to translate. */

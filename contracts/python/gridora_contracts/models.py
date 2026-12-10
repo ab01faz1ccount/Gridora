@@ -729,6 +729,8 @@ class ChartOptions(_Base):
     outliers: bool = True  # v0.7.0 boxplot: draw the points beyond the whiskers
     show_total: bool = False  # v0.7.0 waterfall: add a final bar with the running total
     totals: list[str] = Field(default_factory=list, max_length=50)  # v0.7.0 waterfall: steps (by name) that are totals
+    # the person's own statistical type per source column (key = column index); kept with the chart, never changes the data
+    column_types: Optional[dict[str, Literal["nominal", "ordinal", "discrete", "continuous", "temporal", "identifier", "boolean"]]] = None
 
 
 class ChartSpec(_Base):
@@ -785,6 +787,9 @@ class ChartColumnProfile(_Base):
     mean: Optional[float] = None
     date_text: Optional[Literal["gregorian", "jalali"]] = None  # a text column whose values read as dates
     looks_like: Optional[Literal["category", "measure", "time", "identifier"]] = None
+    # statistical type (a hint the person can override in the editor): what the values ARE, which decides what is
+    # sensible to do with them (count, average, bin, compare)
+    stat_type: Optional[Literal["nominal", "ordinal", "discrete", "continuous", "temporal", "identifier", "boolean"]] = None
     default_aggregate: Optional[ChartAggregate] = None
 
 
