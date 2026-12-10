@@ -41,6 +41,7 @@ import { pasteEdits, toTsv } from "./clipboard";
 import type { CellEdit } from "@contracts";
 
 export const ROW_H = 26;
+const EDIT_LINE_H = 18;
 const MIN_ROW_PX = 8;
 const MAX_ROW_PX = 545; // 409 points
 export const COL_W = 110;
@@ -129,14 +130,14 @@ interface CellEditorProps {
   h?: number;
   initial: string;
   label: string;
-  onKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>, draft: string) => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLTextAreaElement>, draft: string) => void;
   onBlur: (draft: string) => void;
 }
 
 /** The text box over the active cell. It owns the draft, so typing does not re-render the grid. */
 function CellEditor(p: CellEditorProps) {
   const [draft, setDraft] = useState(p.initial);
-  const ref = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -146,11 +147,23 @@ function CellEditor(p: CellEditorProps) {
   return (
     // The box is positioned in the grid's own direction. The input inside has dir="auto" (its text may be Latin
     // or Persian), and a logical offset on the input itself would flip with that and land on the wrong side.
-    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: p.h ?? ROW_H }}>
-      <input ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label}
+    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: Math.max(p.h ?? ROW_H, draft.split("\n").length * EDIT_LINE_H + 8) }}>
+      <textarea ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label} rows={1} spellCheck={false}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation(); // arrows, Home/End and letters belong to the text box, not the grid
+          const el = e.currentTarget;
+          // a new line inside the cell: Alt+Enter (as in Excel) or the down arrow when the caret is on the last line
+          // (the down arrow does nothing while editing otherwise; after editing it still moves to the cell below)
+          const lastLine = !el.value.slice(el.selectionEnd).includes("\n");
+          if (!e.nativeEvent.isComposing && ((e.key === "Enter" && e.altKey) || (e.key === "ArrowDown" && !e.shiftKey && !e.altKey && lastLine))) {
+            e.preventDefault();
+            const a = el.selectionStart, b = el.selectionEnd;
+            const next = `${draft.slice(0, a)}\n${draft.slice(b)}`;
+            setDraft(next);
+            requestAnimationFrame(() => el.setSelectionRange(a + 1, a + 1));
+            return;
+          }
           p.onKeyDown(e, draft);
         }}
         onBlur={() => p.onBlur(draft)} />
@@ -409,7 +422,7 @@ export function Grid({
     }
   };
 
-  const onEditorKey = (e: ReactKeyboardEvent<HTMLInputElement>, draft: string) => {
+  const onEditorKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>, draft: string) => {
     if (e.nativeEvent.isComposing) return; // an IME candidate is being confirmed, not a command
     if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
@@ -471,7 +484,7 @@ export function Grid({
   };
 
   // clipboard: events fire on the focused grid; while the cell editor is open they belong to its text box
-  const inEditor = (e: ReactClipboardEvent<HTMLDivElement>) => e.target instanceof HTMLInputElement;
+  const inEditor = (e: ReactClipboardEvent<HTMLDivElement>) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
   const copySelection = (e: ReactClipboardEvent<HTMLDivElement>): boolean => {
     const res = toTsv(cache, bounds, hidden?.length ? rows.isHidden : undefined);
     if (!res.ok) {
