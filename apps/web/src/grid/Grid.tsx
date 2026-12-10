@@ -144,6 +144,12 @@ function CellEditor(p: CellEditorProps) {
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
+  const caret = useRef<number | null>(null); // where the caret goes after an inserted new line (applied once the text is rendered)
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    ref.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [draft]);
   return (
     // The box is positioned in the grid's own direction. The input inside has dir="auto" (its text may be Latin
     // or Persian), and a logical offset on the input itself would flip with that and land on the wrong side.
@@ -160,8 +166,8 @@ function CellEditor(p: CellEditorProps) {
             e.preventDefault();
             const a = el.selectionStart, b = el.selectionEnd;
             const next = `${draft.slice(0, a)}\n${draft.slice(b)}`;
+            caret.current = a + 1;
             setDraft(next);
-            requestAnimationFrame(() => el.setSelectionRange(a + 1, a + 1));
             return;
           }
           p.onKeyDown(e, draft);
