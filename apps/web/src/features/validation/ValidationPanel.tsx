@@ -8,6 +8,8 @@ import { useT } from "@/i18n";
 import { listRuleAt } from "./rules";
 import type { Validation } from "@contracts";
 
+const MAX_ROW = 1_048_575, MAX_COL = 16_383;
+
 interface Props {
   sheet: SheetMeta; bounds: RangeBounds; rules: Validation[];
   onApply: (range: { r0: number; c0: number; r1: number; c1: number }, rule: Validation | null) => Promise<void>;
@@ -24,9 +26,16 @@ export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Prop
   // one per line, or separated by a comma (, ،) or semicolon (; ؛): typing "مرد، زن" just works
   const items = text.split(/[\r\n,،;؛]+/).map((x) => x.trim()).filter((x) => x !== "");
   const bad = items.some((x) => x.includes('"')) || items.join(",").length > 255 || items.length > 200;
-  const range = { r0: bounds.r0, c0: bounds.c0, r1: bounds.r1, c1: bounds.c1 };
-  const label = range.r0 === range.r1 && range.c0 === range.c1
-    ? cellAddress(range.r0, range.c0) : `${cellAddress(range.r0, range.c0)}:${cellAddress(range.r1, range.c1)}`;
+  // a whole column (or row) stays a whole column: rows added later get the list too
+  const wholeCols = bounds.r0 === 0 && bounds.r1 >= sheet.row_count - 1;
+  const wholeRows = bounds.c0 === 0 && bounds.c1 >= sheet.col_count - 1;
+  const range = {
+    r0: bounds.r0, c0: bounds.c0,
+    r1: wholeCols && !wholeRows ? MAX_ROW : bounds.r1,
+    c1: wholeRows && !wholeCols ? MAX_COL : bounds.c1,
+  };
+  const label = bounds.r0 === bounds.r1 && bounds.c0 === bounds.c1
+    ? cellAddress(bounds.r0, bounds.c0) : `${cellAddress(bounds.r0, bounds.c0)}:${cellAddress(bounds.r1, bounds.c1)}`;
   const run = (rule: Validation | null) => {
     setBusy(true);
     onApply(range, rule).then(onClose, () => undefined).finally(() => setBusy(false));

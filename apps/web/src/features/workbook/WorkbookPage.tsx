@@ -24,6 +24,7 @@ import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
+import { PickMenu } from "./PickMenu";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
@@ -363,6 +364,7 @@ function WorkbookView({
   const isHiddenRow = (r: number) => hiddenRows.some(([a, z]) => r >= a && r <= z);
   const filterSpec = fstate?.filter ?? null;
   const [menu, setMenu] = useState<{ c: number; anchor: DOMRect } | null>(null);
+  const [pick, setPick] = useState<DOMRect | null>(null);
   const putFilter = (spec: FilterSpec | null) =>
     api.put<FilterState>(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/filter`, { filter: spec })
       .then((out) => {
@@ -646,7 +648,13 @@ function WorkbookView({
           hidden={hiddenRows}
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
-          onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined} />
+          onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
+          hasPicker={(r, c) => r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}
+          onPickerOpen={(_r, _c, anchor) => setPick(anchor)} />
+        {pick && listOptions ? (
+          <PickMenu anchor={pick} options={listOptions} label={t("validation.pick")}
+            onPick={(o) => { setPick(null); commit(active.r, active.c, o); }} onClose={() => setPick(null)} />
+        ) : null}
         {filterSpec?.locked ? <p className="muted" role="note">{t("filter.locked")}</p> : null}
         {menu && filterSpec ? (
           <FilterMenu workbookId={editor.workbookId} sheetId={sheet.id} col={menu.c} anchor={menu.anchor}

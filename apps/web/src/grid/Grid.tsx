@@ -73,6 +73,9 @@ export interface GridProps {
   hidden?: ReadonlyArray<readonly [number, number]>;
   filter?: FilterButtons;
   onFilterOpen?: (c: number, anchor: DOMRect) => void;
+  /** Cells with a pick-from-list rule show an arrow when active; it asks for the list next to `anchor`. */
+  hasPicker?: (r: number, c: number) => boolean;
+  onPickerOpen?: (r: number, c: number, anchor: DOMRect) => void;
   /** Ctrl+D / Ctrl+R or a drag of the fill handle: continue `source` into the adjacent `target`. */
   onFill?: (plan: FillPlan) => void;
   /** Rows and columns kept in view while scrolling (off in the very tall "scaled" mode). */
@@ -215,7 +218,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, colWidth, onSelectionChange, label,
+  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, colWidth, onSelectionChange, label,
   onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
 }: GridProps) {
   const t = useT();
@@ -800,6 +803,14 @@ export function Grid({
               {filter && filter.row >= Math.max(rr.first, fr) && filter.row <= rr.last && !rows.isHidden(filter.row)
                 ? filterButtons((c) => cols.offset(c) - cols.offset(cr.first), rows.offset(filter.row) - rows.offset(rr.first),
                   Math.max(cr.first, fc), cr.last) : null}
+              {onPickerOpen && hasPicker?.(sel.active.r, sel.active.c) && !editing && !rows.isHidden(sel.active.r)
+                && sel.active.r >= Math.max(rr.first, fr) && sel.active.r <= rr.last && sel.active.c >= Math.max(cr.first, fc) && sel.active.c <= cr.last ? (
+                <button type="button" className="gv-filter-btn gv-pick-btn" tabIndex={-1} aria-label={t("validation.pick")}
+                  style={{ top: rows.offset(sel.active.r) - rows.offset(rr.first) + 3,
+                    insetInlineStart: cols.offset(sel.active.c) - cols.offset(cr.first) + cols.size(sel.active.c) - 20 }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => onPickerOpen(sel.active.r, sel.active.c, e.currentTarget.getBoundingClientRect())}>▾</button>
+              ) : null}
               {onFill && !editing && bounds.r1 >= rr.first && bounds.r1 <= rr.last && bounds.c1 >= cr.first && bounds.c1 <= cr.last ? (
                 <div className="gv-fill-handle" data-fill-handle="" aria-hidden="true" onPointerDown={startFill}
                   style={{ top: rows.offset(bounds.r1) - rows.offset(rr.first) + rows.size(bounds.r1) - 5,

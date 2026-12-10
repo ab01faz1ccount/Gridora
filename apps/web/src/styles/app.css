@@ -376,3 +376,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .shared-title { margin: 0; font-size: 1.15rem; }
 .shared-badge { border: 1px solid var(--border); border-radius: 999px; padding: 1px 10px; }
 .share-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wbs-pick-menu { position: fixed; z-index: 50; list-style: none; margin: 0; padding: 4px; min-inline-size: 140px; max-block-size: 50vh; overflow: auto;
+  background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.wbs-pick-menu button { display: block; inline-size: 100%; text-align: start; padding: 6px 10px; border: 0; background: transparent; color: inherit; font: inherit; border-radius: 4px; cursor: pointer; }
+.wbs-pick-menu button:hover, .wbs-pick-menu button:focus-visible { background: var(--accent); color: var(--accent-text); }
