@@ -16,7 +16,7 @@ const FROM_CELLS = { kind: "list", source: "$D$1:$D$3", ranges: [rng(0, 0, 9, 0)
 let puts: unknown[] = [];
 let patches: unknown[] = [];
 
-function start(rules: unknown[], extra: Record<string, () => unknown> = {}) {
+function start(rules: unknown[], extra: Record<string, (call: Call) => unknown> = {}) {
   puts = [];
   patches = [];
   return mockApi({
@@ -131,5 +131,38 @@ describe("tick-box cells", () => {
     await user.click(screen.getByRole("button", { name: "Make these tick boxes" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({ validation: { kind: "list", items: ["Done", "Not done"], prompt_title: "gridora:check" } });
+  });
+});
+
+describe("in-cell arrow and text boxes", () => {
+  it("opens the list from the arrow in the cell and writes the pick", async () => {
+    start([LIST]);
+    page();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Choose from the list" }));
+    await user.click(await screen.findByRole("button", { name: "green" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({ edits: [{ r: 0, c: 0, value: { k: "str", s: "green" } }] });
+  });
+
+  it("adds a text box, types into it and saves it", async () => {
+    const saved: unknown[] = [];
+    start([], {
+      "GET /workbooks/w1/sheets/s1/text-boxes": () => ok({ boxes: [] }),
+      "PUT /workbooks/w1/sheets/s1/text-boxes": (call: Call) => { saved.push(call.body); return ok(call.body); },
+    });
+    page();
+    const user = userEvent.setup();
+    await screen.findByRole("grid");
+    await user.click(await screen.findByRole("button", { name: "Text box" }));
+    const box = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>("[data-textbox]");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await user.dblClick(box);
+    await user.type(await screen.findByRole("textbox", { name: "Box text" }), "hello");
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0), { timeout: 2000 });
+    expect(saved.at(-1)).toMatchObject({ boxes: [{ text: "hello", r: 0, c: 0 }] });
   });
 });

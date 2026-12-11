@@ -195,7 +195,9 @@ def check_url(url: str, *, resolve: bool = True) -> str:
         literal = None
     if literal is not None and not literal.is_global:
         raise PriceError("price.blocked_host")
-    if literal is None and (parts.hostname == "localhost" or (resolve and not _public(parts.hostname))):
+    if literal is None and (
+        parts.hostname == "localhost" or (resolve and not _public(parts.hostname))
+    ):
         raise PriceError("price.blocked_host")
     return parts.geturl()
 

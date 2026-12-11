@@ -380,3 +380,13 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
 .wbs-pick-menu button { display: block; inline-size: 100%; text-align: start; padding: 6px 10px; border: 0; background: transparent; color: inherit; font: inherit; border-radius: 4px; cursor: pointer; }
 .wbs-pick-menu button:hover, .wbs-pick-menu button:focus-visible { background: var(--accent); color: var(--accent-text); }
+.gv-textbox { position: absolute; z-index: 5; box-sizing: border-box; border: 1px dashed transparent; background: color-mix(in srgb, var(--bg) 70%, transparent); cursor: move; padding: 2px 4px; overflow: visible; }
+.gv-textbox:hover, .gv-textbox.is-selected { border-color: var(--accent); }
+.gv-textbox-text { white-space: pre-wrap; overflow: hidden; block-size: 100%; overflow-wrap: anywhere; }
+.gv-textbox-input { inline-size: 100%; block-size: 100%; resize: none; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.gv-textbox-bar { position: absolute; inset-block-end: 100%; inset-inline-start: 0; display: flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: 12px; font-weight: 400; color: initial; }
+.gv-textbox-bar button { min-inline-size: 24px; block-size: 24px; border: 1px solid var(--border); background: var(--bg); color: inherit; border-radius: 4px; cursor: pointer; }
+.gv-textbox-bar button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.gv-textbox-swatch { min-inline-size: 18px !important; }
+.gv-textbox-grip { position: absolute; inset-block-end: -5px; inset-inline-end: -5px; inline-size: 10px; block-size: 10px; background: var(--accent); cursor: nwse-resize; border-radius: 2px; }
+@media print { .gv-textbox-bar, .gv-textbox-grip { display: none; } }

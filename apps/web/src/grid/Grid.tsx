@@ -17,6 +17,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { useT } from "@/i18n";
@@ -76,6 +77,8 @@ export interface GridProps {
   /** Cells with a pick-from-list rule show an arrow when active; it asks for the list next to `anchor`. */
   hasPicker?: (r: number, c: number) => boolean;
   onPickerOpen?: (r: number, c: number, anchor: DOMRect) => void;
+  /** Things drawn over the cells (text boxes); `place` turns a cell into a position in the visible layer, or null when it is not drawn. */
+  renderOverlay?: (place: (r: number, c: number) => { top: number; start: number } | null) => ReactNode;
   /** What the editor opens with, given the cell's own text (a price cell opens with its link). */
   editText?: (r: number, c: number, raw: string) => string;
   /** Text drawn before a cell's own text (the tick of a tick-box cell). */
@@ -224,7 +227,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
+  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
   onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
 }: GridProps) {
   const t = useT();
@@ -813,6 +816,8 @@ export function Grid({
               {filter && filter.row >= Math.max(rr.first, fr) && filter.row <= rr.last && !rows.isHidden(filter.row)
                 ? filterButtons((c) => cols.offset(c) - cols.offset(cr.first), rows.offset(filter.row) - rows.offset(rr.first),
                   Math.max(cr.first, fc), cr.last) : null}
+              {renderOverlay?.((r, c) => r >= rr.first && r <= rr.last && c >= cr.first && c <= cr.last
+                ? { top: rows.offset(r) - rows.offset(rr.first), start: cols.offset(c) - cols.offset(cr.first) } : null)}
               {onPickerOpen && hasPicker?.(sel.active.r, sel.active.c) && !editing && !rows.isHidden(sel.active.r)
                 && sel.active.r >= Math.max(rr.first, fr) && sel.active.r <= rr.last && sel.active.c >= Math.max(cr.first, fc) && sel.active.c <= cr.last ? (
                 <button type="button" className="gv-filter-btn gv-pick-btn" tabIndex={-1} aria-label={t("validation.pick")}

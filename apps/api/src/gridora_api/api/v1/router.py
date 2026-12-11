@@ -15,6 +15,7 @@ from . import (
     shares,
     suggestions,
     tables,
+    text_boxes,
     tools,
     workbooks,
     workspaces,
@@ -28,6 +29,7 @@ api_router.include_router(workbooks.router)
 api_router.include_router(history.router)
 api_router.include_router(operations.router)
 api_router.include_router(price_links.router)
+api_router.include_router(text_boxes.router)
 api_router.include_router(tables.router)
 api_router.include_router(charts.router)
 api_router.include_router(suggestions.router)

@@ -24,6 +24,8 @@ import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
+import { TextBoxLayer } from "@/features/textbox/TextBoxLayer";
+import { newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
 import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
 import { PricePanel } from "@/features/prices/PricePanel";
 import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
@@ -282,6 +284,8 @@ function WorkbookView({
     commit(r, c, raw.trim() === on.trim() ? off : on);
     return true;
   };
+  const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor.workbookId, sheet.id);
+  const [boxSel, setBoxSel] = useState<string | null>(null);
   const priceLinks = usePriceLinks(editor.workbookId, sheet.id, version);
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
@@ -474,6 +478,12 @@ function WorkbookView({
     filter: { label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
       title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
     find: { label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
+    textbox: { label: t("shell.textbox"), onClick: () => {
+      const box = newBox(active.r, active.c);
+      saveBoxes([...textBoxes, box]);
+      setBoxSel(box.id);
+      push("info", t("textbox.added"));
+    } },
     freeze: { label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
     structure: { label: t("structure.label"), onClick: () => setChoice("structure") },
     charts: panelTask("charts", t("shell.charts")),
@@ -686,6 +696,9 @@ function WorkbookView({
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
           onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
+          renderOverlay={(place) => (
+            <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes} />
+          )}
           editText={(r, c, raw) => priceLinks.get(`${r}:${c}`)?.url ?? raw}
           cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}
           onToggleCell={(r, c) => toggleCheck(r, c)}

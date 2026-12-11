@@ -53,21 +53,45 @@ def shift(
     row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int, *, undo: bool
 ) -> None:
     """Links follow an insert or delete of rows/columns (and undo/redo); deleted ones go."""
+    for name in (KEY, "text_boxes"):  # both are anchored to a cell
+        _shift_list(row, name, sheet_id, axis, op, at, count, undo=undo)
+
+
+def _shift_list(
+    row: WorkbookRow,
+    name: str,
+    sheet_id: str,
+    axis: str,
+    op: str,
+    at: int,
+    count: int,
+    *,
+    undo: bool,
+) -> None:
     inserting = (op == "insert") != undo
     key = "r" if axis == "row" else "c"
+    before = cast("list[dict[str, Any]]", row.meta_json.get(name, []))
     out: list[dict[str, Any]] = []
-    for x in links_of(row):
+    for item in before:
+        x = dict(item)
         if x["sheet_id"] == sheet_id:
             pos = x[key]
             if inserting and pos >= at:
                 x[key] = pos + count
             elif not inserting and pos >= at:
                 if pos < at + count:
+                    if (
+                        name == "text_boxes"
+                    ):  # a text box does not vanish with its row: it moves to the line's start
+                        x[key] = at
+                        out.append(x)
                     continue
                 x[key] = pos - count
         out.append(x)
-    if out != links_of(row):
-        _save(row, out)
+    if out != before:
+        meta = dict(row.meta_json)
+        meta[name] = out
+        row.meta_json = meta
 
 
 @dataclass(frozen=True)
