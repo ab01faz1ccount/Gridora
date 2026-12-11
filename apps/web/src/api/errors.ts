@@ -18,6 +18,13 @@ const REASONS: Record<string, MessageKey> = {
   "history.full": "error.reason.history_full",
   "history.nothing_to_undo": "error.reason.nothing_to_undo",
   "history.nothing_to_redo": "error.reason.nothing_to_redo",
+  "price.not_found": "error.reason.price_not_found",
+  "price.unit_unknown": "error.reason.price_unit_unknown",
+  "price.bad_url": "error.reason.price_bad_url",
+  "price.blocked_host": "error.reason.price_blocked_host",
+  "price.page_error": "error.reason.price_page_error",
+  "price.unreachable": "error.reason.price_unreachable",
+  "price.too_many_redirects": "error.reason.price_unreachable",
   "validation.bad_items": "error.reason.validation_bad_items",
   "validation.list_too_long": "error.reason.validation_list_too_long",
   "validation.bad_source": "error.reason.validation_bad_source",
@@ -88,6 +95,9 @@ export function reasonOf(e: unknown): string | undefined {
 }
 
 /** Catalog key for an error. Unknown codes fall back to a generic message, never to raw text. */
+/** The plain-language message for one reason code (a refresh of several prices reports one per link). */
+export const reasonKey = (code: string): MessageKey => REASONS[code] ?? "error.generic";
+
 export function errorKey(e: unknown): MessageKey {
   const reason = reasonOf(e);
   if (reason) return REASONS[reason] as MessageKey;

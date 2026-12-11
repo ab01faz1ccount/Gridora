@@ -76,6 +76,8 @@ export interface GridProps {
   /** Cells with a pick-from-list rule show an arrow when active; it asks for the list next to `anchor`. */
   hasPicker?: (r: number, c: number) => boolean;
   onPickerOpen?: (r: number, c: number, anchor: DOMRect) => void;
+  /** What the editor opens with, given the cell's own text (a price cell opens with its link). */
+  editText?: (r: number, c: number, raw: string) => string;
   /** Text drawn before a cell's own text (the tick of a tick-box cell). */
   cellMark?: (r: number, c: number, text: string) => string;
   /** Space on the active cell: toggles it when it is a tick-box cell (true = handled). */
@@ -222,7 +224,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, cellMark, onToggleCell, colWidth, onSelectionChange, label,
+  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
   onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
 }: GridProps) {
   const t = useT();
@@ -407,7 +409,7 @@ export function Grid({
     const look = cache.getCell(p.r, p.c);
     // Keep the typed text if there is one; otherwise show the cell as it is, which needs it loaded.
     if (typed === undefined && look.status !== "loaded") return;
-    const original = cellRaw(look.cell);
+    const original = editText ? editText(p.r, p.c, cellRaw(look.cell)) : cellRaw(look.cell);
     scrollIntoView(p);
     const next = { r: p.r, c: p.c, original };
     editingRef.current = next; // the ref is what handlers read; the state only drives rendering

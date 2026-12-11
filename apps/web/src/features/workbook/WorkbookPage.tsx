@@ -24,6 +24,9 @@ import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
+import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
+import { PricePanel } from "@/features/prices/PricePanel";
+import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
 import { PrintPanel } from "@/features/print/PrintPanel";
 import { PickMenu } from "./PickMenu";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
@@ -279,6 +282,7 @@ function WorkbookView({
     commit(r, c, raw.trim() === on.trim() ? off : on);
     return true;
   };
+  const priceLinks = usePriceLinks(editor.workbookId, sheet.id, version);
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
   const raw = (void version, cellRaw(cache.getCell(active.r, active.c).cell));
@@ -374,6 +378,7 @@ function WorkbookView({
   const filterSpec = fstate?.filter ?? null;
   const [menu, setMenu] = useState<{ c: number; anchor: DOMRect } | null>(null);
   const [pick, setPick] = useState<DOMRect | null>(null);
+  const [askPrice, setAskPrice] = useState<Pending | null>(null);
   const putFilter = (spec: FilterSpec | null) =>
     api.put<FilterState>(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/filter`, { filter: spec })
       .then((out) => {
@@ -427,6 +432,12 @@ function WorkbookView({
       push("error", refusal(rule, t("validation.default")));
       return;
     }
+    const linked = priceLinks.get(`${r}:${c}`);
+    if (isUrl(text) && text.trim() !== linked?.url) {
+      setAskPrice({ r, c, url: text.trim() }); // a web address: offer to read its price instead of storing the text
+      return;
+    }
+    if (linked) void removePriceLink(editor.workbookId, sheet.id, r, c).then(() => qc.invalidateQueries({ queryKey: ["price-links"] })); // typed over: no longer a price link
     const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
     editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
@@ -448,7 +459,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "report", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const searchTask = (k: "group"): AreaTask => ({
@@ -481,6 +492,7 @@ function WorkbookView({
     share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
     print: panelTask("print", t("shell.print")),
+    prices: panelTask("prices", t("shell.prices")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
   };
@@ -592,6 +604,15 @@ function WorkbookView({
             onUnmerge={() => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/unmerge`, (base_seq) => ({ base_seq, fill: true })).catch(fail)} />
         </PanelModal>
       ) : null}
+      {panel === "prices" ? (
+        <PanelModal label={t("price.title")} onClose={() => setPanel(null)}>
+          <PricePanel editor={editor} sheet={sheet} links={priceLinks} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {askPrice ? (
+        <PriceDialog pending={askPrice} editor={editor} sheet={sheet} onDone={() => setAskPrice(null)}
+          onKeepText={(p) => editor.edit(sheet.id, [editFor(p.r, p.c, p.url, { calendar, asText: true })]).catch(fail)} />
+      ) : null}
       {panel === "print" ? (
         <PanelModal label={t("print.title")} onClose={() => setPanel(null)}>
           <PrintPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} hiddenRows={hiddenRows} rowHeights={rowHeights} merges={merges}
@@ -665,6 +686,7 @@ function WorkbookView({
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
           onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
+          editText={(r, c, raw) => priceLinks.get(`${r}:${c}`)?.url ?? raw}
           cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}
           onToggleCell={(r, c) => toggleCheck(r, c)}
           hasPicker={(r, c) => !!checkRuleAt(rules, r, c) || r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}

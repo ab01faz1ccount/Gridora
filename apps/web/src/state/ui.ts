@@ -7,7 +7,7 @@ export interface Toast {
   text: string;
 }
 
-export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | null;
+export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | null;
 
 /** A suggested task: the operation panel opens on it with its parameters already filled in. */
 export interface OpSeed { type: string; params: Record<string, unknown> }
