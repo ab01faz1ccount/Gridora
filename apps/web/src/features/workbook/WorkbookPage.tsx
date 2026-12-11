@@ -24,6 +24,7 @@ import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
+import { PrintPanel } from "@/features/print/PrintPanel";
 import { PickMenu } from "./PickMenu";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
@@ -447,7 +448,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "report", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const searchTask = (k: "group"): AreaTask => ({
@@ -479,6 +480,7 @@ function WorkbookView({
     borders: panelTask("borders", t("shell.borders")),
     share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
+    print: panelTask("print", t("shell.print")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
   };
@@ -588,6 +590,12 @@ function WorkbookView({
           <SuggestionsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} onClose={() => setPanel(null)}
             onGo={(r, c) => { setPanel(null); gridRef.current?.goTo(r, c); }}
             onUnmerge={() => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/unmerge`, (base_seq) => ({ base_seq, fill: true })).catch(fail)} />
+        </PanelModal>
+      ) : null}
+      {panel === "print" ? (
+        <PanelModal label={t("print.title")} onClose={() => setPanel(null)}>
+          <PrintPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} hiddenRows={hiddenRows} rowHeights={rowHeights} merges={merges}
+            onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "export" ? (
