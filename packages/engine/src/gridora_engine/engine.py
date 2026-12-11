@@ -619,9 +619,6 @@ class GridoraEngine:
                 self._filter_changed(wb, state, sheet)
             return self._filter_view(state, sheet)
         af = af_mod.from_spec(spec, self.limits.max_rows, self.limits.max_cols)
-        if sheet.restructured:
-            raise GridoraEngineError("operation_conflict", "filter.after_structure_change",
-                                     "Rows or columns were inserted or deleted in this sheet: save first, then filter.")
         if src is not None and src.features.children.get("tableParts"):
             raise GridoraEngineError("operation_conflict", "filter.sheet_has_table",
                                      "This sheet has an Excel table, which has its own filter arrows.")

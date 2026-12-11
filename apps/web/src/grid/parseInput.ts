@@ -22,6 +22,7 @@ export interface ParseOptions {
  * - "=..." -> formula (the server parses and validates it)
  * - "'text" -> text, with the apostrophe dropped (the usual way to keep "007" as text)
  * - TRUE / FALSE (any case) -> boolean
+ * - digits with a leading zero (0912, 007) or 16+ digits -> text, so no digit is lost
  * - a number, also in Persian/Arabic digits and separators -> number (wire values are Latin)
  * - a whole date such as 1405/08/23 or 2026-11-14 (any digits) -> a real date. A year of 1700 or more is
  *   Gregorian and 1200..1600 is Jalali (Hijri when the Hijri calendar is chosen); a date that does not
@@ -39,6 +40,9 @@ export function parseCellInput(text: string, opts: ParseOptions = {}): EditPaylo
   if (upper === "TRUE") return { value: { k: "bool", b: true } };
   if (upper === "FALSE") return { value: { k: "bool", b: false } };
   const s = normalizeNumericInput(text).trim();
+  // Identifiers are not quantities: 0912…, 007 and 16-digit card numbers keep every digit (Excel would eat them).
+  // Whole digits only: 0, 0.5, 10 and 1,000 stay numbers.
+  if (/^0\d+$/.test(s) || /^\d{16,}$/.test(s)) return { value: { k: "str", s: text.trim() } };
   if (NUMBER.test(s)) {
     const n = Number(s);
     if (Number.isFinite(n)) return { value: { k: "num", n } };

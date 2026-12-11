@@ -309,6 +309,17 @@ describe("Grid editing", () => {
   }
   const editor = () => screen.queryByRole("textbox");
 
+  it("while editing, the down arrow (and Alt+Enter) adds a new line in the cell; Enter still saves; outside editing the arrow still moves", async () => {
+    const { user, onEdit, onSel } = await setup();
+    await user.keyboard("a{ArrowDown}b{Alt>}{Enter}{/Alt}c");
+    expect(editor()).toHaveValue("a\nb\nc");
+    await user.keyboard("{Enter}");
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith(0, 0, "a\nb\nc");
+    expect(onSel).toHaveBeenLastCalledWith(expect.objectContaining({ active: { r: 1, c: 0 } }));
+    await user.keyboard("{ArrowDown}");
+    expect(onSel).toHaveBeenLastCalledWith(expect.objectContaining({ active: { r: 2, c: 0 } }));
+  });
+
   it("typing starts an edit that replaces the content; Enter saves and moves down", async () => {
     const { user, onEdit, onSel } = await setup();
     await user.keyboard("hi");

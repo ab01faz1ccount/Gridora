@@ -1,11 +1,13 @@
 // Renders an operation's JSON-Schema parameters (vocabulary: packages/dataops/docs/PARAMS_SCHEMA.md).
 // Anything it does not understand becomes a labelled "no form for this option" row, never a crash.
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/Button";
 import type { useT } from "@/i18n";
 import {
   defaultFor, isHidden, isNullable, isRequired, isVisible, orderedKeys, props, resolve, unionOf,
   type Schema, type Value,
+  isScalarUnion,
+  parseScalar,
 } from "./schemaForm";
 
 type T = ReturnType<typeof useT>;
@@ -39,6 +41,17 @@ function ErrorLine({ id, text }: { id: string; text: string | undefined }) {
   return text ? <p id={id} className="field-error" role="alert">{text}</p> : null;
 }
 
+/** A box for "a number, some text or nothing". It keeps what is typed ("1.0", "007") while the value sent is parsed from it. */
+function ScalarInput({ id, value, invalid, describedBy, onChange }: { id: string; value: unknown; invalid: boolean; describedBy: string | undefined; onChange: (v: Value) => void }) {
+  const [text, setText] = useState(value === null || value === undefined ? "" : String(value));
+  const outside = value === null || value === undefined ? null : value;
+  const shown = parseScalar(text) === outside ? text : outside === null ? "" : String(outside); // follow changes made elsewhere
+  return (
+    <input id={id} type="text" value={shown} dir="auto" aria-invalid={invalid ? true : undefined} aria-describedby={describedBy}
+      onChange={(e) => { setText(e.target.value); onChange(parseScalar(e.target.value)); }} />
+  );
+}
+
 export function Field(p: FieldProps) {
   const { ctx, onChange, path, label } = p;
   const schema = resolve(p.schema, ctx.root);
@@ -69,6 +82,16 @@ export function Field(p: FieldProps) {
         </div>
         {branch ? <ObjectFields {...p} schema={branch.schema} /> : null}
       </fieldset>
+    );
+  }
+
+  if (isScalarUnion(schema)) {
+    return (
+      <div className="field">
+        <label htmlFor={id}>{label}</label>
+        <ScalarInput id={id} value={p.value} invalid={!!error} describedBy={describedBy} onChange={onChange} />
+        <ErrorLine id={errId} text={error} />
+      </div>
     );
   }
 

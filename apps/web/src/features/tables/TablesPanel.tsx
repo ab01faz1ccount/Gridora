@@ -3,6 +3,7 @@
 import type { DataTable, SheetMeta, TablePreview, TableRows } from "@contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { api } from "@/api/client";
 import { errorKey } from "@/api/errors";
 import { useJob } from "@/api/hooks";
 import { createFromRange, downloadUrl, exportTable, previewFromRange, tableRows, useTables } from "@/api/panels";
@@ -75,25 +76,37 @@ function NewTable({ workbookId, sheet, bounds, onDone, onCancel }: {
   const [header, setHeader] = useState(true);
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const range = { sheet_id: sheet.id, r0: bounds.r0, c0: bounds.c0, r1: bounds.r1, c1: bounds.c1 };
-  const multi = bounds.r1 > bounds.r0 || bounds.c1 > bounds.c0;
+  // Whatever was selected, a table gets built: a whole column or row is cut down to the filled area, and a single
+  // cell grows to the block of data around it (as Excel does), instead of asking the person to select again.
+  const lastR = Math.max(0, sheet.row_count - 1), lastC = Math.max(0, sheet.col_count - 1);
+  const used: RangeBounds = { r0: 0, c0: 0, r1: lastR, c1: lastC };
+  const cut: RangeBounds = { r0: Math.min(bounds.r0, lastR), c0: Math.min(bounds.c0, lastC), r1: Math.min(bounds.r1, lastR), c1: Math.min(bounds.c1, lastC) };
+  const single = cut.r0 === cut.r1 && cut.c0 === cut.c1;
+  const region = useQuery({
+    queryKey: ["table-region", workbookId, sheet.id, cut.r0, cut.c0],
+    enabled: single,
+    retry: false,
+    queryFn: () => api.get<RangeBounds>(`/workbooks/${workbookId}/sheets/${sheet.id}/current-region`, { query: { r: String(cut.r0), c: String(cut.c0) } }),
+  });
+  const ready = !single || !region.isLoading;
+  const eff: RangeBounds = single ? (region.data ?? used) : cut;
+  const grown = single || eff.r1 !== bounds.r1 || eff.c1 !== bounds.c1;
+  const range = { sheet_id: sheet.id, r0: eff.r0, c0: eff.c0, r1: eff.r1, c1: eff.c1 };
   const found = useQuery({
-    queryKey: ["table-preview", workbookId, sheet.id, bounds.r0, bounds.c0, bounds.r1, bounds.c1, header],
-    enabled: multi,
+    queryKey: ["table-preview", workbookId, sheet.id, eff.r0, eff.c0, eff.r1, eff.c1, header],
+    enabled: ready,
     retry: false,
     queryFn: () => previewFromRange(workbookId, range, header),
   });
   const preview: TablePreview | null = found.data ?? null;
   const loadProblem = found.isError ? t(errorKey(found.error)) : null;
-  if (!multi) {
-    return (<div><p className="muted">{t("tables.needRange")}</p><Button onClick={onCancel}>{t("common.cancel")}</Button></div>);
-  }
   return (
     <form className="panel" onSubmit={(e) => {
       e.preventDefault();
       createFromRange(workbookId, range, header, name.trim() || sheet.name).then((d) => onDone(d.id), (er: unknown) => setProblem(t(errorKey(er))));
     }}>
       <label className="field">{t("tables.name")}<input value={name} onChange={(e) => setName(e.target.value)} dir="auto" placeholder={sheet.name} /></label>
+      {grown ? <p className="muted">{t("tables.autoRange")}</p> : null}
       <label className="check"><input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} /> {t("tables.firstRowHeader")}</label>
       {preview ? (
         <>

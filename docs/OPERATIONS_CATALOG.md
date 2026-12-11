@@ -20,7 +20,7 @@ Every operation is registered via an `OperationDescriptor`. All are previewable 
 | Combine | `join` | Merge two tables on keys (inner/left/right/outer) | table + table | No |
 | Calculate | `map_values` | Translate the values of a column with a mapping table (code → name) without changing the row count; unmatched values stay, become empty or a constant; a repeated key is an error or first/last | sheet, table (+ mapping table) | No |
 | Analyze | `compare_tables` | What changed between two datasets by key: `added`, `removed`, `changed` (with the changed columns) and both values side by side; keys must be unique (empty keys are never matched) | table + table → new table | No |
-| Dates | `convert_calendar` | Gregorian ↔ Jalali | sheet, table | **Yes** |
+| Dates | `convert_calendar` | Gregorian ↔ Jalali ↔ Hijri (lunar) | sheet, table | **Yes** |
 
 Rules:
 - Params are JSON Schema validated; the UI form is generated from the schema.

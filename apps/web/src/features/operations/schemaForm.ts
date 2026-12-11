@@ -1,5 +1,7 @@
 // The part of the parameter-form renderer that needs no React: defaults, visibility, ordering and
 // cleaning of the submitted value. Vocabulary: packages/dataops/docs/PARAMS_SCHEMA.md.
+import { normalizeNumericInput } from "@/i18n/format";
+
 export type Schema = Record<string, unknown>;
 export type Value = unknown;
 
@@ -25,6 +27,24 @@ export function isNullable(schema: Schema): Schema | null {
   if (any.length !== 2) return null;
   const nonNull = any.filter((b) => !(isObj(b) && b["type"] === "null"));
   return nonNull.length === 1 && isObj(nonNull[0]) ? nonNull[0] : null;
+}
+
+const SCALARS = new Set(["boolean", "number", "integer", "string", "null"]);
+
+/** A value that may be a number, text, yes/no or empty (`anyOf` of plain types): one free box, typed values read from it. */
+export function isScalarUnion(schema: Schema): boolean {
+  const any = arr(schema["anyOf"]);
+  return any.length > 1 && any.every((b) => isObj(b) && typeof b["type"] === "string" && SCALARS.has(b["type"] as string) && !("enum" in b));
+}
+
+/** What was typed in a scalar box: empty -> null, a plain number -> number (so numeric columns compare as numbers),
+ * anything else -> text exactly as typed (so "007" and "abc" stay text). */
+export function parseScalar(text: string): string | number | null {
+  const t = text.trim();
+  if (t === "") return null;
+  const latin = normalizeNumericInput(t);
+  if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(latin) && Number.isFinite(Number(latin))) return Number(latin);
+  return text;
 }
 
 export interface Union {

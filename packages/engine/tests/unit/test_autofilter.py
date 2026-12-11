@@ -294,3 +294,24 @@ def test_a_sheet_with_an_excel_table_has_its_own_arrows(tmp_path):
     path = make_xlsx(tmp_path / "t.xlsx", sheet_doc(xlsx_rows(), '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>'))
     h, wb, _ = eng.import_xlsx(path)
     assert conflict(lambda: eng.set_autofilter(h, wb.sheets[0].id, spec()))[1] == "filter.sheet_has_table"
+
+
+def test_a_filter_after_deleting_a_row_works_and_exports(tmp_path):
+    """Delete a row, then filter: no 'save first' refusal; the saved file has the filter and the right hidden rows."""
+    eng, h, s, _ = xbook(tmp_path, children=TAIL, hidden=(6,))  # row 6 hidden by hand in the file
+    eng.apply_structure_change(h, {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": "delete", "at": 1, "count": 1})
+    # now: City / Shiraz / tehran / Tabriz / "" / Shiraz  (the hand-hidden row moved up to index 4)
+    out_view = eng.set_autofilter(h, s.id, spec({"0": only(("t:shiraz", "Shiraz"))}, r1=5))
+    assert out_view["hidden"] == [[2, 4]]  # tehran, Tabriz and the blank row; the hand-hidden row is released by criteria
+    out = tmp_path / "out.xlsx"
+    eng.export_xlsx(h, out)
+    xml = sheet_xml(out)
+    assert xml.count("<autoFilter") == 1 and 'filter val="Shiraz"' in xml and xml.index("<autoFilter") < xml.index("<pageMargins")
+    back = create_engine({})
+    hb, wb, _ = back.import_xlsx(out)
+    got = back.get_autofilter(hb, wb.sheets[0].id)
+    assert got["hidden"] == [[2, 4]] and got["filter"]["range"] == {"r0": 0, "c0": 0, "r1": 5, "c1": 1}
+    eng.set_autofilter(h, s.id, None)  # and clearing it afterwards is fine too
+    out2 = tmp_path / "out2.xlsx"
+    eng.export_xlsx(h, out2)
+    assert "<autoFilter" not in sheet_xml(out2)
