@@ -13,7 +13,7 @@ from ..formula.refs import MAX_COLS
 from ..formula.structure import range_axis, transform_index
 from ..model.sheet import _KEY_ROWS, CHUNK_SHIFT
 from ..model.values import StringTable
-from ..model.workbook import WorkbookState, SheetState
+from ..model.workbook import SheetState, WorkbookState
 from .rowpatch import _COPY, _DIMENSION, cell_xml, check_fragment
 from .sheetsource import ROW_RE, SheetSource
 from .textenc import col_letters

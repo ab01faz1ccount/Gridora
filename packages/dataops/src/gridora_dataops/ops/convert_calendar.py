@@ -14,8 +14,8 @@ from pydantic import Field
 
 from ..errors import DataOpsError, pointer
 from ..ops_common import unique_name
-from ..persian.chars import variant_fold
 from ..persian import hijri
+from ..persian.chars import variant_fold
 from ..persian.jalali import MAX_YEAR, MIN_YEAR, format_jalali, from_jalali, to_jalali
 from ..spec import OperationSpec, OpOutput, ParamsModel, PlanEnv, RewriteParams, column_field
 
