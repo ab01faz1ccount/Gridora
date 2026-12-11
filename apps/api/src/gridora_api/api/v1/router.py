@@ -10,6 +10,7 @@ from . import (
     history,
     jobs,
     operations,
+    price_links,
     shared,
     shares,
     suggestions,
@@ -26,6 +27,7 @@ api_router.include_router(jobs.router)
 api_router.include_router(workbooks.router)
 api_router.include_router(history.router)
 api_router.include_router(operations.router)
+api_router.include_router(price_links.router)
 api_router.include_router(tables.router)
 api_router.include_router(charts.router)
 api_router.include_router(suggestions.router)

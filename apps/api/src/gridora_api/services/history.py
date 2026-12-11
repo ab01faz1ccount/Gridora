@@ -46,6 +46,7 @@ from ..composition.wiring import Services
 from ..core.errors import DomainError
 from ..db.models import HistoryRow, WorkbookRow
 from ..db.repos.owned import parse_id
+from . import price_links as price_link_service
 from .working_copies import Entry, WorkingCopies
 
 DELTA = TypeAdapter(Delta)
@@ -406,6 +407,9 @@ def adjust_dimensions(row: WorkbookRow, delta: Delta, *, undo: bool) -> None:
             x[key] = max(int(x[key]) + n, 0)
     meta["sheets"] = sheets
     row.meta_json = meta
+    price_link_service.shift(
+        row, delta.sheet_id, ch["axis"], ch["op"], int(ch["at"]), int(ch["count"]), undo=undo
+    )
 
 
 async def apply_structure(
@@ -563,8 +567,8 @@ async def list_entries(
 
 def meta_workbook(row: WorkbookRow) -> Workbook:
     return Workbook.model_validate(
-        {k: v for k, v in row.meta_json.items() if k != "filters"}
-    )  # "filters" is a view kept beside it
+        {k: v for k, v in row.meta_json.items() if k not in ("filters", "price_links")}
+    )  # views and price links are kept beside it
 
 
 _ = CellEdit  # (re-exported type used by routers)

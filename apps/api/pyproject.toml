@@ -18,6 +18,8 @@ dependencies = [
   "asyncpg",
   "argon2-cffi",
   "python-multipart",
+  "beautifulsoup4",  # price from a product page
+  "httpx",
 ]
 
 [project.optional-dependencies]

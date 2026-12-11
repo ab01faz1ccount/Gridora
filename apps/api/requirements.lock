@@ -6,6 +6,7 @@ argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 ast_serialize==0.13.1
 asyncpg==0.32.0
+beautifulsoup4==4.15.0
 certifi==2026.10.23
 cffi==2.1.1
 click==8.5.1
@@ -38,6 +39,7 @@ python-dotenv==1.2.4
 python-multipart==0.0.33
 PyYAML==6.0.3
 ruff==0.17.5
+soupsieve==2.9.2
 SQLAlchemy==2.1.8
 starlette==1.10.0
 typing-inspection==0.4.5
