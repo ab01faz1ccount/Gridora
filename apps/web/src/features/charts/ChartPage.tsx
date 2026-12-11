@@ -10,6 +10,7 @@ import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { ChartBuilder } from "./ChartBuilder";
+import { ChartPrint } from "./ChartPrint";
 
 export function ChartPage({ workbookId, chartId }: { workbookId: string; chartId: string }) {
   const t = useT();
@@ -50,6 +51,7 @@ function ChartEditor({ workbookId, chartId, spec }: { workbookId: string; chartI
         <Button onClick={back}>{t("chartPage.back")}</Button>
         <h1 id="chart-page-title"><bdi>{spec.title || t("charts.untitled")}</bdi></h1>
       </div>
+      <ChartPrint />
       {/* the same builder as in the popup, laid out as page: big live chart + the options of this chart type */}
       <ChartBuilder page documentId={workbookId} sources={sources} initial={spec} onSaved={saved} onCancel={back}
         extraActions={(

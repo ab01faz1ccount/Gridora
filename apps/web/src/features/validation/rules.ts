@@ -26,3 +26,13 @@ export function allowed(rule: Validation, options: string[] | null, text: string
 export function refusal(rule: Validation, fallback: string): string {
   return rule.error?.trim() ? rule.error : fallback;
 }
+
+/** A "tick box" cell is a two-item list (ticked text, unticked text) marked in the rule's prompt title, which Excel does not show. */
+export const CHECK_MARK = "gridora:check";
+export const isCheckRule = (v: Validation | undefined): boolean => !!v && v.prompt_title === CHECK_MARK && v.items?.length === 2;
+export function checkRuleAt(rules: Validation[] | undefined, r: number, c: number): Validation | undefined {
+  const v = listRuleAt(rules, r, c);
+  return isCheckRule(v) ? v : undefined;
+}
+/** The glyph shown before a tick-box cell's text. Empty or the "unticked" text means unticked. */
+export const checkGlyph = (rule: Validation, text: string): string => (text.trim() === (rule.items?.[0] ?? "").trim() ? "☑" : "☐");

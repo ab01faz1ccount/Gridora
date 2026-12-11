@@ -24,6 +24,13 @@ import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
+import { TextBoxLayer } from "@/features/textbox/TextBoxLayer";
+import { newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
+import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
+import { PricePanel } from "@/features/prices/PricePanel";
+import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
+import { PrintPanel } from "@/features/print/PrintPanel";
+import { PickMenu } from "./PickMenu";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
 import { autoFormulas, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
@@ -31,7 +38,7 @@ import { OperationPanel } from "@/features/operations/OperationPanel";
 import { CondFormatPanel } from "@/features/condformat/CondFormatPanel";
 import { useConditionalFormats, useConditionalLook } from "@/features/condformat/useCondFormat";
 import { ValidationPanel } from "@/features/validation/ValidationPanel";
-import { allowed, listRuleAt, refusal } from "@/features/validation/rules";
+import { allowed, checkGlyph, checkRuleAt, listRuleAt, refusal } from "@/features/validation/rules";
 import { useListOptions, useValidations } from "@/features/validation/useValidation";
 import { ExplainPanel } from "@/features/explain/ExplainPanel";
 import { SuggestionsPanel } from "@/features/suggestions/SuggestionsPanel";
@@ -269,6 +276,17 @@ function WorkbookView({
   const [viewport, setViewport] = useState<{ r0: number; r1: number; c0: number; c1: number } | null>(null);
   const condLook = useConditionalLook(editor.workbookId, sheet.id, version, colourRules, viewport);
   const activeRule = listRuleAt(rules, active.r, active.c);
+  /** Tick or untick a tick-box cell (the active one); false when the cell is not one. */
+  const toggleCheck = (r: number, c: number): boolean => {
+    const k = checkRuleAt(rules, r, c);
+    if (!k || r !== active.r || c !== active.c) return false;
+    const [on = "", off = ""] = k.items ?? [];
+    commit(r, c, raw.trim() === on.trim() ? off : on);
+    return true;
+  };
+  const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor.workbookId, sheet.id);
+  const [boxSel, setBoxSel] = useState<string | null>(null);
+  const priceLinks = usePriceLinks(editor.workbookId, sheet.id, version);
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
   const raw = (void version, cellRaw(cache.getCell(active.r, active.c).cell));
@@ -363,6 +381,8 @@ function WorkbookView({
   const isHiddenRow = (r: number) => hiddenRows.some(([a, z]) => r >= a && r <= z);
   const filterSpec = fstate?.filter ?? null;
   const [menu, setMenu] = useState<{ c: number; anchor: DOMRect } | null>(null);
+  const [pick, setPick] = useState<DOMRect | null>(null);
+  const [askPrice, setAskPrice] = useState<Pending | null>(null);
   const putFilter = (spec: FilterSpec | null) =>
     api.put<FilterState>(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/filter`, { filter: spec })
       .then((out) => {
@@ -416,6 +436,12 @@ function WorkbookView({
       push("error", refusal(rule, t("validation.default")));
       return;
     }
+    const linked = priceLinks.get(`${r}:${c}`);
+    if (isUrl(text) && text.trim() !== linked?.url) {
+      setAskPrice({ r, c, url: text.trim() }); // a web address: offer to read its price instead of storing the text
+      return;
+    }
+    if (linked) void removePriceLink(editor.workbookId, sheet.id, r, c).then(() => qc.invalidateQueries({ queryKey: ["price-links"] })); // typed over: no longer a price link
     const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
     editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
@@ -437,7 +463,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "report", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const searchTask = (k: "group"): AreaTask => ({
@@ -452,6 +478,12 @@ function WorkbookView({
     filter: { label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
       title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
     find: { label: t("shell.find"), pressed: finding, onClick: () => setFinding(!finding) },
+    textbox: { label: t("shell.textbox"), onClick: () => {
+      const box = newBox(active.r, active.c);
+      saveBoxes([...textBoxes, box]);
+      setBoxSel(box.id);
+      push("info", t("textbox.added"));
+    } },
     freeze: { label: t("freeze.label"), pressed: freezeValue !== "none", onClick: () => setChoice("freeze") },
     structure: { label: t("structure.label"), onClick: () => setChoice("structure") },
     charts: panelTask("charts", t("shell.charts")),
@@ -469,6 +501,8 @@ function WorkbookView({
     borders: panelTask("borders", t("shell.borders")),
     share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
+    print: panelTask("print", t("shell.print")),
+    prices: panelTask("prices", t("shell.prices")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
   };
@@ -580,6 +614,21 @@ function WorkbookView({
             onUnmerge={() => editor.write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/unmerge`, (base_seq) => ({ base_seq, fill: true })).catch(fail)} />
         </PanelModal>
       ) : null}
+      {panel === "prices" ? (
+        <PanelModal label={t("price.title")} onClose={() => setPanel(null)}>
+          <PricePanel editor={editor} sheet={sheet} links={priceLinks} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {askPrice ? (
+        <PriceDialog pending={askPrice} editor={editor} sheet={sheet} onDone={() => setAskPrice(null)}
+          onKeepText={(p) => editor.edit(sheet.id, [editFor(p.r, p.c, p.url, { calendar, asText: true })]).catch(fail)} />
+      ) : null}
+      {panel === "print" ? (
+        <PanelModal label={t("print.title")} onClose={() => setPanel(null)}>
+          <PrintPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} hiddenRows={hiddenRows} rowHeights={rowHeights} merges={merges}
+            onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
       {panel === "export" ? (
         <PanelModal label={t("export.title")} onClose={() => setPanel(null)}>
           <ExportPanel workbookId={editor.workbookId} sheet={sheet} onClose={() => setPanel(null)} />
@@ -646,7 +695,19 @@ function WorkbookView({
           hidden={hiddenRows}
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
-          onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined} />
+          onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
+          renderOverlay={(place) => (
+            <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes} />
+          )}
+          editText={(r, c, raw) => priceLinks.get(`${r}:${c}`)?.url ?? raw}
+          cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}
+          onToggleCell={(r, c) => toggleCheck(r, c)}
+          hasPicker={(r, c) => !!checkRuleAt(rules, r, c) || r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}
+          onPickerOpen={(r, c, anchor) => { if (!toggleCheck(r, c)) setPick(anchor); }} />
+        {pick && listOptions ? (
+          <PickMenu anchor={pick} options={listOptions} label={t("validation.pick")}
+            onPick={(o) => { setPick(null); commit(active.r, active.c, o); }} onClose={() => setPick(null)} />
+        ) : null}
         {filterSpec?.locked ? <p className="muted" role="note">{t("filter.locked")}</p> : null}
         {menu && filterSpec ? (
           <FilterMenu workbookId={editor.workbookId} sheetId={sheet.id} col={menu.c} anchor={menu.anchor}

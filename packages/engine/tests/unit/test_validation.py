@@ -123,3 +123,16 @@ def test_unknown_sheet_and_special_characters(tmp_path):
     hb, wb, _ = back.import_xlsx(out)
     got = back.get_validations(hb, wb.sheets[0].id)[0]
     assert got.items == ["a&b", "c<d"] and got.error == 'say "no"'
+
+
+def test_a_tick_box_marker_survives_a_download_and_shows_no_message_in_excel(tmp_path):
+    eng, h, s = book(tmp_path)
+    box = Validation(ranges=[rng(s, 0, 4, 9, 4)], kind="list", items=["Done", "Not done"], prompt_title="gridora:check", show_dropdown=False)
+    eng.set_validations(h, s.id, [box])
+    out = tmp_path / "box.xlsx"
+    eng.export_xlsx(h, out)
+    assert "showInputMessage" not in sheet_xml(out)          # Excel shows no pop-up for the marker
+    back = create_engine({})
+    hb, wb, _ = back.import_xlsx(out)
+    got = back.get_validations(hb, wb.sheets[0].id)[0]
+    assert got.prompt_title == "gridora:check" and got.items == ["Done", "Not done"]

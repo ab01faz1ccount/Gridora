@@ -17,6 +17,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { useT } from "@/i18n";
@@ -73,6 +74,17 @@ export interface GridProps {
   hidden?: ReadonlyArray<readonly [number, number]>;
   filter?: FilterButtons;
   onFilterOpen?: (c: number, anchor: DOMRect) => void;
+  /** Cells with a pick-from-list rule show an arrow when active; it asks for the list next to `anchor`. */
+  hasPicker?: (r: number, c: number) => boolean;
+  onPickerOpen?: (r: number, c: number, anchor: DOMRect) => void;
+  /** Things drawn over the cells (text boxes); `place` turns a cell into a position in the visible layer, or null when it is not drawn. */
+  renderOverlay?: (place: (r: number, c: number) => { top: number; start: number } | null) => ReactNode;
+  /** What the editor opens with, given the cell's own text (a price cell opens with its link). */
+  editText?: (r: number, c: number, raw: string) => string;
+  /** Text drawn before a cell's own text (the tick of a tick-box cell). */
+  cellMark?: (r: number, c: number, text: string) => string;
+  /** Space on the active cell: toggles it when it is a tick-box cell (true = handled). */
+  onToggleCell?: (r: number, c: number) => boolean;
   /** Ctrl+D / Ctrl+R or a drag of the fill handle: continue `source` into the adjacent `target`. */
   onFill?: (plan: FillPlan) => void;
   /** Rows and columns kept in view while scrolling (off in the very tall "scaled" mode). */
@@ -215,7 +227,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, colWidth, onSelectionChange, label,
+  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
   onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
 }: GridProps) {
   const t = useT();
@@ -400,7 +412,7 @@ export function Grid({
     const look = cache.getCell(p.r, p.c);
     // Keep the typed text if there is one; otherwise show the cell as it is, which needs it loaded.
     if (typed === undefined && look.status !== "loaded") return;
-    const original = cellRaw(look.cell);
+    const original = editText ? editText(p.r, p.c, cellRaw(look.cell)) : cellRaw(look.cell);
     scrollIntoView(p);
     const next = { r: p.r, c: p.c, original };
     editingRef.current = next; // the ref is what handlers read; the state only drives rendering
@@ -466,6 +478,10 @@ export function Grid({
       }
     }
     if (editable) {
+      if (e.key === " " && !mod && !e.altKey && !e.shiftKey && onToggleCell?.(sel.active.r, sel.active.c)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "F2") {
         e.preventDefault();
         startEdit(sel.active);
@@ -657,7 +673,7 @@ export function Grid({
       <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
         w={merge ? cols.offset(merge.c1 + 1) - cols.offset(merge.c0) : cols.size(c)}
         h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : heights[r] !== undefined ? rows.size(r) : undefined}
-        text={d.text} kind={d.kind}
+        text={cellMark ? `${cellMark(r, c, d.text)}${d.text}` : d.text} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
         selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
         look={withCondLook(styleCss(styles?.get(look.cell?.s)), condLook?.(r, c))} />
@@ -800,6 +816,16 @@ export function Grid({
               {filter && filter.row >= Math.max(rr.first, fr) && filter.row <= rr.last && !rows.isHidden(filter.row)
                 ? filterButtons((c) => cols.offset(c) - cols.offset(cr.first), rows.offset(filter.row) - rows.offset(rr.first),
                   Math.max(cr.first, fc), cr.last) : null}
+              {renderOverlay?.((r, c) => r >= rr.first && r <= rr.last && c >= cr.first && c <= cr.last
+                ? { top: rows.offset(r) - rows.offset(rr.first), start: cols.offset(c) - cols.offset(cr.first) } : null)}
+              {onPickerOpen && hasPicker?.(sel.active.r, sel.active.c) && !editing && !rows.isHidden(sel.active.r)
+                && sel.active.r >= Math.max(rr.first, fr) && sel.active.r <= rr.last && sel.active.c >= Math.max(cr.first, fc) && sel.active.c <= cr.last ? (
+                <button type="button" className="gv-filter-btn gv-pick-btn" tabIndex={-1} aria-label={t("validation.pick")}
+                  style={{ top: rows.offset(sel.active.r) - rows.offset(rr.first) + 3,
+                    insetInlineStart: cols.offset(sel.active.c) - cols.offset(cr.first) + cols.size(sel.active.c) - 20 }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => onPickerOpen(sel.active.r, sel.active.c, e.currentTarget.getBoundingClientRect())}>▾</button>
+              ) : null}
               {onFill && !editing && bounds.r1 >= rr.first && bounds.r1 <= rr.last && bounds.c1 >= cr.first && bounds.c1 <= cr.last ? (
                 <div className="gv-fill-handle" data-fill-handle="" aria-hidden="true" onPointerDown={startFill}
                   style={{ top: rows.offset(bounds.r1) - rows.offset(rr.first) + rows.size(bounds.r1) - 5,

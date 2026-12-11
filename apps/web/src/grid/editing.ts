@@ -278,6 +278,29 @@ export class WorkbookEditor {
     });
   }
 
+  /**
+   * Like `write`, for answers that wrap the changed cells next to something of their own
+   * (`{ result: CellsChangedResult | null, ... }`): the cells are applied, the whole answer is returned.
+   */
+  writeWrapped<T extends { result: CellsChangedResult | null }>(path: string, body: (baseSeq: number) => unknown, method: "POST" | "PUT" = "POST"): Promise<T> {
+    return this.enqueue(async () => {
+      try {
+        await this.load();
+        const send = method === "PUT" ? api.put : api.post;
+        const res = await send<T>(path, body(headOf(this.history)));
+        if (res.result) {
+          this.history = afterEdit(this.history, res.result.history_entry.seq);
+          this.apply(res.result);
+        }
+        this.onChanged();
+        return res;
+      } catch (e) {
+        await this.resync(e);
+        throw e;
+      }
+    });
+  }
+
   private async waitForJob(id: string): Promise<void> {
     for (let i = 0; i < JOB_POLLS; i++) {
       const job = await api.get<Job>(`/jobs/${id}`);

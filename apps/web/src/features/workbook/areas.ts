@@ -10,22 +10,22 @@ export type TaskKey =
   | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation" | "condformat" | "rowheight" | "share" | "borders"
   | "charts" | "pivot" | "group"
   | "history" | "explain" | "health" | "report"
-  | "export" | "tools";
+  | "export" | "print" | "tools" | "prices" | "textbox";
 
 /** Which tasks sit in which area, in the order they are shown. Every task appears in exactly one area. */
 export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
-  data: ["operations", "tables", "filter", "find", "freeze", "structure", "validation"],
+  data: ["operations", "tables", "filter", "find", "freeze", "structure", "validation", "prices", "textbox"],
   analyze: ["charts", "pivot", "group"],
   format: ["borders", "condformat", "rowheight"],
   review: ["history", "explain", "health", "report"],
-  share: ["export", "tools", "share"],
+  share: ["export", "print", "tools", "share"],
 };
 
 export const TASK_ICONS: Record<TaskKey, IconName> = {
   operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat", rowheight: "structure", share: "export", borders: "tables",
   charts: "charts", pivot: "tables", group: "structure",
   history: "history", explain: "explain", health: "health", report: "report",
-  export: "export", tools: "tools",
+  export: "export", print: "export", tools: "tools", prices: "tools", textbox: "structure",
 };
 
 /** Tasks that open the task search on a word instead of a panel of their own ("pivot" opens the pivot form itself). */

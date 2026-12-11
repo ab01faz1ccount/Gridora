@@ -1,0 +1,141 @@
+"""Cells whose value is a price read from a product page.
+
+The link is kept with the workbook (meta_json); the cell holds the rial price as a number."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any, cast
+
+import httpx
+from gridora_contracts.models import CellEdit, ErrorDetail, NumValue
+
+from ..core.errors import DomainError
+from ..db.models import WorkbookRow
+from .price_scrape import Found, PriceError, Unit, fetch_html, find_price, to_rial
+
+KEY = "price_links"
+MAX_LINKS_PER_REFRESH = 60
+CONCURRENCY = 6
+
+
+def links_of(row: WorkbookRow, sheet_id: str | None = None) -> list[dict[str, Any]]:
+    raw = cast("list[dict[str, Any]]", row.meta_json.get(KEY, []))
+    return [dict(x) for x in raw if sheet_id is None or x["sheet_id"] == sheet_id]
+
+
+def _save(row: WorkbookRow, links: list[dict[str, Any]]) -> None:
+    meta = dict(row.meta_json)
+    meta[KEY] = links
+    row.meta_json = meta
+
+
+def put_link(row: WorkbookRow, link: dict[str, Any]) -> None:
+    rest = [x for x in links_of(row) if not _same(x, link["sheet_id"], link["r"], link["c"])]
+    _save(row, [*rest, link])
+
+
+def remove_link(row: WorkbookRow, sheet_id: str, r: int, c: int) -> bool:
+    before = links_of(row)
+    after = [x for x in before if not _same(x, sheet_id, r, c)]
+    if len(after) != len(before):
+        _save(row, after)
+    return len(after) != len(before)
+
+
+def _same(x: dict[str, Any], sheet_id: str, r: int, c: int) -> bool:
+    return bool(x["sheet_id"] == sheet_id and x["r"] == r and x["c"] == c)
+
+
+def shift(
+    row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int, *, undo: bool
+) -> None:
+    """Links follow an insert or delete of rows/columns (and undo/redo); deleted ones go."""
+    for name in (KEY, "text_boxes"):  # both are anchored to a cell
+        _shift_list(row, name, sheet_id, axis, op, at, count, undo=undo)
+
+
+def _shift_list(
+    row: WorkbookRow,
+    name: str,
+    sheet_id: str,
+    axis: str,
+    op: str,
+    at: int,
+    count: int,
+    *,
+    undo: bool,
+) -> None:
+    inserting = (op == "insert") != undo
+    key = "r" if axis == "row" else "c"
+    before = cast("list[dict[str, Any]]", row.meta_json.get(name, []))
+    out: list[dict[str, Any]] = []
+    for item in before:
+        x = dict(item)
+        if x["sheet_id"] == sheet_id:
+            pos = x[key]
+            if inserting and pos >= at:
+                x[key] = pos + count
+            elif not inserting and pos >= at:
+                if pos < at + count:
+                    if (
+                        name == "text_boxes"
+                    ):  # a text box does not vanish with its row: it moves to the line's start
+                        x[key] = at
+                        out.append(x)
+                    continue
+                x[key] = pos - count
+        out.append(x)
+    if out != before:
+        meta = dict(row.meta_json)
+        meta[name] = out
+        row.meta_json = meta
+
+
+@dataclass(frozen=True)
+class Fetched:
+    rial: Decimal
+    found: Found
+
+
+def error(code: str, message: str = "") -> DomainError:
+    return DomainError(
+        "validation_failed", details=[ErrorDetail(code=code, message=message or code)]
+    )
+
+
+def as_error(e: PriceError) -> DomainError:
+    return error(e.code, str(e.info.get("amount", "")) or e.code)
+
+
+async def read_price(
+    url: str, unit: Unit | None, client: httpx.AsyncClient, *, resolve: bool = True
+) -> Fetched:
+    try:
+        html = await fetch_html(url, client, resolve=resolve)
+        found = find_price(html)
+        return Fetched(to_rial(found, unit), found)
+    except PriceError as e:
+        raise as_error(e) from e
+
+
+def price_edit(r: int, c: int, rial: Decimal) -> CellEdit:
+    n = float(rial)
+    return CellEdit(r=r, c=c, value=NumValue(n=n))
+
+
+async def read_many(
+    links: list[dict[str, Any]], client: httpx.AsyncClient, *, resolve: bool = True
+) -> list[tuple[dict[str, Any], Fetched | DomainError]]:
+    gate = asyncio.Semaphore(CONCURRENCY)
+
+    async def one(x: dict[str, Any]) -> tuple[dict[str, Any], Fetched | DomainError]:
+        async with gate:
+            try:
+                return x, await read_price(x["url"], x.get("unit"), client, resolve=resolve)
+            except DomainError as e:
+                return x, e
+
+    return list(await asyncio.gather(*(one(x) for x in links[:MAX_LINKS_PER_REFRESH])))

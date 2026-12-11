@@ -239,6 +239,26 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
             "range": {"sheet_id": ids["sheet"], "r0": 0, "c0": 0, "r1": 0, "c1": 0},
         },
     ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/price-links"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/price-links"
+    ),
+    ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/price-links"): lambda c, ids: c.put(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/price-links",
+        json={"base_seq": 0, "r": 0, "c": 0, "url": "https://shop.example/a"},
+    ),
+    ("DELETE", "/api/v1/workbooks/{id}/sheets/{sheet_id}/price-links"): lambda c, ids: c.delete(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/price-links", params={"r": 0, "c": 0}
+    ),
+    ("POST", "/api/v1/workbooks/{id}/sheets/{sheet_id}/price-links/refresh"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/price-links/refresh",
+        json={"base_seq": 0},
+    ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/text-boxes"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/text-boxes"
+    ),
+    ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/text-boxes"): lambda c, ids: c.put(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/text-boxes", json={"boxes": []}
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/audit"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/audit"
     ),
