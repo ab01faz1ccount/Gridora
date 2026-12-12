@@ -80,6 +80,9 @@ The engine reads the file's borders (the four sides with line style and colour; 
 ### Still to do from P7
 Number-range data validation that people can create; drawing a merge whose top-left cell is scrolled out of view; XLSX round-trip checks against files from real Excel for borders and row heights (the tests use hand-made files).
 
+### P13 Owner's lists of 2026-12-10 and 2026-12-11: DONE, first version
+First list (#139): Hijri conversion, dialogs on `<body>`, a new line in a cell, filter after rows or columns were inserted or deleted, value boxes in operation forms, leading zeros, tables from any selection. Second list (#140): drop-down arrow and whole-column lists, tick boxes, text boxes, print dialog and chart print, prices from links. Details: ROADMAP.md and REFERENCE.md. Left: items 21-23 of the ROADMAP (text boxes and price links in the `.xlsx`, scripted browser checks, contract types).
+
 ## P8. Pivot, automation, sharing
 Status: the pivot form already existed as the `pivot` operation in the task panel (column pickers, live preview, apply, add to a tool), so the first slice is only a "Pivot table" button in the feature menu that opens the task panel on that form. Saved tools already run on any open file (Tools panel); the import card now offers "Open and run a saved tool" when the person has at least one (it opens the file on the Tools panel; nothing runs without their click). Still missing: the schedule. Share link not started.
 - Pivot as a screen: choose rows/columns/values from the column list, live preview, refresh; builds on the `pivot` operation.

@@ -49,3 +49,12 @@ Malware scanning of uploads, SSO, per-field encryption, sharing between users (n
 - Answers carry `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`; nginx also sends `no-referrer`, so the secret in the page address is not passed to other sites.
 - The secret is kept out of logs: the API's access log writes `/api/v1/shared/[secret]`, uvicorn runs with `--no-access-log`, and nginx's `log_format gridora` (a `map` on `$request`) writes `/s/[secret]` and `/api/v1/shared/[secret]`; the nginx map was checked against a real nginx 1.24.
 - Abuse limit: 120 requests a minute per address, counted in the API process (not shared between processes).
+
+## Reading a page for a price (2026-12)
+The server fetches a web address that a signed-in person typed, which is a server-side request forgery risk, so the fetch is guarded (`services/price_scrape.py`):
+- Only `http` and `https`, only ports 80 and 443, no credentials in the address.
+- The host is resolved and every address must be public: loopback, private, link-local (including the cloud metadata address) and other non-global addresses are refused, and so is `localhost`. A literal IP address is checked the same way. Each redirect (at most 3) is checked again before it is followed, and redirects are never followed automatically.
+- The answer is read in a stream and cut at 2 MB; the request times out after 10 seconds; the page is parsed as text (HTML parser, no scripts run, no sub-requests for images or frames).
+- A refresh reads at most 60 links, six at a time, and the account's normal rate limits apply.
+- Known gap: the address is resolved when it is checked and again when the connection opens, so a hostile DNS server that changes its answer between the two (DNS rebinding) is not stopped by this check; running the API in a network without access to internal services (the deploy stack's default network layout) is the second line of defence. Operators who do not want this feature can block the API container's outbound traffic; only the price feature needs it.
+- Errors never show the page's text; only a code and, for an unknown unit, the number found.
