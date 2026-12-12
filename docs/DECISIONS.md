@@ -101,3 +101,17 @@ Also: `DataTableTarget.version` (apps/api passes the current pointer, fixing the
 3. Single-cell array formulas of a file are ordinary editable formula cells that evaluate with array semantics (they were read-only before). Members of multi-cell array formulas and data tables stay read-only.
 4. The mark is derived from the formula text and from whether the cell differs from the file, not stored in the history, so undo, redo and a round trip through export and import give the same meaning.
 **Consequences / known limits:** a typed formula whose result is several cells (for example `=B2:B5*2` meant to spill) shows only its first value, as a single-cell array formula does in Excel; only the dynamic-array functions (`FILTER`, `UNIQUE`, `SORT`, …) spill. Sheets with such formulas refuse row/column insertion and deletion (`structure.array_formulas`) like other array formulas. Formulas written in bulk by data operations keep the plain meaning.
+
+
+## ADR-018 — Special cells, text boxes and prices from links live beside the cells (2026-12-12)
+**Date:** 2026-12-12. **Status:** Accepted.
+**Context:** The owner asked for drop-down and tick-box cells, free text on the sheet, and cells that take their price from a web address. None of them is a cell value, and the engine has no model for Excel's form controls, drawings or hyperlinks.
+**Decisions:**
+1. **Tick box = a two-item list rule** whose `prompt_title` is `gridora:check`. The cell holds one of the two texts, so a downloaded file is a normal Excel drop-down with real text, and nothing needs a new contract type. Excel ignores a prompt title that has no prompt text.
+2. **Text boxes** are stored in the workbook's `meta_json` (`text_boxes`), anchored to a cell with a pixel offset, outside the cell history and the `.xlsx`. Writing DrawingML shapes needs engine support for drawings and is not done yet.
+3. **Price links** are stored in `meta_json` (`price_links`); the cell holds the price in rial as an ordinary number, so printing, sums and export work. The link follows row/column changes and their undo/redo (`adjust_dimensions`). The alternative, an Excel hyperlink on the cell, is the better file format and is the likely next step once the engine reads and writes hyperlinks.
+4. **Rial is the stored unit.** A page that shows toman is multiplied by 10; a page that does not name the unit makes the app ask once (`price.unit_unknown`).
+5. **Typed `0123` and 16+ digit numbers stay text** in the grid (`parseInput`), because turning them into numbers silently destroys ids, phone numbers and card-like codes.
+6. **Printing is done in the browser** (a built HTML table through a hidden frame and `@page`) instead of in the engine, so the same dialog works for the sheet and the chart and the paper settings are the browser's own.
+7. **Every PR is based on `main`.** Stacked PRs were merged into their parents and never reached `main` twice (#126-#128, #131-#133, #135-#137).
+**Consequences:** text boxes and price links are not in downloaded files (links) or at all (boxes); the price fetch adds a server-side outbound request, so it is guarded (SECURITY_MODEL.md) and adds `beautifulsoup4` and `httpx` to the runtime image.

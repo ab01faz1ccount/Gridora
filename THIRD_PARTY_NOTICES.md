@@ -37,6 +37,8 @@ Licenses below are the upstream licenses. **They have not yet been machine-verif
 | asyncpg | api | Apache-2.0 | |
 | argon2-cffi | api | MIT | |
 | python-multipart | api | Apache-2.0 | |
+| beautifulsoup4, soupsieve | api | MIT | Reads the price from a product page (checked against the installed package metadata on 2026-12-12) |
+| httpx, httpcore | api | BSD-3-Clause | Fetches that page (the same check); httpx was a dev-only dependency before |
 | React, react-dom | web | MIT | |
 | @tanstack/react-query | web | MIT | |
 | zustand | web | MIT | |
