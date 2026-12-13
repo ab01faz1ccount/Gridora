@@ -85,8 +85,10 @@ def test_sheet_level_features_reported(eng, tmp_path):
     c = codes(rep)
     assert "2 merged" in c["xlsx.merged_cells"].message and "3 data-validation" in c["xlsx.data_validation"].message
     assert "2 extension" in c["xlsx.ext_list"].message
-    for code in ("xlsx.sheet_protection", "xlsx.auto_filter", "xlsx.conditional_format", "xlsx.hyperlinks"):
+    for code in ("xlsx.sheet_protection", "xlsx.auto_filter", "xlsx.hyperlinks"):
         assert c[code].preserved and c[code].location == "Sheet1"
+    for code in ("xlsx.merged_cells", "xlsx.conditional_format", "xlsx.data_validation"):
+        assert not c[code].preserved and c[code].editable and c[code].location == "Sheet1"
 
 
 def test_rtl_frozen_hidden_and_defined_names(eng, tmp_path):

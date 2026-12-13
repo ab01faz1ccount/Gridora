@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
+import { describeEntry } from "./historyDetail";
 import { VersionsSection } from "./VersionsSection";
 
 type T = ReturnType<typeof useT>;
@@ -52,6 +53,7 @@ export function HistoryList({ id, limit, filter }: { id: string; limit?: number;
               <time dateTime={e.created_at}>{when(e.created_at)}</time>
               {e.undone ? <> · {t("history.undone")}</> : null}
             </div>
+            <EntryDetail entry={e} />
           </li>
         ))}
       </ol>
@@ -59,6 +61,40 @@ export function HistoryList({ id, limit, filter }: { id: string; limit?: number;
         <Button onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage}>{t("history.more")}</Button>
       ) : null}
     </>
+  );
+}
+
+/** The cells (or rows, merges, rules) a step changed, with what they held before and after; built only when opened. */
+function EntryDetail({ entry }: { entry: HistoryEntry }) {
+  const t = useT();
+  const digits = usePrefs((s) => s.digits);
+  const num = (v: string | number) => (typeof v === "number" ? formatNumber(v, digits, 0) : v);
+  return (
+    <details className="history-detail">
+      <summary>{t("history.detail.show")}</summary>
+      <DetailBody entry={entry} num={num} />
+    </details>
+  );
+}
+
+function DetailBody({ entry, num }: { entry: HistoryEntry; num: (v: string | number) => string }) {
+  const t = useT();
+  const d = describeEntry(entry, { empty: t("history.detail.empty"), yes: t("history.detail.yes"), no: t("history.detail.no") });
+  if (d.lines.length === 0) return <p className="muted">{t("history.detail.none")}</p>;
+  return (
+    <ul className="history-lines">
+      {d.lines.map((l, i) => l.kind === "cell" ? (
+        <li key={i}>
+          <bdi dir="ltr" className="history-ref">{l.ref}</bdi>
+          <span className="muted">{t("history.detail.before")}:</span> <bdi dir="auto" className="history-old">{l.before}</bdi>
+          {" → "}
+          <span className="muted">{t("history.detail.after")}:</span> <bdi dir="auto" className="history-new">{l.after}</bdi>
+        </li>
+      ) : (
+        <li key={i}>{t(l.key, Object.fromEntries(Object.entries(l.params).map(([k, v]) => [k, num(v)])))}</li>
+      ))}
+      {d.more > 0 ? <li className="muted">{t("history.detail.more", { count: num(d.more) })}</li> : null}
+    </ul>
   );
 }
 

@@ -3,6 +3,8 @@ import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
+import { useUi } from "@/state/ui";
+import { COMPAT_HELP, leadingCount } from "./compatHelp";
 
 const ORDER: CompatItem["status"][] = ["unsupported", "partial", "supported"];
 
@@ -10,6 +12,8 @@ const ORDER: CompatItem["status"][] = ["unsupported", "partial", "supported"];
 export function CompatPanel({ report, onClose }: { report: CompatibilityReport; onClose: () => void }) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
+  const setPanel = useUi((s) => s.setPanel);
+  const setOpSeed = useUi((s) => s.setOpSeed);
   return (
     <section className="panel" aria-labelledby="compat-title">
       <header className="panel-head">
@@ -28,11 +32,26 @@ export function CompatPanel({ report, onClose }: { report: CompatibilityReport; 
             <ul>
               {items.map((i, n) => (
                 <li key={`${i.code}-${i.location ?? ""}-${n}`}>
-                  <div className="compat-msg" dir="auto">{i.message}</div>
+                  {COMPAT_HELP[i.code] ? (
+                    <>
+                      <div className="compat-msg">
+                        {leadingCount(i.message) !== null ? <strong>{formatNumber(leadingCount(i.message) ?? 0, digits, 0)} × </strong> : null}
+                        {t(COMPAT_HELP[i.code]!.help)}
+                      </div>
+                      {COMPAT_HELP[i.code]!.action ? (
+                        <Button onClick={() => {
+                          const a = COMPAT_HELP[i.code]!.action!;
+                          if (a.seed) setOpSeed(a.seed);
+                          setPanel(a.panel);
+                        }}>{t(COMPAT_HELP[i.code]!.action!.label)}</Button>
+                      ) : null}
+                      <div className="muted compat-meta" dir="auto">{i.message}</div>
+                    </>
+                  ) : <div className="compat-msg" dir="auto">{i.message}</div>}
                   <div className="muted compat-meta">
                     <bdi dir="ltr">{i.code}</bdi>
                     {i.location ? <> · {t("compat.location", { where: i.location })}</> : null}
-                    {" · "}{i.preserved ? t("compat.kept") : t("compat.notKept")}
+                    {i.preserved ? <>{" · "}{t("compat.kept")}</> : i.status === "unsupported" ? <>{" · "}{t("compat.notKept")}</> : null}
                     {" · "}{i.editable ? t("compat.editable") : t("compat.readOnly")}
                   </div>
                 </li>
