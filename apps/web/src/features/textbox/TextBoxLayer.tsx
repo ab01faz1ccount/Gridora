@@ -10,14 +10,23 @@ interface Props {
   place: (r: number, c: number) => { top: number; start: number } | null;
   onSelect: (id: string | null) => void;
   onChange: (next: TextBox[]) => void;
+  /** A right-click (or long touch) on a box: the page opens its menu at that point. */
+  onContext?: (id: string, x: number, y: number) => void;
+  /** Asks a box to start typing (from its menu); a new `n` asks again. */
+  typingRequest?: { id: string; n: number } | null;
 }
 
-export function TextBoxLayer({ boxes, rtl, selected, place, onSelect, onChange }: Props) {
+export function TextBoxLayer({ boxes, rtl, selected, place, onSelect, onChange, onContext, typingRequest }: Props) {
   const t = useT();
   const [typing, setTyping] = useState<string | null>(null);
   const drag = useRef<{ id: string; mode: "move" | "size"; x: number; y: number; box: TextBox } | null>(null);
   const [live, setLive] = useState<TextBox | null>(null); // the box being dragged, before it is saved
   const sign = rtl ? -1 : 1;
+  const [seenRequest, setSeenRequest] = useState(typingRequest);
+  if (typingRequest !== seenRequest) {
+    setSeenRequest(typingRequest);
+    if (typingRequest) setTyping(typingRequest.id);
+  }
 
   const update = (b: TextBox) => onChange(boxes.map((x) => (x.id === b.id ? fit(b) : x)));
   const down = (b: TextBox, mode: "move" | "size") => (e: RPointerEvent) => {
@@ -50,6 +59,7 @@ export function TextBoxLayer({ boxes, rtl, selected, place, onSelect, onChange }
           <div key={b.id} className={`gv-textbox${on ? " is-selected" : ""}`} data-textbox={b.id}
             style={{ top: at.top + b.dy, insetInlineStart: at.start + b.dx, inlineSize: b.w, blockSize: b.h, color: b.color, fontSize: b.size, fontWeight: b.bold ? 700 : 400 }}
             onPointerDown={down(b, "move")} onPointerMove={move} onPointerUp={up}
+            onContextMenu={(e) => { if (!onContext) return; e.preventDefault(); onSelect(b.id); onContext(b.id, e.clientX, e.clientY); }}
             onDoubleClick={(e) => { e.stopPropagation(); setTyping(b.id); }}>
             {typing === b.id ? (
               <textarea autoFocus dir="auto" className="gv-textbox-input" value={b.text} aria-label={t("textbox.label")}

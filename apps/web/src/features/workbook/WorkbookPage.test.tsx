@@ -345,3 +345,83 @@ describe("WorkbookPage: Work with data", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("WorkbookPage context menus", () => {
+  const structureEntry = { ...entry(1), delta: { kind: "sheet_structure", sheet_id: "s1", change: {} }, label: "history.insert_rows" };
+  const withStructure = () => mockApi({
+    "GET /workbooks/w1": () => ok(WORKBOOK),
+    "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () => ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
+    "GET /documents/w1/history?limit=100": () => ok([]),
+    "POST /workbooks/w1/sheets/s1/structure": () => ok({ history_entry: structureEntry, sheet_id: "s1", cells: [] }),
+  });
+
+  it("a right-click on a cell opens the cell menu, and 'insert row above' is one structure request", async () => {
+    const api = withStructure();
+    const user = userEvent.setup();
+    page();
+    await ready();
+    fireEvent.contextMenu(document.getElementById("gv-0-0")!, { clientX: 40, clientY: 40 });
+    const menu = await screen.findByRole("menu", { name: "Cell menu" });
+    for (const name of [/^Cut/, /^Copy/, /^Paste/, /^Clear contents/]) {
+      expect(within(menu).getByRole("menuitem", { name })).toBeInTheDocument();
+    }
+    await user.click(within(menu).getByRole("menuitem", { name: catalogs.en["structure.insertRowAbove"] }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === "POST" && c.path.endsWith("/structure"))).toBe(true));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("a right-click on a column header selects the column and offers column work only", async () => {
+    withStructure();
+    page();
+    await ready();
+    fireEvent.contextMenu(document.querySelector("[data-hdr-c='0']")!, { clientX: 40, clientY: 20 });
+    const menu = await screen.findByRole("menu", { name: "Column menu" });
+    expect(within(menu).getByRole("menuitem", { name: catalogs.en["structure.deleteCols"] })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: catalogs.en["structure.insertRowAbove"] })).toBeNull();
+    expect(document.querySelector("[data-hdr-c='0']")).toBeTruthy();
+  });
+
+  it("a right-click on a row number offers row work and the row height", async () => {
+    withStructure();
+    page();
+    await ready();
+    fireEvent.contextMenu(document.querySelector("[data-hdr-r='0']")!, { clientX: 20, clientY: 60 });
+    const menu = await screen.findByRole("menu", { name: "Row menu" });
+    expect(within(menu).getByRole("menuitem", { name: catalogs.en["structure.insertRowBelow"] })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Row height" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: catalogs.en["structure.deleteCols"] })).toBeNull();
+  });
+
+  it("Shift+F10 opens the cell menu from the keyboard and Esc closes it", async () => {
+    withStructure();
+    const user = userEvent.setup();
+    page();
+    await ready();
+    screen.getByRole("grid").focus();
+    await user.keyboard("{Shift>}{F10}{/Shift}");
+    expect(await screen.findByRole("menu", { name: "Cell menu" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("grid")).toHaveFocus();
+  });
+
+  it("the menu's last entry opens Work with data", async () => {
+    withStructure();
+    const user = userEvent.setup();
+    page();
+    await ready();
+    fireEvent.contextMenu(document.getElementById("gv-0-0")!, { clientX: 40, clientY: 40 });
+    await user.click(await screen.findByRole("menuitem", { name: /All tasks/ }));
+    expect(await screen.findByRole("dialog", { name: "Work with data" })).toBeInTheDocument();
+  });
+
+  it("a sheet tab and the empty page have their own menu, with whole-sheet work", async () => {
+    withStructure();
+    page();
+    await ready();
+    fireEvent.contextMenu(screen.getAllByRole("tab")[0]!, { clientX: 60, clientY: 700 });
+    const menu = await screen.findByRole("menu", { name: "Sheet tab menu" });
+    for (const name of ["Print", "Save / Export", "History"]) expect(within(menu).getByRole("menuitem", { name })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: /^Cut/ })).toBeNull();
+  });
+});

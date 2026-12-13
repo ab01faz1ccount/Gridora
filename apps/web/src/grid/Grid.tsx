@@ -58,6 +58,21 @@ export interface GridHandle {
   goTo(r: number, c: number): void;
   /** Puts the keyboard focus back on the grid (after a toolbar button). */
   focus(): void;
+  /** Copy / cut the selection to the clipboard, like Ctrl+C / Ctrl+X; false when it could not be done (the grid has said why, or the browser refused). */
+  copy(): Promise<boolean>;
+  cut(): Promise<boolean>;
+  /** Paste text (tab/newline separated) at the selection, as Ctrl+V would. */
+  paste(text: string): void;
+}
+
+/** What was asked for a menu on the grid: where (cell, whole column, whole row, the corner) and at which screen point. */
+export type ContextKind = "cell" | "col" | "row" | "corner";
+export interface GridContext {
+  kind: ContextKind;
+  r: number;
+  c: number;
+  x: number;
+  y: number;
 }
 
 /** Header-filter arrows: drawn in row `row` over columns c0..c1; `active` columns are filtered. */
@@ -70,6 +85,8 @@ export interface FilterButtons {
 
 export interface GridProps {
   handleRef?: Ref<GridHandle>;
+  /** A right-click, Shift+F10 / the menu key, or a long touch: the page opens its menu for that place. */
+  onContextRequest?: (ctx: GridContext) => void;
   /** Rows a filter hides, as inclusive runs [first, last]. They take no room and the cursor skips them. */
   hidden?: ReadonlyArray<readonly [number, number]>;
   filter?: FilterButtons;
@@ -228,7 +245,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 
 export function Grid({
   source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
-  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight,
+  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight, onContextRequest,
 }: GridProps) {
   const t = useT();
   const prefs = usePrefs();
@@ -368,14 +385,6 @@ export function Grid({
     [rows, cols, scroller, bodyH, bodyW, rtl, fr, fc, frozenH, frozenW],
   );
 
-  useImperativeHandle(handleRef, () => ({
-    focus: () => scrollerRef.current?.focus({ preventScroll: true }),
-    goTo: (r: number, c: number) => {
-      const p = { r: Math.min(Math.max(0, r), Math.max(0, source.rowCount - 1)), c: Math.min(Math.max(0, c), Math.max(0, source.colCount - 1)) };
-      update(single(p));
-      scrollIntoView(p);
-    },
-  }), [source.rowCount, source.colCount, update, scrollIntoView]);
 
   // fill handle: drag the square at the corner of the selection over the cells to fill
   const [fillPlan, setFillPlan] = useState<FillPlan | null>(null);
@@ -452,6 +461,11 @@ export function Grid({
   };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (onContextRequest && !editing && ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu")) {
+      e.preventDefault();
+      askContextFromKeyboard();
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     if (mod && (e.code === "KeyZ" || e.code === "KeyY")) {
       // by physical key, so it also works on a Persian keyboard layout
@@ -527,10 +541,9 @@ export function Grid({
     // Cut copies and clears at once (undo brings the cells back); nothing is cleared if the copy failed
     if (copySelection(e)) onClear?.(bounds);
   };
-  const onPasteEvent = (e: ReactClipboardEvent<HTMLDivElement>) => {
-    if (inEditor(e) || !onPaste) return;
-    e.preventDefault();
-    const res = pasteEdits(e.clipboardData.getData("text/plain"), bounds, (r, c) => ({
+  const pasteText = useCallback((text: string) => {
+    if (!onPaste) return;
+    const res = pasteEdits(text, boundsOf(sel), (r, c) => ({
       calendar: prefs.calendar,
       asText: styles?.get(cache.getCell(r, c).cell?.s)?.number_format === "@", // a Text cell keeps what is pasted as text
     }));
@@ -541,6 +554,36 @@ export function Grid({
     const r = res.range;
     update({ active: { r: r.r0, c: r.c0 }, anchor: { r: r.r0, c: r.c0 }, focus: { r: r.r1, c: r.c1 } });
     onPaste(res.edits);
+  }, [onPaste, sel, prefs.calendar, styles, cache, update, onClipboardProblem]);
+  // from a menu there is no copy event on the grid, so the text goes to the clipboard directly
+  const copyToClipboard = useCallback(async (): Promise<boolean> => {
+    const res = toTsv(cache, boundsOf(sel), hidden?.length ? rows.isHidden : undefined);
+    if (!res.ok) {
+      onClipboardProblem?.(res.reason);
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(res.text);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [cache, sel, hidden, rows, onClipboardProblem]);
+  useImperativeHandle(handleRef, () => ({
+    focus: () => scrollerRef.current?.focus({ preventScroll: true }),
+    copy: copyToClipboard,
+    cut: () => copyToClipboard().then((ok) => { if (ok && editable) onClear?.(boundsOf(sel)); return ok; }),
+    paste: pasteText,
+    goTo: (r: number, c: number) => {
+      const p = { r: Math.min(Math.max(0, r), Math.max(0, source.rowCount - 1)), c: Math.min(Math.max(0, c), Math.max(0, source.colCount - 1)) };
+      update(single(p));
+      scrollIntoView(p);
+    },
+  }), [source.rowCount, source.colCount, update, scrollIntoView, pasteText, copyToClipboard, editable, onClear, sel]);
+  const onPasteEvent = (e: ReactClipboardEvent<HTMLDivElement>) => {
+    if (inEditor(e) || !onPaste) return;
+    e.preventDefault();
+    pasteText(e.clipboardData.getData("text/plain"));
   };
 
   // pointer selection: cells carry their own coordinates (data-r / data-c)
@@ -599,12 +642,75 @@ export function Grid({
       return next;
     });
 
+  // ---- menus: right-click, the menu key / Shift+F10, and a long touch all ask the page for a menu at a place ----
+  const longPressed = useRef(false); // a long touch opened the menu: the browser's own contextmenu event that follows is ignored
+  const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const wholeColumn = (c: number) => inAny(sel, 0, c) && inAny(sel, Math.max(0, source.rowCount - 1), c);
+  const wholeRow = (r: number) => inAny(sel, r, 0) && inAny(sel, r, Math.max(0, source.colCount - 1));
+  const askContext = (el: HTMLElement, x: number, y: number): boolean => {
+    if (!onContextRequest) return false;
+    const hdr = el.closest<HTMLElement>("[data-hdr-c],[data-hdr-r]");
+    if (hdr) {
+      const isCol = hdr.dataset.hdrC !== undefined;
+      const idx = Number(isCol ? hdr.dataset.hdrC : hdr.dataset.hdrR);
+      if (!(isCol ? wholeColumn(idx) : wholeRow(idx))) update(headerSelection(hdr, null));
+      onContextRequest(isCol ? { kind: "col", r: 0, c: idx, x, y } : { kind: "row", r: idx, c: 0, x, y });
+      return true;
+    }
+    if (el.closest(".gv-corner")) {
+      onContextRequest({ kind: "corner", r: 0, c: 0, x, y });
+      return true;
+    }
+    const cell = el.closest<HTMLElement>("[data-r]");
+    if (!cell) return false;
+    const p = { r: Number(cell.dataset.r), c: Number(cell.dataset.c) };
+    if (!inAny(sel, p.r, p.c)) update(single(p));
+    onContextRequest({ kind: "cell", ...p, x, y });
+    return true;
+  };
+  const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const el = e.target as HTMLElement;
+    if (!onContextRequest || el.closest("textarea,input,[data-textbox]")) return; // typing and text boxes keep their own menus
+    e.preventDefault();
+    if (longPressed.current) { longPressed.current = false; return; }
+    askContext(el, e.clientX, e.clientY);
+  };
+  const clearLongPress = () => {
+    if (longPress.current) window.clearTimeout(longPress.current.timer);
+    longPress.current = null;
+  };
+  const startLongPress = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch" || !onContextRequest) return;
+    clearLongPress();
+    longPressed.current = false;
+    const el = e.target as HTMLElement;
+    const x = e.clientX, y = e.clientY;
+    longPress.current = { x, y, timer: window.setTimeout(() => { longPress.current = null; longPressed.current = askContext(el, x, y); }, 550) };
+  };
+  const moveLongPress = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const lp = longPress.current;
+    if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) clearLongPress();
+  };
+  const askContextFromKeyboard = () => {
+    if (!onContextRequest) return;
+    const host = scrollerRef.current;
+    const cellEl = document.getElementById(`gv-${sel.active.r}-${sel.active.c}`);
+    const box = (cellEl ?? host)?.getBoundingClientRect();
+    if (!box) return;
+    const kind: ContextKind = wholeColumn(sel.active.c) && sel.anchor.r !== sel.focus.r ? "col"
+      : wholeRow(sel.active.r) && sel.anchor.c !== sel.focus.c ? "row" : "cell";
+    onContextRequest({ kind, r: sel.active.r, c: sel.active.c, x: box.left + Math.min(24, box.width / 2), y: box.bottom - 4 });
+  };
+
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     const target = (e.target as HTMLElement).closest<HTMLElement>("[data-r]");
     if (target) startEdit({ r: Number(target.dataset.r), c: Number(target.dataset.c) });
   };
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("[data-fill-handle]")) return;
+    longPressed.current = false; // a new press: a browser that sent no contextmenu event after the last long touch must not swallow this one
+    if (e.button === 2) return; // the menu's own business: do not move the selection before it has looked at it
+    startLongPress(e);
     // a click on a column or row header selects the whole column or row (Shift extends)
     const hdr = (e.target as HTMLElement).closest<HTMLElement>("[data-hdr-c],[data-hdr-r]");
     if (hdr) {
@@ -771,7 +877,8 @@ export function Grid({
       aria-label={label ?? t("grid.label")} aria-rowcount={source.rowCount + 1} aria-colcount={source.colCount}
       aria-activedescendant={activeRendered ? activeId : undefined} aria-multiselectable="true"
       onScroll={onScroll} onKeyDown={onKeyDown} onDoubleClick={onDoubleClick}
-      onCopy={onCopy} onCut={onCut} onPaste={onPasteEvent} onPointerDown={onPointerDown} onPointerOver={onPointerOver}
+      onCopy={onCopy} onCut={onCut} onPaste={onPasteEvent} onPointerDown={onPointerDown} onPointerOver={onPointerOver} onContextMenu={onContextMenu}
+      onPointerUp={clearLongPress} onPointerCancel={clearLongPress} onPointerMove={moveLongPress}
       data-rows={source.rowCount} data-scaled={scroller.scaled || undefined}>
       <div className="gv-content" style={{ inlineSize: HEADER_W + cols.total, blockSize: HEADER_H + scroller.proxyPx }}>
         <div className="gv-top" style={{ blockSize: HEADER_H }}>
