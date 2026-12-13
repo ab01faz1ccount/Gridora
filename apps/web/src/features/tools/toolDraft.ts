@@ -76,3 +76,23 @@ export const useToolDraft = create<DraftState>((set) => ({
 export function draftInputs(steps: readonly DraftStep[]): ToolInput[] {
   return steps.flatMap((s) => s.inputs);
 }
+
+/** The plain-language name of one value of an operation ("Row 1 is the column headers"), taken from the operation catalog;
+ *  the technical name is the last resort. */
+export function leafLabel(catalog: Readonly<Record<string, string>>, type: string, path: Path): string {
+  const names = path.filter((x): x is string => typeof x === "string");
+  const last = names[names.length - 1] ?? "";
+  const exact = catalog[`ops.${type}.params.${names.join(".")}.title`] ?? catalog[`ops.${type}.params.${names.join(".")}.items.title`];
+  if (exact) return exact;
+  const tail = new RegExp(`^ops\\.[^.]+\\.params\\.(?:[^.]+\\.)*${last.replace(/[^a-z_0-9]/gi, "")}\\.title$`);
+  const any = Object.keys(catalog).find((k) => tail.test(k));
+  return (any ? catalog[any] : undefined) ?? last.replace(/_/g, " ");
+}
+
+/** The value as a person reads it: yes/no for switches, the option's own label for choices. */
+export function leafValue(catalog: Readonly<Record<string, string>>, type: string, path: Path, value: string | number | boolean,
+  words: { yes: string; no: string }): string {
+  if (typeof value === "boolean") return value ? words.yes : words.no;
+  const names = path.filter((x): x is string => typeof x === "string");
+  return catalog[`ops.${type}.params.${names.join(".")}.options.${String(value)}`] ?? String(value);
+}

@@ -189,7 +189,11 @@ export function Field(p: FieldProps) {
 
 function ArrayField(p: FieldProps) {
   const { ctx, schema, path, onChange } = p;
-  const items = isObj(schema["items"]) ? schema["items"] : null;
+  const rawItems = isObj(schema["items"]) ? schema["items"] : null;
+  // a list of columns marks the list, not its items: each item is a column picker like a single column field
+  const items = rawItems && schema["x-gridora-column"] === true
+    ? { ...rawItems, "x-gridora-column": true, ...("x-gridora-column-of" in schema ? { "x-gridora-column-of": schema["x-gridora-column-of"] } : {}) }
+    : rawItems;
   const list = Array.isArray(p.value) ? (p.value as Value[]) : [];
   const max = typeof schema["maxItems"] === "number" ? schema["maxItems"] : Infinity;
   const min = typeof schema["minItems"] === "number" ? schema["minItems"] : 0;

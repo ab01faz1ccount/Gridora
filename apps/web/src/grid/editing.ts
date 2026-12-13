@@ -3,7 +3,7 @@
 // and what the server returns (`cells` and `others`) is applied to the block caches of the
 // sheets it belongs to, so the screen shows exactly what the engine computed.
 import type {
-  Cell, CellEdit, CellEditRequest, CellsChangedResult, HistoryEntry, Job, Operation, OperationRequest,
+  Cell, CellEdit, CellEditRequest, CellsChangedResult, DataTable, HistoryEntry, Job, Operation, OperationRequest, TableCreatedResult,
 } from "@contracts";
 import { api, ApiError } from "@/api/client";
 import { BlockCache } from "./block-cache";
@@ -243,12 +243,29 @@ export class WorkbookEditor {
    * Applies a data operation (sort, remove duplicates, ...) to a range: one history entry. The server
    * answers at once for a quick operation, or with a job that is polled until it ends.
    */
-  operate(operation: Operation, confirmDestructive: boolean): Promise<void> {
-    return this.write(`/documents/${this.workbookId}/operations`, (base_seq): OperationRequest => ({
-      base_seq,
-      operation,
-      confirm_destructive: confirmDestructive,
-    }));
+  operate(operation: Operation, confirmDestructive: boolean): Promise<DataTable | null> {
+    return this.enqueue(async () => {
+      try {
+        await this.load();
+        const body: OperationRequest = { base_seq: headOf(this.history), operation, confirm_destructive: confirmDestructive };
+        const res = await api.post<CellsChangedResult | TableCreatedResult | Job>(`/documents/${this.workbookId}/operations`, body);
+        if ("table" in res) return res.table; // the result is a new Data Table; the sheet and its history are untouched
+        if ("history_entry" in res) {
+          this.history = afterEdit(this.history, res.history_entry.seq);
+          this.apply(res);
+        } else {
+          await this.waitForJob(res.id);
+          this.loaded = null;
+          this.caches.refreshAll();
+          await this.load();
+        }
+        this.onChanged();
+        return null;
+      } catch (e) {
+        await this.resync(e);
+        throw e;
+      }
+    });
   }
 
   /**

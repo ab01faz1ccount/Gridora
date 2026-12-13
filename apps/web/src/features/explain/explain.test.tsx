@@ -61,7 +61,7 @@ describe("explain a cell", () => {
   it("a cell that is not an error has no 'Why this error?' button", async () => {
     start({ ...EXPLANATION, error: null, causes: [] }, { k: "num", n: 3 });
     page();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     expect(screen.queryByRole("button", { name: "Why this error?" })).toBeNull();
   });
 });

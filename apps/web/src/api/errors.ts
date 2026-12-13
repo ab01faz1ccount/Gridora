@@ -22,6 +22,7 @@ const REASONS: Record<string, MessageKey> = {
   "price.unit_unknown": "error.reason.price_unit_unknown",
   "price.bad_url": "error.reason.price_bad_url",
   "price.blocked_host": "error.reason.price_blocked_host",
+  "price.dns_failed": "error.reason.price_dns_failed",
   "price.page_error": "error.reason.price_page_error",
   "price.unreachable": "error.reason.price_unreachable",
   "price.too_many_redirects": "error.reason.price_unreachable",

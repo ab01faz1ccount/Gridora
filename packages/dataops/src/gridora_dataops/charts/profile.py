@@ -25,7 +25,7 @@ MAX_PIE_PARTS = 8
 MAX_TREEMAP_PARTS = 60
 MAX_SERIES_SUGGESTED_COLUMNS = 30
 MAX_SERIES_SUGGESTED = 3
-MANY_CATEGORIES = 30
+MANY_CATEGORIES = 150  # a name per row (a list of people) must show everyone; only a really long list is cut
 MAX_BOX_GROUPS_SUGGESTED = 12
 BOX_MIN_PER_GROUP = 5  # a box plot of fewer values than this per group says little
 SAMPLE = 500
@@ -157,7 +157,7 @@ def _suggestions(cols: list[ChartColumnProfile], rows: int) -> list[ChartSuggest
                                    time=ChartTime(calendar=cal, granularity="month" if t.distinct > 60 else None)))
     if cats and meas:
         c = cats[0]
-        limit = ChartLimit(top_n=15) if c.distinct > MANY_CATEGORIES else None
+        limit = ChartLimit(top_n=50) if c.distinct > MANY_CATEGORIES else None
         out.append(ChartSuggestion(type="bar", series=series(c), reason="category_and_number", limit=limit))
         first = meas[0]
         positive = first.min is not None and float(first.min) >= 0

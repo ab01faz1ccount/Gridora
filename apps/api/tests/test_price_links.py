@@ -146,3 +146,33 @@ def test_links_follow_inserted_and_deleted_rows() -> None:
     assert sorted(x["r"] for x in links_of(row)) == [1, 5]  # type: ignore[arg-type]
     shift(row, "s", "row", "delete", 5, 1, undo=False)  # the linked row is deleted: its link goes
     assert [x["r"] for x in links_of(row)] == [1]  # type: ignore[arg-type]
+
+
+def test_unresolvable_name_is_not_called_internal(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+
+    from gridora_api.services.price_scrape import check_url
+
+    def boom(*a: object, **k: object) -> None:
+        raise socket.gaierror("no dns")
+
+    monkeypatch.setattr(socket, "getaddrinfo", boom)
+    with pytest.raises(PriceError) as e:
+        check_url("https://www.example.com/p")
+    assert e.value.code == "price.dns_failed"
+
+
+def test_fake_address_needs_the_operators_allow_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+
+    from gridora_api.services.price_scrape import check_url
+
+    fake = [(socket.AF_INET, 0, 0, "", ("198.18.0.7", 0))]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: fake)
+    with pytest.raises(PriceError) as e:
+        check_url("https://www.example.com/p")
+    assert e.value.code == "price.blocked_host"
+    monkeypatch.setenv("GRIDORA_PRICE_ALLOW_NETS", "198.18.0.0/15")
+    assert check_url("https://www.example.com/p").startswith("https://")
+    with pytest.raises(PriceError):  # loopback is never allowed unless listed
+        check_url("http://127.0.0.1/")
