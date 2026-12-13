@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
 import socket
 from dataclasses import dataclass
@@ -171,16 +172,32 @@ def to_rial(found: Found, unit: Unit | None) -> Decimal:
 # --- fetching, without letting a link reach the server's own network ---
 
 
+def _allowed_nets() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    """Networks price links may reach: GRIDORA_PRICE_ALLOW_NETS (CIDRs, comma-separated).
+
+    For hosts whose DNS or VPN answers real sites with fake addresses (198.18.0.0/15, say).
+    """
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for part in os.environ.get("GRIDORA_PRICE_ALLOW_NETS", "").split(","):
+        if part.strip():
+            try:
+                nets.append(ipaddress.ip_network(part.strip(), strict=False))
+            except ValueError:
+                continue
+    return nets
+
+
+def _ok_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return ip.is_global or any(ip in n for n in _allowed_nets())
+
+
 def _public(host: str) -> bool:
+    """True when every resolved address is public; no DNS answer raises `price.dns_failed`."""
     try:
         infos = socket.getaddrinfo(host, None)
-    except OSError:
-        return False
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if not ip.is_global:
-            return False
-    return bool(infos)
+    except OSError as e:
+        raise PriceError("price.dns_failed") from e
+    return bool(infos) and all(_ok_ip(ipaddress.ip_address(i[4][0])) for i in infos)
 
 
 def check_url(url: str, *, resolve: bool = True) -> str:
@@ -193,7 +210,7 @@ def check_url(url: str, *, resolve: bool = True) -> str:
         literal = ipaddress.ip_address(parts.hostname)
     except ValueError:
         literal = None
-    if literal is not None and not literal.is_global:
+    if literal is not None and not _ok_ip(literal):
         raise PriceError("price.blocked_host")
     if literal is None and (
         parts.hostname == "localhost" or (resolve and not _public(parts.hostname))

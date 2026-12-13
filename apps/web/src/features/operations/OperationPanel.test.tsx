@@ -43,12 +43,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("task bar and operation panel", () => {
-  it("typing a word finds the task and opens its form with the destructive warning", async () => {
+  it("the data button lists the tasks and opens its form with the destructive warning", async () => {
     const user = userEvent.setup();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={qc}><WorkbookPage id="w1" /></QueryClientProvider>);
-    const box = await screen.findByRole("searchbox");
-    await user.type(box, "duplic");
+    await user.click(await screen.findByRole("button", { name: "Work with data" }));
     const item = await screen.findByRole("button", { name: /Remove duplicates/ });
     expect(screen.getAllByText("Changes the data").length).toBeGreaterThan(0);
     await user.click(item);
@@ -83,12 +82,58 @@ describe("warnings that carry a fix", () => {
     const user = userEvent.setup();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={qc}><WorkbookPage id="w1" /></QueryClientProvider>);
-    await user.type(await screen.findByRole("searchbox"), "duplic");
+    await user.click(await screen.findByRole("button", { name: "Work with data" }));
     await user.click(await screen.findByRole("button", { name: /Remove duplicates/ }));
     expect(await screen.findByText(/4 of the unmatched rows would match if extra spaces/)).toBeInTheDocument();
     expect(screen.queryByText("raw english")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Turn this on" }));
     await waitFor(() => expect(bodies.at(-1)?.params?.["trim"]).toBe(true));
     await waitFor(() => expect(screen.queryByText(/would match if extra spaces/)).toBeNull());
+  });
+});
+
+describe("one button for the tasks, and results that are new tables", () => {
+  it("has no search box in the page or the panel, and the group button opens its own form", async () => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mockApi({
+      "GET /workbooks/w1": () => ok(WORKBOOK),
+      "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () =>
+        ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
+      "GET /documents/w1/history?limit=100": () => ok([]),
+      "GET /operations": () => ok([DESCRIPTOR, { ...DESCRIPTOR, type: "group_aggregate", label: "ops.group_aggregate.label", destructive: false }]),
+      "GET /operations/i18n?locale=en": () => ok({ ...CATALOG, "ops.group_aggregate.label": "Group and summarize", "ops.group_aggregate.description": "Groups rows" }),
+    });
+    render(<QueryClientProvider client={qc}><WorkbookPage id="w1" /></QueryClientProvider>);
+    await user.click(await screen.findByRole("button", { name: "Work with data" }));
+    expect(await screen.findByRole("button", { name: /Remove duplicates/ })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close panel" }));
+    await user.click(screen.getByRole("tab", { name: "Analyze" }));
+    await user.click(screen.getByRole("button", { name: "Group and total" }));
+    expect(await screen.findByRole("heading", { name: "Group and summarize" })).toBeInTheDocument();
+  });
+
+  it("takes a new-table answer as done (it is not a job to wait for) and says where the table is", async () => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let jobAsked = false;
+    mockApi({
+      "GET /workbooks/w1": () => ok(WORKBOOK),
+      "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () =>
+        ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
+      "GET /documents/w1/history?limit=100": () => ok([]),
+      "GET /operations": () => ok([{ ...DESCRIPTOR, destructive: false }]),
+      "GET /operations/i18n?locale=en": () => ok(CATALOG),
+      "POST /documents/w1/operations": () => ok({ table: { id: "t1", name: "Filter - book" } }),
+      "GET /jobs/undefined": () => { jobAsked = true; return ok({}); },
+    });
+    render(<QueryClientProvider client={qc}><WorkbookPage id="w1" /></QueryClientProvider>);
+    await user.click(await screen.findByRole("button", { name: "Work with data" }));
+    await user.click(await screen.findByRole("button", { name: /Remove duplicates/ }));
+    await user.click(await screen.findByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(useUi.getState().toasts.some((x) => x.text.includes("Filter - book"))).toBe(true));
+    expect(jobAsked).toBe(false);
+    expect(useUi.getState().panel).toBe("tables");
   });
 });

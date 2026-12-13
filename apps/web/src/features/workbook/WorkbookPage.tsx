@@ -17,7 +17,7 @@ import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
 import { AreaBar, type AreaTask } from "./AreaBar";
-import { readArea, writeArea, SEARCH_TASKS, type AreaKey, type TaskKey } from "./areas";
+import { readArea, writeArea, type AreaKey, type TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
 import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
@@ -189,7 +189,6 @@ function WorkbookView({
   useSyncExternalStore(styles.subscribe, styles.getVersion);
   const version = useSyncExternalStore(cache.subscribe, cache.getVersion);
   const [sel, setSel] = useState<Selection>(single({ r: 0, c: 0 }));
-  const [taskQuery, setTaskQuery] = useState("");
   const healthCount = useHealthCount(editor.workbookId, sheet);
   const [finding, setFinding] = useState(false);
   const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
@@ -230,18 +229,6 @@ function WorkbookView({
       else if (e.code === "Digit5") k.format("strike");
       else return;
       e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  const taskRef = useRef<HTMLInputElement>(null);
-  // Ctrl+K (any keyboard layout) jumps to "what do you want to do?"
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
-        e.preventDefault();
-        taskRef.current?.focus();
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -466,12 +453,6 @@ function WorkbookView({
   const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
-  const searchTask = (k: "group"): AreaTask => ({
-    label: t(`area.${k}`), onClick: () => {
-      setTaskQuery(SEARCH_TASKS[k] ?? "");
-      setPanel("operations");
-    },
-  });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
     operations: { label: t("area.operations"), pressed: panel === "operations", onClick: () => setPanel(panel === "operations" ? null : "operations") },
     tables: panelTask("tables", t("shell.tables")),
@@ -491,7 +472,10 @@ function WorkbookView({
       useUi.getState().setOpSeed({ type: "pivot", params: {} });
       setPanel("operations");
     } },
-    group: searchTask("group"),
+    group: { label: t("area.group"), onClick: () => {
+      useUi.getState().setOpSeed({ type: "group_aggregate", params: {} });
+      setPanel("operations");
+    } },
     history: panelTask("history", t("shell.history")),
     explain: panelTask("explain", t("shell.explain")),
     health: panelTask("health", t("shell.health")),
@@ -517,19 +501,7 @@ function WorkbookView({
         <Button disabled={!ed.canRedo} onClick={redo} title={ed.canRedo ? t("shell.redo") : t("shell.redoDisabled")}
           aria-label={t("shell.redo")}>↷</Button>
       </header>
-      <form className="wbs-task" role="search" onSubmit={(e) => {
-        e.preventDefault();
-        setPanel("operations");
-      }}>
-        <input ref={taskRef} type="search" className="wbs-task-input" value={taskQuery}
-          aria-label={t("taskbar.label")} placeholder={t("taskbar.placeholder")}
-          onChange={(e) => {
-            setTaskQuery(e.target.value);
-            setPanel("operations");
-          }} />
-        <Button onClick={() => setPanel(panel === "operations" ? null : "operations")} aria-pressed={panel === "operations"}>
-          {t("taskbar.all")}
-        </Button>
+      <div className="wbs-task">
         {activeCell?.v?.k === "err" ? (
           <Button onClick={() => setPanel("explain")}>{t("explain.why")}</Button>
         ) : null}
@@ -538,7 +510,7 @@ function WorkbookView({
             {t("health.badge", { count: healthCount })}
           </Button>
         ) : null}
-      </form>
+      </div>
       {choice ? (
         <PanelModal label={choice === "freeze" ? t("freeze.label") : t("structure.label")} onClose={() => setChoice(null)}>
           <h2>{choice === "freeze" ? t("freeze.label") : t("structure.label")}</h2>
@@ -560,7 +532,7 @@ function WorkbookView({
       {panel === "operations" ? (
         <PanelModal label={t("opPanel.title")} onClose={() => setPanel(null)}>
           <OperationPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} editor={editor}
-            query={taskQuery} onQuery={setTaskQuery} onClose={() => setPanel(null)} />
+            onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "borders" ? (

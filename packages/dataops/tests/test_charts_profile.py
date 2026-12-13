@@ -95,9 +95,14 @@ def test_jalali_text_dates_suggest_a_jalali_time_axis_that_builds() -> None:
 
 
 def test_many_categories_get_a_top_n_so_the_chart_is_readable() -> None:
-    f = pl.DataFrame({"c": [f"k{i % 80}" for i in range(400)], "v": [1.0] * 400})
+    f = pl.DataFrame({"c": [f"k{i % 300}" for i in range(600)], "v": [1.0] * 600})
     bar = profile_frame(f).suggestions[0]
-    assert bar.limit is not None and bar.limit.top_n == 15 and not bar.limit.other
+    assert bar.limit is not None and bar.limit.top_n == 50 and not bar.limit.other
+
+
+def test_a_list_of_people_is_charted_whole_not_cut_to_a_top_n() -> None:
+    f = pl.DataFrame({"name": [f"p{i}" for i in range(60)], "age": [float(20 + (i * 7) % 41) for i in range(60)]})
+    assert profile_frame(f).suggestions[0].limit is None
 
 
 def test_long_date_ranges_start_by_month() -> None:

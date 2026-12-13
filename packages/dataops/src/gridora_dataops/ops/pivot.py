@@ -39,7 +39,8 @@ class PivotOp(OperationSpec):
         vdtype = frame.schema[params.values]
         if params.fn in ("sum", "avg") and not vdtype.is_numeric():
             raise DataOpsError("type_mismatch", f"'{params.fn}' needs a numeric values column",
-                               path=pointer("params", "values"))
+                               path=pointer("params", "values"),
+                               hint="pick a numeric column, or choose the row count calculation, which works on any column")
         if params.columns in params.index or params.values in params.index or params.columns == params.values:
             raise DataOpsError("invalid_param", "index, columns and values must be different columns",
                                path=pointer("params", "columns"))

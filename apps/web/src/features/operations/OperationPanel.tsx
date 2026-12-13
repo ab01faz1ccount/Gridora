@@ -19,8 +19,10 @@ import type { Json } from "@/features/tools/toolDraft";
 import { columnNames } from "./columns";
 import { SchemaForm, type FormCtx } from "./SchemaForm";
 import { cleanValue, defaultFor, fieldPath, type Schema, type Value } from "./schemaForm";
-import { opEntries, searchOps, type OpEntry } from "./searchOps";
+import { opEntries, type OpEntry } from "./searchOps";
 
+/** Reached from Data health (one date conversion with every calendar), not from the list of tasks. */
+const OUT_OF_LIST = new Set(["convert_calendar"]);
 const PREVIEW_ROWS = 8;
 const MAX_PICKER_COLUMNS = 200;
 
@@ -30,9 +32,6 @@ export interface PanelProps {
   bounds: RangeBounds;
   cache: BlockCache;
   editor: WorkbookEditor;
-  query: string;
-  /** lets the panel own the search box: typing in the bar opens the panel, and typing goes on in the panel */
-  onQuery?: (q: string) => void;
   onClose: () => void;
 }
 
@@ -72,28 +71,22 @@ export function OperationPanel(props: PanelProps) {
       </header>
       {descriptors.isPending || catalog.isPending ? <p className="muted">{t("opPanel.loading")}</p> : null}
       {descriptors.isError || catalog.isError ? <p role="alert">{t("opPanel.loadError")}</p> : null}
-      {!entry && props.onQuery ? (
-        <input type="search" className="op-search" data-autofocus="" value={props.query} aria-label={t("taskbar.label")}
-          placeholder={t("taskbar.placeholder")} onChange={(e) => props.onQuery?.(e.target.value)} />
-      ) : null}
       {entry && catalog.data ? (
         <OperationForm key={entry.type} {...props} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)}
           seed={seed && seed.type === entry.type ? seed.params : null} />
       ) : (
-        <OperationList entries={entries} query={props.query} onPick={setChosen} />
+        <OperationList entries={entries} onPick={setChosen} />
       )}
     </section>
   );
 }
 
-function OperationList({ entries, query, onPick }: { entries: OpEntry[]; query: string; onPick: (type: string) => void }) {
+function OperationList({ entries, onPick }: { entries: OpEntry[]; onPick: (type: string) => void }) {
   const t = useT();
-  const found = useMemo(() => searchOps(entries, query), [entries, query]);
   if (entries.length === 0) return null;
-  if (found.length === 0) return <p className="muted">{t("opPanel.noResults")}</p>;
   return (
     <ul className="op-list">
-      {found.map((e) => (
+      {entries.filter((e) => !OUT_OF_LIST.has(e.type)).map((e) => (
         <li key={e.type}>
           <button type="button" className="op-item" onClick={() => onPick(e.type)}>
             <strong>{e.label}</strong>
@@ -217,7 +210,13 @@ function OperationForm({
     setApplying(true);
     setProblem(null);
     editor.operate(operation, entry.destructive).then(
-      () => {
+      (made) => {
+        if (made) {
+          push("info", t("opPanel.tableMade", { name: made.name }));
+          onClose();
+          useUi.getState().setPanel("tables");
+          return;
+        }
         push("info", t("opPanel.done"));
         onClose();
       },
@@ -258,7 +257,7 @@ function OperationForm({
       </Button>
       {entry.descriptor.targets.includes("sheet_range") && !entry.descriptor.extra_inputs ? (
         <AddToTool type={entry.type} schemaVersion={SCHEMA_VERSION} label={entry.label}
-          params={operation.params as Json} columns={columns} />
+          params={operation.params as Json} columns={columns} catalog={catalog} />
       ) : null}
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftInputs, leaves, makeStep, runValue } from "./toolDraft";
+import { draftInputs, leafLabel, leafValue, leaves, makeStep, runValue } from "./toolDraft";
 
 const params = { keys: [{ column: "شهر", order: "asc" }], has_header: true, limit: 5 };
 
@@ -36,5 +36,26 @@ describe("tool draft", () => {
     expect(runValue("007")).toBe("007");
     expect(runValue("true")).toBe(true);
     expect(runValue("تهران")).toBe("تهران");
+  });
+});
+
+describe("plain names for the values of a step", () => {
+  const catalog = {
+    "ops.sort.params.has_header.title": "ردیف اول عنوان ستون‌هاست",
+    "ops.sort.params.keys.items.column.title": "ستون",
+    "ops.filter.params.where.op.title": "نوع مقایسه",
+    "ops.filter.params.where.op.options.gt": "بزرگ‌تر از",
+  };
+  it("uses the catalog title, then any operation's title for the same name, then the name itself", () => {
+    expect(leafLabel(catalog, "sort", ["has_header"])).toBe("ردیف اول عنوان ستون‌هاست");
+    expect(leafLabel(catalog, "filter", ["where", "op"])).toBe("نوع مقایسه");
+    expect(leafLabel(catalog, "other", ["has_header"])).toBe("ردیف اول عنوان ستون‌هاست");
+    expect(leafLabel({}, "x", ["keys", 0, "sort_order"])).toBe("sort order");
+  });
+  it("says yes or no for switches and the option's label for choices", () => {
+    const words = { yes: "بله", no: "خیر" };
+    expect(leafValue(catalog, "sort", ["has_header"], true, words)).toBe("بله");
+    expect(leafValue(catalog, "filter", ["where", "op"], "gt", words)).toBe("بزرگ‌تر از");
+    expect(leafValue(catalog, "filter", ["where", "op"], "zz", words)).toBe("zz");
   });
 });

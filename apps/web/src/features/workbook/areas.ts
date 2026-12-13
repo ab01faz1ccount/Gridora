@@ -28,9 +28,6 @@ export const TASK_ICONS: Record<TaskKey, IconName> = {
   export: "export", print: "export", tools: "tools", prices: "tools", textbox: "structure",
 };
 
-/** Tasks that open the task search on a word instead of a panel of their own ("pivot" opens the pivot form itself). */
-export const SEARCH_TASKS: Partial<Record<TaskKey, string>> = { group: "group" };
-
 export function readArea(): AreaKey {
   const v = readChoice("area");
   return (AREA_KEYS as readonly string[]).includes(v ?? "") ? (v as AreaKey) : "data";

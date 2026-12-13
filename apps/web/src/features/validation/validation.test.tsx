@@ -90,7 +90,7 @@ describe("drop-down lists", () => {
     start([]);
     page();
     const user = userEvent.setup();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("validation"));
     await user.type(await screen.findByLabelText("Allowed values, one per line"), " red \n\ngreen{enter}blue ");
     await user.click(screen.getByRole("button", { name: "Make this a drop-down list" }));
@@ -101,7 +101,7 @@ describe("drop-down lists", () => {
   it("does not offer a list where the sheet has none, and shows what a bad value would be", async () => {
     start([{ kind: "whole", ranges: [rng(0, 0, 9, 0)], operator: "between", formula1: "1", formula2: "10", editable: false }]);
     page();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     expect(screen.queryByRole("combobox", { name: "Choose from the list" })).toBeNull();
   });
 });
@@ -125,7 +125,7 @@ describe("tick-box cells", () => {
     start([]);
     page();
     const user = userEvent.setup();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("validation"));
     await user.click(await screen.findByRole("tab", { name: "Tick box" }));
     await user.click(screen.getByRole("button", { name: "Make these tick boxes" }));

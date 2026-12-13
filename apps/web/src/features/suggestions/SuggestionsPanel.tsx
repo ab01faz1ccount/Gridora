@@ -72,8 +72,14 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge
     setShowHidden(false);
   };
   const all = q.data?.suggestions ?? [];
-  const shown = all.filter((s) => showHidden || !hidden.has(suggestionKey(s)));
+  // one date card for every calendar and every column (the form has the choices), not one per column found
+  const jalaliCols = all.filter((s) => s.rule === "jalali_dates").flatMap((s) => s.columns);
+  const shown = all.filter((s) => s.rule !== "jalali_dates" && (showHidden || !hidden.has(suggestionKey(s))));
   const hiddenCount = all.filter((s) => hidden.has(suggestionKey(s))).length;
+  const openCalendar = () => {
+    setOpSeed({ type: "convert_calendar", params: jalaliCols[0] ? { column: jalaliCols[0], direction: "from_jalali", on_error: "null" } : {} });
+    setPanel("operations");
+  };
   const open = (s: Suggestion) => {
     setOpSeed({ type: s.operation, params: s.params });
     setPanel("operations");
@@ -94,6 +100,12 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge
           <Button onClick={unmerge} disabled={unmerging}>{t("health.merges.open")}</Button>
         </div>
       ) : null}
+      <div className="op-item" role="group" aria-label={t("health.calendar.title")}>
+        <strong>{t("health.calendar.title")}</strong>
+        <span>{t(jalaliCols.length ? "health.calendar.found" : "health.calendar.reason", { count: num(jalaliCols.length) })}</span>
+        {jalaliCols.length ? <span className="muted"><bdi>{jalaliCols.join("، ")}</bdi></span> : null}
+        <Button onClick={openCalendar}>{t("health.calendar.open")}</Button>
+      </div>
       {kinds.map((kind) => {
         const list = (audit.data?.issues ?? []).filter((i) => i.kind === kind);
         return (
@@ -113,7 +125,7 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge
       {audit.data?.truncated ? <p className="muted">{t("audit.truncated")}</p> : null}
       {q.isPending ? <p className="muted" role="status">{t("health.checking")}</p> : null}
       {q.isError ? <p role="alert">{t(errorKey(q.error))}</p> : null}
-      {q.data && shown.length === 0 ? <p role="status">{t("health.clean")}</p> : null}
+      {q.data && shown.length === 0 && jalaliCols.length === 0 ? <p role="status">{t("health.clean")}</p> : null}
       {q.data && shown.length > 0 ? (
         <>
           <p role="status">{t("health.found", { count: num(shown.length), rows: num(q.data.rows) })}</p>

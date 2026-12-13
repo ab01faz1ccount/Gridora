@@ -31,13 +31,13 @@ let posted: unknown = null;
 let unmergePosted: unknown = null;
 let merged = 0;
 
-function start(result: unknown) {
+function start(result: unknown, extraOps: unknown[] = []) {
   mockApi({
     "GET /workbooks/w1": () => ok(WORKBOOK),
     "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () =>
       ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
     "GET /documents/w1/history?limit=100": () => ok([]),
-    "GET /operations": () => ok([DESCRIPTOR]),
+    "GET /operations": () => ok([DESCRIPTOR, ...extraOps]),
     "GET /operations/i18n?locale=en": () => ok(CATALOG),
     "POST /documents/w1/suggestions": (req: unknown) => { posted = req; return ok(result); },
     "GET /workbooks/w1/sheets/s1/merges?limit=1": () => ok({ total: merged, ranges: [] }),
@@ -68,7 +68,7 @@ describe("data health", () => {
   it("lists what could be improved, with a plain reason and the counts", async () => {
     start(FOUND);
     page();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("health"));
     expect(await screen.findByText("Remove duplicate rows")).toBeInTheDocument();
     expect(screen.getByText("12 rows are exact repeats of another row.")).toBeInTheDocument();
@@ -79,16 +79,27 @@ describe("data health", () => {
   it("says so when the data is tidy", async () => {
     start({ rows: 5, sampled: false, suggestions: [] });
     page();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("health"));
     expect(await screen.findByText(/Nothing to fix was found/)).toBeInTheDocument();
+  });
+
+  it("offers one date conversion for every Jalali column, not one card per column", async () => {
+    const jal = (c: string) => ({ rule: "jalali_dates", operation: "convert_calendar", params: { column: c, direction: "from_jalali" }, columns: [c], score: 0.7, evidence: { n: 5, share: 1 } });
+    start({ rows: 9, sampled: false, suggestions: [jal("a"), jal("b"), jal("c")] },
+      [{ ...DESCRIPTOR, type: "convert_calendar", label: "ops.convert_calendar.label", description: "ops.convert_calendar.description" }]);
+    page();
+    await screen.findByRole("button", { name: "Work with data" });
+    act(() => useUi.getState().setPanel("health"));
+    expect(await screen.findAllByRole("button", { name: "Open the date form" })).toHaveLength(1);
+    expect(await screen.findByText(/3 Jalali date columns found/)).toBeInTheDocument();
   });
 
   it("opening a suggestion shows the usual operation form with its parameters filled in", async () => {
     start(FOUND);
     page();
     const user = userEvent.setup();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("health"));
     await user.click(await screen.findByRole("button", { name: "Open this task" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Apply" })).toBeInTheDocument());
@@ -104,7 +115,7 @@ describe("merged cells in the data health panel", () => {
     start({ rows: 5, sampled: false, suggestions: [] });
     page();
     const user = userEvent.setup();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("health"));
     expect(await screen.findByText(/3 merged ranges in this sheet/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Unmerge and fill" }));
@@ -115,7 +126,7 @@ describe("merged cells in the data health panel", () => {
   it("shows nothing about merges when there are none", async () => {
     start({ rows: 5, sampled: false, suggestions: [] });
     page();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("health"));
     await screen.findByText(/Nothing to fix was found/);
     expect(screen.queryByRole("button", { name: "Unmerge and fill" })).toBeNull();
@@ -154,7 +165,7 @@ describe("formula check in the data health panel", () => {
       }),
     });
     page();
-    await screen.findByRole("searchbox");
+    await screen.findByRole("button", { name: "Work with data" });
     act(() => useUi.getState().setPanel("health"));
     expect(await screen.findByText("A typed number among formulas")).toBeInTheDocument();
     expect(screen.getByText(/1 cell\(s\) hold a typed number/)).toBeInTheDocument();
