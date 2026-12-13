@@ -1,6 +1,6 @@
 import type { Cell } from "@contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogs } from "@/i18n";
@@ -8,6 +8,7 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { err, mockApi, ok } from "@/test/mockApi";
 import { WorkbookPage } from "./WorkbookPage";
+import { openHub, pickTask } from "@/test/hub";
 
 const fa = catalogs.fa;
 const SHEET = { id: "s1", name: "Sheet1", index: 0, visible: "visible", row_count: 50, col_count: 5, rtl: false };
@@ -185,8 +186,7 @@ describe("WorkbookPage editing", () => {
     const user = userEvent.setup();
     page();
     await ready();
-    await user.click(screen.getByRole("tab", { name: "Review" }));
-    await user.click(screen.getByRole("button", { name: "History" }));
+    await pickTask(user, "History");
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Sort A to Z");
     expect(items[0]).toHaveTextContent("undone");
@@ -209,7 +209,7 @@ describe("WorkbookPage rows and columns", () => {
     const user = userEvent.setup();
     page();
     await ready();
-    await user.click(screen.getByRole("button", { name: catalogs.en["structure.label"] }));
+    await pickTask(user, catalogs.en["structure.label"]);
     await user.click(await screen.findByRole("button", { name: catalogs.en["structure.insertRowAbove"] }));
     const structure = (c: { method: string; path: string }) => c.method === "POST" && c.path.endsWith("/structure");
     await waitFor(() => expect(api.calls.some(structure)).toBe(true));
@@ -229,7 +229,7 @@ describe("WorkbookPage rows and columns", () => {
     const user = userEvent.setup();
     page();
     await ready();
-    await user.click(screen.getByRole("button", { name: catalogs.en["structure.label"] }));
+    await pickTask(user, catalogs.en["structure.label"]);
     await user.click(await screen.findByRole("button", { name: catalogs.en["structure.deleteCols"] }));
     await waitFor(() => expect(useUi.getState().toasts.map((t) => t.text)).toEqual([catalogs.en["error.reason.structure_unsupported"]]));
   });
@@ -253,7 +253,8 @@ describe("WorkbookPage header filter", () => {
     expect(document.getElementById("gv-1-0")).toBeNull();
     expect(document.getElementById("gv-2-0")).toBeNull();
     expect(document.getElementById("gv-3-0")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Filter" })).toHaveAttribute("aria-pressed", "true");
+    const hub = await openHub(userEvent.setup());
+    expect(within(hub).getByRole("button", { name: /^Filter( |$)/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("the Filter button turns a filter on over the region around the cursor, and off again", async () => {
@@ -270,11 +271,10 @@ describe("WorkbookPage header filter", () => {
     const user = userEvent.setup();
     page();
     await ready();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Filter" })).toBeEnabled());
-    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await pickTask(user, "Filter");
     await waitFor(() => expect(screen.getAllByRole("button", { name: /Filter column/ })).toHaveLength(2));
     expect(api.calls.find((c) => c.method === "PUT")!.body).toEqual({ filter: { range: FILTER.range, columns: {} } });
-    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await pickTask(user, "Filter");
     await waitFor(() => expect(screen.queryAllByRole("button", { name: /Filter column/ })).toHaveLength(0));
     expect(api.calls.filter((c) => c.method === "PUT").at(-1)!.body).toEqual({ filter: null });
   });
@@ -283,50 +283,61 @@ describe("WorkbookPage header filter", () => {
     mockApi(base);
     page();
     await ready();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Filter" })).toBeDisabled());
+    const hub = await openHub(userEvent.setup());
+    await waitFor(() => expect(within(hub).getByRole("button", { name: /^Filter( |$)/ })).toBeDisabled());
   });
 });
 
-describe("WorkbookPage areas", () => {
-  it("shows the tasks of one area at a time and remembers the chosen area", async () => {
+describe("WorkbookPage: Work with data", () => {
+  it("one button opens every task, grouped, and the format bar is always there", async () => {
     server();
     const user = userEvent.setup();
-    const { unmount } = page("data");
+    page();
     await ready();
-    expect(screen.getByRole("tab", { name: "Data" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "Find" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist", { name: "Areas" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Charts" })).toBeNull();
-    await user.click(screen.getByRole("tab", { name: "Analyze" }));
-    expect(screen.getByRole("button", { name: "Charts" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pivot table" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Find" })).toBeNull();
-    expect(localStorage.getItem("gridora.area")).toBe("analyze");
-    unmount();
-    vi.restoreAllMocks();
+    expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+    const hub = await openHub(user);
+    for (const name of ["Charts", "Find", "History", "Tools"]) {
+      expect(within(hub).getByRole("button", { name: new RegExp(`^${name}( |$)`) })).toBeInTheDocument();
+    }
+    expect(within(hub).getByRole("region", { name: "Analyze" })).toBeInTheDocument();
   });
 
-  it("the Format area holds the format bar, and arrow keys move between the tabs", async () => {
+  it("Ctrl+K opens it, typing narrows the list, Enter runs the first match and Esc closes", async () => {
     server();
     const user = userEvent.setup();
-    page("data");
+    page();
     await ready();
-    expect(screen.queryByRole("toolbar", { name: "Format cells" })).toBeNull();
-    await user.click(screen.getByRole("tab", { name: "Format" }));
-    expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
-    screen.getByRole("tab", { name: "Format" }).focus();
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Review" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Review" })).toHaveFocus();
-    await user.keyboard("{Home}");
-    expect(screen.getByRole("tab", { name: "Data" })).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{Control>}k{/Control}");
+    const hub = await screen.findByRole("dialog", { name: "Work with data" });
+    await user.keyboard("find");
+    expect(within(hub).queryByRole("button", { name: /^Charts/ })).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog", { name: "Work with data" })).toBeNull();
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument(); // the Find bar
+  });
+
+  it("arrow keys move through the rows and a word with no match says so", async () => {
+    server();
+    const user = userEvent.setup();
+    page();
+    await ready();
+    const hub = await openHub(user);
+    await user.keyboard("{ArrowDown}");
+    expect(hub.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.hasAttribute("data-hub-item")).toBe(true);
+    await user.click(within(hub).getByRole("searchbox"));
+    await user.keyboard("zzzz");
+    expect(within(hub).getByText(/Nothing matches/)).toBeInTheDocument();
   });
 
   it("tools and charts open as a popup in the middle, not a side panel", async () => {
     server();
     const user = userEvent.setup();
-    page("share");
+    page();
     await ready();
-    await user.click(screen.getByRole("button", { name: "Tools" }));
+    await pickTask(user, "Tools");
     const dialog = await screen.findByRole("dialog", { name: "Saved tools" });
     expect(dialog).toBeInTheDocument();
     expect(document.querySelector(".wbs-panel")).toBeNull();

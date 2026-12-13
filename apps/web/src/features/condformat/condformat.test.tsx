@@ -6,6 +6,7 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { mockApi, ok, type Call, type Handler } from "@/test/mockApi";
 import { WorkbookPage } from "../workbook/WorkbookPage";
+import { pickTask } from "@/test/hub";
 
 const SHEET = { id: "s1", name: "Sheet1", index: 0, visible: "visible", row_count: 50, col_count: 5, rtl: false };
 const WORKBOOK = { id: "w1", file_id: "f1", name: "book", sheets: [SHEET], defined_names: [], date_system: "1900" };
@@ -80,7 +81,7 @@ describe("colour rules", () => {
     start([RULE, SCALE]);
     page();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Colour rules" }));
+    await pickTask(user, "Colour rules");
     expect(await screen.findByText("Greater than 8")).toBeInTheDocument();
     expect(screen.getByText(/kept as in the file/)).toBeInTheDocument();
     const apply = screen.getByRole("button", { name: "Add this rule" });
@@ -101,7 +102,7 @@ describe("colour rules", () => {
     start([RULE]);
     page();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Colour rules" }));
+    await pickTask(user, "Colour rules");
     await user.click(await screen.findByRole("button", { name: "Remove the rules here" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({ rule: null });

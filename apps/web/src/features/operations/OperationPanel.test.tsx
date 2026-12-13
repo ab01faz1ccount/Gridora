@@ -93,7 +93,7 @@ describe("warnings that carry a fix", () => {
 });
 
 describe("one button for the tasks, and results that are new tables", () => {
-  it("has no search box in the page or the panel, and the group button opens its own form", async () => {
+  it("has no search box on the page; the hub lists the operations and a group operation opens its own form", async () => {
     const user = userEvent.setup();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     mockApi({
@@ -105,12 +105,11 @@ describe("one button for the tasks, and results that are new tables", () => {
       "GET /operations/i18n?locale=en": () => ok({ ...CATALOG, "ops.group_aggregate.label": "Group and summarize", "ops.group_aggregate.description": "Groups rows" }),
     });
     render(<QueryClientProvider client={qc}><WorkbookPage id="w1" /></QueryClientProvider>);
-    await user.click(await screen.findByRole("button", { name: "Work with data" }));
-    expect(await screen.findByRole("button", { name: /Remove duplicates/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Work with data" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Close panel" }));
-    await user.click(screen.getByRole("tab", { name: "Analyze" }));
-    await user.click(screen.getByRole("button", { name: "Group and total" }));
+    await user.click(screen.getByRole("button", { name: "Work with data" }));
+    expect(await screen.findByRole("button", { name: /Remove duplicates/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Group and summarize/ }));
     expect(await screen.findByRole("heading", { name: "Group and summarize" })).toBeInTheDocument();
   });
 
