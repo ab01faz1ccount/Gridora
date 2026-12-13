@@ -1,0 +1,87 @@
+/* Design tokens: the single source for spacing, type, radius, shadow, layers, motion and status colours.
+   Colours of the brand (lime on ink, paper sheet) stay in app.css; this file adds what was missing so that
+   every component picks from one scale instead of a number of its own. Logical properties only elsewhere. */
+:root {
+  /* spacing scale (4px base) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* radius */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-pill: 999px;
+
+  /* type scale (Vazirmatn; sizes in rem so zoom works) */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.625rem;
+  --lh-tight: 1.4;
+  --lh-body: 1.7;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+
+  /* control sizes: one height per size so rows of mixed controls line up */
+  --h-sm: 28px;
+  --h-md: 34px;
+  --h-lg: 44px;
+
+  /* layers (never write a z-index number in a component) */
+  --z-grid: 1;
+  --z-sticky: 10;
+  --z-panel: 20;
+  --z-menu: 60;
+  --z-overlay: 100;
+  --z-toast: 200;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+
+  /* focus: one visible ring everywhere */
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--hi);
+
+  /* elevation (dark chrome) */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.55);
+
+  /* status colours: text on its own soft background, both themes checked for contrast */
+  --ok: #86e08a;
+  --ok-bg: rgba(134, 224, 138, 0.12);
+  --info: #8ec5ff;
+  --info-bg: rgba(142, 197, 255, 0.12);
+  --warn: #ffd98a;
+  --warn-bg-soft: rgba(255, 217, 138, 0.12);
+  --bad: #ff8a80;
+  --bad-bg: rgba(255, 138, 128, 0.12);
+}
+:root[data-theme="light"] {
+  --shadow-1: 0 1px 2px rgba(10, 10, 10, 0.1);
+  --shadow-2: 0 6px 18px rgba(10, 10, 10, 0.12);
+  --shadow-3: 0 18px 48px rgba(10, 10, 10, 0.18);
+  --ok: #1d6b2a;
+  --ok-bg: #e5f4e6;
+  --info: #14507f;
+  --info-bg: #e3f0fb;
+  --warn: #7a4b00;
+  --warn-bg-soft: #fff4d6;
+  --bad: #b42318;
+  --bad-bg: #fdeceb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
