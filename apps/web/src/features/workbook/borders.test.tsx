@@ -6,6 +6,7 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { mockApi, ok, type Call } from "@/test/mockApi";
 import { WorkbookPage } from "./WorkbookPage";
+import { pickTask } from "@/test/hub";
 
 const SHEET = { id: "s1", name: "Sheet1", index: 0, visible: "visible", row_count: 50, col_count: 5, rtl: false };
 const WORKBOOK = { id: "w1", file_id: "f1", name: "book", sheets: [SHEET], defined_names: [], date_system: "1900" };
@@ -43,7 +44,7 @@ describe("borders panel", () => {
   it("applies a preset with a line and colour to the selection in one request", async () => {
     page();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Borders" }));
+    await pickTask(user, "Borders");
     await user.selectOptions(await screen.findByLabelText("Where"), "outer");
     await user.selectOptions(screen.getByLabelText("Line"), "thick");
     await user.selectOptions(screen.getByLabelText("Colour"), "red");
@@ -58,7 +59,7 @@ describe("borders panel", () => {
   it("offers no line or colour for 'No borders'", async () => {
     page();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Borders" }));
+    await pickTask(user, "Borders");
     await user.selectOptions(await screen.findByLabelText("Where"), "none");
     expect(screen.queryByLabelText("Line")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Apply borders" }));

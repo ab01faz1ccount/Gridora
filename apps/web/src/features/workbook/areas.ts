@@ -1,7 +1,6 @@
-// The five areas of the workbook screen (docs/PROBLEMS_PLAN.md P9). Each task keeps its plain-language name; the
-// areas only decide where a button lives. "format" has no buttons of its own: it shows the format bar.
+// Groups of tasks shown in the "Work with data" hub (WorkHub.tsx). Each task keeps its plain-language name; the groups
+// only decide the heading it sits under. There are no tabs any more: one button opens everything.
 import type { IconName } from "@/components/icons";
-import { readChoice, writeChoice } from "@/state/prefs";
 
 export const AREA_KEYS = ["data", "analyze", "format", "review", "share"] as const;
 export type AreaKey = (typeof AREA_KEYS)[number];
@@ -28,11 +27,14 @@ export const TASK_ICONS: Record<TaskKey, IconName> = {
   export: "export", print: "export", tools: "tools", prices: "tools", textbox: "structure",
 };
 
-export function readArea(): AreaKey {
-  const v = readChoice("area");
-  return (AREA_KEYS as readonly string[]).includes(v ?? "") ? (v as AreaKey) : "data";
+
+export interface AreaTask {
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  disabled?: boolean;
+  title?: string;
 }
 
-export function writeArea(a: AreaKey): void {
-  writeChoice("area", a);
-}
+/** Tasks that are really data operations: the hub lists them from the operation catalog instead. */
+export const OPERATION_TASKS: readonly TaskKey[] = ["operations", "pivot", "group"];

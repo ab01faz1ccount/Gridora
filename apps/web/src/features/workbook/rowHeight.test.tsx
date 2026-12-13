@@ -6,6 +6,7 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { mockApi, ok, type Call } from "@/test/mockApi";
 import { WorkbookPage } from "./WorkbookPage";
+import { pickTask } from "@/test/hub";
 
 const SHEET = { id: "s1", name: "Sheet1", index: 0, visible: "visible", row_count: 50, col_count: 5, rtl: false };
 const WORKBOOK = { id: "w1", file_id: "f1", name: "book", sheets: [SHEET], defined_names: [], date_system: "1900" };
@@ -49,7 +50,7 @@ describe("row heights", () => {
   it("sets the height of the selected row from the panel, in points, as one request", async () => {
     page();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Row height" }));
+    await pickTask(user, "Row height");
     const box = await screen.findByLabelText("Height (points)");
     expect(box).toHaveValue("30");
     await user.clear(box);
@@ -62,7 +63,7 @@ describe("row heights", () => {
   it("refuses a height outside 4-409 and can go back to the default height", async () => {
     page();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Row height" }));
+    await pickTask(user, "Row height");
     const box = await screen.findByLabelText("Height (points)");
     await user.clear(box);
     await user.type(box, "900");

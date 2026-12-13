@@ -6,6 +6,7 @@ import { errorKey } from "@/api/errors";
 import { useWorkbook } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { PanelModal } from "@/components/PanelModal";
 import { Grid, type GridHandle } from "@/grid/Grid";
 import { sheetDataSource } from "@/grid/datasource";
@@ -16,8 +17,8 @@ import { allBounds, boundsOf, single, type FillPlan, type Selection } from "@/gr
 import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
-import { AreaBar, type AreaTask } from "./AreaBar";
-import { readArea, writeArea, type AreaKey, type TaskKey } from "./areas";
+import { WorkHub } from "./WorkHub";
+import type { AreaTask, TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
 import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
@@ -192,11 +193,7 @@ function WorkbookView({
   const healthCount = useHealthCount(editor.workbookId, sheet);
   const [finding, setFinding] = useState(false);
   const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
-  const [area, setAreaState] = useState<AreaKey>(readArea);
-  const setArea = (a: AreaKey) => {
-    setAreaState(a);
-    writeArea(a);
-  };
+  const [hub, setHub] = useState(false);
   const gridRef = useRef<GridHandle>(null);
   // Ctrl+F (by physical key, so also on a Persian layout) opens Find instead of the browser's own
   useEffect(() => {
@@ -204,6 +201,9 @@ function WorkbookView({
       if ((e.ctrlKey || e.metaKey) && e.code === "KeyF" && !e.shiftKey) {
         e.preventDefault();
         setFinding(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyK" && !e.shiftKey) {
+        e.preventDefault();
+        setHub(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -494,23 +494,28 @@ function WorkbookView({
   return (
     <>
       <header className="wbs-top">
-        <span className="spacer" />
         <h1 className="wbs-name"><bdi>{name}</bdi></h1>
-        <Button disabled={!ed.canUndo} onClick={undo} title={ed.canUndo ? t("shell.undo") : t("shell.undoDisabled")}
-          aria-label={t("shell.undo")}>↶</Button>
-        <Button disabled={!ed.canRedo} onClick={redo} title={ed.canRedo ? t("shell.redo") : t("shell.redoDisabled")}
-          aria-label={t("shell.redo")}>↷</Button>
-      </header>
-      <div className="wbs-task">
+        <span className="wbs-save muted" role="status">
+          {ed.pending > 0 ? t("shell.saveSaving") : ed.failed ? t("shell.saveError") : ed.canUndo ? t("shell.saveSaved") : ""}
+        </span>
+        <Button variant="ghost" icon disabled={!ed.canUndo} onClick={undo} title={ed.canUndo ? t("shell.undo") : t("shell.undoDisabled")}
+          aria-label={t("shell.undo")}><Icon name="undo" className="icon-mirror" /></Button>
+        <Button variant="ghost" icon disabled={!ed.canRedo} onClick={redo} title={ed.canRedo ? t("shell.redo") : t("shell.redoDisabled")}
+          aria-label={t("shell.redo")}><Icon name="redo" className="icon-mirror" /></Button>
         {activeCell?.v?.k === "err" ? (
-          <Button onClick={() => setPanel("explain")}>{t("explain.why")}</Button>
+          <Button size="sm" onClick={() => setPanel("explain")}>{t("explain.why")}</Button>
         ) : null}
         {healthCount > 0 ? (
-          <Button onClick={() => setPanel(panel === "health" ? null : "health")} aria-pressed={panel === "health"}>
+          <Button size="sm" onClick={() => setPanel(panel === "health" ? null : "health")} aria-pressed={panel === "health"}>
             {t("health.badge", { count: healthCount })}
           </Button>
         ) : null}
-      </div>
+        <span className="spacer" />
+        <Button variant="primary" onClick={() => setHub(true)} aria-haspopup="dialog" title={t("hub.search")}>
+          <Icon name="tools" />
+          {t("hub.title")}
+        </Button>
+      </header>
       {choice ? (
         <PanelModal label={choice === "freeze" ? t("freeze.label") : t("structure.label")} onClose={() => setChoice(null)}>
           <h2>{choice === "freeze" ? t("freeze.label") : t("structure.label")}</h2>
@@ -629,9 +634,13 @@ function WorkbookView({
           <Button onClick={() => editor.dismissConflict()}>{t("common.dismiss")}</Button>
         </div>
       ) : null}
-      <AreaBar area={area} onArea={setArea} tasks={tasks}>
-        <FormatBar look={look} onChange={format} onAuto={autoFunction} onMerge={() => mergeCells(false)} />
-      </AreaBar>
+      <FormatBar look={look} onChange={format} onAuto={autoFunction} onMerge={() => mergeCells(false)} />
+      {hub ? (
+        <WorkHub tasks={tasks} onClose={() => setHub(false)} onOperation={(type) => {
+          useUi.getState().setOpSeed({ type, params: {} });
+          setPanel("operations");
+        }} />
+      ) : null}
       {mergeAsk ? (
         <div className="wbs-conflict" role="alertdialog" aria-label={t("merge.confirmTitle")}>
           <div>
@@ -688,9 +697,7 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-status" role="status" aria-label={t("shell.statusBar")}>
-        <span className="muted">
-          {ed.pending > 0 ? t("shell.saveSaving") : ed.failed ? t("shell.saveError") : ed.canUndo ? t("shell.saveSaved") : ""}
-        </span>
+        <span />
         {multi && sum.count > 0 ? (
           <span>
             {t("status.summary", {
