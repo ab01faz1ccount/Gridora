@@ -3,7 +3,7 @@ import type { Implementation } from "@/api/client";
 
 export interface Toast {
   id: number;
-  kind: "error" | "info";
+  kind: "error" | "info" | "success";
   text: string;
 }
 

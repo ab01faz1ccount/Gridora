@@ -5,6 +5,7 @@ import { LoginPage } from "@/features/auth/LoginPage";
 import { WorkbookPage } from "@/features/workbook/WorkbookPage";
 import { WorkspaceDetailPage } from "@/features/workspaces/WorkspaceDetailPage";
 import { ChartPage } from "@/features/charts/ChartPage";
+import { DesignPage } from "@/features/design/DesignPage";
 import { HomePage } from "@/features/home/HomePage";
 import { WorkspacesPage } from "@/features/workspaces/WorkspacesPage";
 import { Toasts } from "@/components/Toasts";
@@ -43,6 +44,7 @@ export function App() {
         {route.name === "workbook" ? <WorkbookPage id={route.id} />
           : route.name === "chart" ? <ChartPage workbookId={route.id} chartId={route.chartId} />
           : route.name === "account" ? <AccountPage />
+          : route.name === "design" ? <DesignPage />
           : route.name === "workspace" ? <WorkspaceDetailPage id={route.id} />
           : route.name === "workspaces" ? <WorkspacesPage />
           : <HomePage />}
