@@ -13,7 +13,7 @@ export interface LibraryTarget {
   hasContent: boolean;
 }
 
-const GROUPS = ["math", "stats", "text", "date", "logic", "lookup", "fin"] as const;
+const GROUPS = ["math", "stats", "text", "date", "logic", "lookup", "fin", "arr", "eng"] as const;
 
 export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, target, onInsert, onClose }: {
   initialId?: string;
@@ -131,7 +131,8 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
                 <p><bdi dir="ltr" className="fnlib-code">{picked.example.formula}</bdi>
                   {" → "}
                   {picked.example.volatile ? t("fnlib.random") : <bdi>{picked.example.show ? picked.example.show : typeof picked.example.result === "number" ? formatNumber(picked.example.result, digits, 6) : picked.example.result}</bdi>}</p>
-                {picked.cat.startsWith("date.") ? <p className="fnlib-hint">{t("fnlib.calendarNote")}</p> : null}
+                {picked.spill ? <p className="fnlib-hint" role="note">{t("fnlib.spill")}</p> : null}
+              {picked.cat.startsWith("date.") ? <p className="fnlib-hint">{t("fnlib.calendarNote")}</p> : null}
               {picked.example.sample ? (
                   <table className="fnlib-sample" aria-label={t("fnlib.sample")}>
                     <caption className="muted">{t("fnlib.sample")}</caption>

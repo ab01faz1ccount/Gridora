@@ -65,3 +65,18 @@ describe("conditions and values", () => {
     expect(buildFormula(fn("CHOOSE"), ["2", "الف, ب, ج"]).formula).toBe('=CHOOSE(2,"الف","ب","ج")');
   });
 });
+
+describe("arrays and more", () => {
+  it("filters with a range condition", () => {
+    expect(buildFormula(fn("FILTER"), ["A1:A5", "a1:a5>20", ""]).formula).toBe("=FILTER(A1:A5,A1:A5>20)");
+  });
+  it("finds spilling functions by what people say", () => {
+    const u = searchFunctions("حذف تکراری")[0];
+    expect(u?.id).toBe("UNIQUE");
+    expect(u?.spill).toBe(true);
+    expect(searchFunctions("شمسی").some((f) => f.id === "JYEAR")).toBe(true);
+  });
+  it("keeps the quoted unit in a choice", () => {
+    expect(buildFormula(fn("CONVERT"), ["5", '"km"', '"mi"']).formula).toBe('=CONVERT(5,"km","mi")');
+  });
+});

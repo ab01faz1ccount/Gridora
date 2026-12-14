@@ -367,7 +367,7 @@ def _weekend_set(ctx: Any, w: Any) -> set[int]:
              11: {0}, 12: {1}, 13: {2}, 14: {3}, 15: {4}, 16: {5}, 17: {6}}
     if n not in table:
         raise XlRaise(E.NUM)
-    return table[n]
+    return {(d - 1) % 7 for d in table[n]}  # the table counts from Sunday; the string form and the callers count from Monday
 
 
 def _wk(s: int, d1904: bool) -> int:
