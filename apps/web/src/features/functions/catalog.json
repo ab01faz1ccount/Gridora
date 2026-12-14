@@ -155,6 +155,72 @@
    "group": "مالی",
    "fa": "استهلاک",
    "en": "Finance: depreciation"
+  },
+  {
+   "id": "math.more",
+   "group": "ریاضی",
+   "fa": "مثلثات و توابع ویژه",
+   "en": "Math: more trig and special"
+  },
+  {
+   "id": "stats.more",
+   "group": "آمار",
+   "fa": "رتبه، چارک و پیش‌بینی",
+   "en": "Stats: percentiles and forecast"
+  },
+  {
+   "id": "stats.norm",
+   "group": "آمار",
+   "fa": "توزیع نرمال و احتمال",
+   "en": "Stats: normal and probability"
+  },
+  {
+   "id": "text.code",
+   "group": "متن",
+   "fa": "کد حروف و متن ویژه",
+   "en": "Text: codes and special"
+  },
+  {
+   "id": "date.jalali",
+   "group": "تاریخ",
+   "fa": "تقویم شمسی",
+   "en": "Date: Jalali calendar"
+  },
+  {
+   "id": "date.more",
+   "group": "تاریخ",
+   "fa": "روز کاری و روز ۳۶۰",
+   "en": "Date: working days"
+  },
+  {
+   "id": "lookup.more",
+   "group": "جست‌وجو",
+   "fa": "ارجاع و انتخاب پیشرفته",
+   "en": "Lookup: references"
+  },
+  {
+   "id": "arr.make",
+   "group": "آرایه",
+   "fa": "ساخت و مرتب‌کردن",
+   "en": "Arrays: make and sort"
+  },
+  {
+   "id": "arr.shape",
+   "group": "آرایه",
+   "fa": "برش و چیدمان",
+   "en": "Arrays: shape"
+  },
+  {
+   "id": "eng.base",
+   "group": "مهندسی",
+   "fa": "تبدیل مبنا و بیت",
+   "en": "Engineering: bases and bits"
+  },
+  {
+   "id": "eng.unit",
+   "group": "مهندسی",
+   "fa": "تبدیل واحد",
+   "en": "Engineering: units"
   }
  ],
  "functions": [
@@ -5192,6 +5258,2782 @@
    },
    "kw": [
     "استهلاک"
+   ]
+  },
+  {
+   "id": "ASIN",
+   "cat": "math.more",
+   "fa": "آرک‌سینوس",
+   "en": "Arcsine",
+   "sum": "زاویه‌ای (به رادیان) که سینوسش این عدد است.",
+   "sum_en": "The angle (radians) whose sine is the number.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ASIN(0.5)",
+    "result": 0.523599
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ACOS",
+   "cat": "math.more",
+   "fa": "آرک‌کسینوس",
+   "en": "Arccosine",
+   "sum": "زاویه‌ای (به رادیان) که کسینوسش این عدد است.",
+   "sum_en": "The angle (radians) whose cosine is the number.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ACOS(0.5)",
+    "result": 1.047198
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ATAN",
+   "cat": "math.more",
+   "fa": "آرک‌تانژانت",
+   "en": "Arctangent",
+   "sum": "زاویه‌ای (به رادیان) که تانژانتش این عدد است.",
+   "sum_en": "The angle (radians) whose tangent is the number.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ATAN(0.5)",
+    "result": 0.463648
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "SINH",
+   "cat": "math.more",
+   "fa": "سینوس هیپربولیک",
+   "en": "Hyperbolic sine",
+   "sum": "سینوس هیپربولیک عدد.",
+   "sum_en": "Hyperbolic sine.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=SINH(0.5)",
+    "result": 0.521095
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "COSH",
+   "cat": "math.more",
+   "fa": "کسینوس هیپربولیک",
+   "en": "Hyperbolic cosine",
+   "sum": "کسینوس هیپربولیک عدد.",
+   "sum_en": "Hyperbolic cosine.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=COSH(0.5)",
+    "result": 1.127626
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "TANH",
+   "cat": "math.more",
+   "fa": "تانژانت هیپربولیک",
+   "en": "Hyperbolic tangent",
+   "sum": "تانژانت هیپربولیک عدد.",
+   "sum_en": "Hyperbolic tangent.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=TANH(0.5)",
+    "result": 0.462117
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ATAN2",
+   "cat": "math.more",
+   "fa": "زاویه‌ی نقطه",
+   "en": "Atan2",
+   "sum": "زاویه‌ی یک نقطه (x و y) نسبت به محور افقی به رادیان.",
+   "sum_en": "Angle of a point from the x axis.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "y",
+     "en": "y"
+    }
+   ],
+   "example": {
+    "formula": "=ATAN2(1,1)",
+    "result": 0.785398
+   },
+   "kw": [
+    "مثلثات",
+    "زاویه"
+   ]
+  },
+  {
+   "id": "SEC",
+   "cat": "math.more",
+   "fa": "سکانت",
+   "en": "Secant",
+   "sum": "یک تقسیم بر کسینوس زاویه (به رادیان).",
+   "sum_en": "1 / cosine.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زاویه (رادیان)",
+     "en": "Angle"
+    }
+   ],
+   "example": {
+    "formula": "=SEC(1)",
+    "result": 1.850816
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "CSC",
+   "cat": "math.more",
+   "fa": "کسکانت",
+   "en": "Cosecant",
+   "sum": "یک تقسیم بر سینوس زاویه (به رادیان).",
+   "sum_en": "1 / sine.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زاویه (رادیان)",
+     "en": "Angle"
+    }
+   ],
+   "example": {
+    "formula": "=CSC(1)",
+    "result": 1.188395
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "COT",
+   "cat": "math.more",
+   "fa": "کتانژانت",
+   "en": "Cotangent",
+   "sum": "یک تقسیم بر تانژانت زاویه (به رادیان).",
+   "sum_en": "1 / tangent.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زاویه (رادیان)",
+     "en": "Angle"
+    }
+   ],
+   "example": {
+    "formula": "=COT(1)",
+    "result": 0.642093
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "CEILING.MATH",
+   "cat": "math.more",
+   "fa": "گرد به بالا (مضرب)",
+   "en": "Ceiling (math)",
+   "sum": "عدد را به نزدیک‌ترین مضرب بالاتر گرد می‌کند.",
+   "sum_en": "Rounds up to a multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple",
+     "hint": "خالی = ۱",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=CEILING.MATH(23,5)",
+    "result": 25
+   },
+   "kw": [
+    "سقف"
+   ]
+  },
+  {
+   "id": "FLOOR.MATH",
+   "cat": "math.more",
+   "fa": "گرد به پایین (مضرب)",
+   "en": "Floor (math)",
+   "sum": "عدد را به نزدیک‌ترین مضرب پایین‌تر گرد می‌کند.",
+   "sum_en": "Rounds down to a multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple",
+     "hint": "خالی = ۱",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FLOOR.MATH(23,5)",
+    "result": 20
+   },
+   "kw": [
+    "کف"
+   ]
+  },
+  {
+   "id": "FACTDOUBLE",
+   "cat": "math.more",
+   "fa": "فاکتوریل دوتایی",
+   "en": "Double factorial",
+   "sum": "حاصل‌ضرب عددهای هم‌ردیف (۷×۵×۳×۱ برای ۷).",
+   "sum_en": "Product of every second number.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=FACTDOUBLE(7)",
+    "result": 105
+   },
+   "kw": [
+    "فاکتوریل"
+   ]
+  },
+  {
+   "id": "COMBINA",
+   "cat": "math.more",
+   "fa": "ترکیب با تکرار",
+   "en": "Combinations with repetition",
+   "sum": "تعداد انتخاب‌ها وقتی تکرار مجاز است.",
+   "sum_en": "Combinations when repeats are allowed.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد کل",
+     "en": "Total"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد انتخاب",
+     "en": "Chosen"
+    }
+   ],
+   "example": {
+    "formula": "=COMBINA(4,2)",
+    "result": 10
+   },
+   "kw": [
+    "ترکیب"
+   ]
+  },
+  {
+   "id": "SQRTPI",
+   "cat": "math.more",
+   "fa": "ریشه‌ی عدد در پی",
+   "en": "Square root of n·pi",
+   "sum": "ریشه‌ی دوم (عدد × π).",
+   "sum_en": "Square root of (number × pi).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=SQRTPI(2)",
+    "result": 2.506628
+   }
+  },
+  {
+   "id": "ARABIC",
+   "cat": "math.more",
+   "fa": "رومی به عدد",
+   "en": "Roman to number",
+   "sum": "عدد رومی (مثل XIV) را به عدد معمولی تبدیل می‌کند.",
+   "sum_en": "Converts a Roman numeral to a number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد رومی",
+     "en": "Roman numeral"
+    }
+   ],
+   "example": {
+    "formula": "=ARABIC(\"XIV\")",
+    "result": 14
+   },
+   "kw": [
+    "رومی"
+   ]
+  },
+  {
+   "id": "BASE",
+   "cat": "math.more",
+   "fa": "عدد در مبنای دیگر",
+   "en": "Base",
+   "sum": "عدد را در یک مبنا (مثلاً ۲ یا ۱۶) به صورت متن می‌نویسد.",
+   "sum_en": "Writes a number in another base.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مبنا",
+     "en": "Base",
+     "hint": "بین ۲ تا ۳۶"
+    }
+   ],
+   "example": {
+    "formula": "=BASE(255,16)",
+    "result": "FF"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "DECIMAL",
+   "cat": "math.more",
+   "fa": "متن مبنا به عدد",
+   "en": "From base",
+   "sum": "متنِ یک عدد در مبنای دیگر را به عدد معمولی برمی‌گرداند.",
+   "sum_en": "Converts text in a base to a number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "number",
+     "fa": "مبنا",
+     "en": "Base"
+    }
+   ],
+   "example": {
+    "formula": "=DECIMAL(\"FF\",16)",
+    "result": 255
+   },
+   "kw": [
+    "مبنا"
+   ]
+  },
+  {
+   "id": "RANK",
+   "cat": "stats.more",
+   "fa": "رتبه",
+   "en": "Rank",
+   "sum": "رتبه‌ی یک عدد را در فهرست می‌گوید (۱ = بزرگ‌ترین).",
+   "sum_en": "The rank of a number in a list.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست",
+     "en": "List"
+    },
+    {
+     "kind": "choice",
+     "fa": "ترتیب",
+     "en": "Order",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "از بزرگ به کوچک"
+      },
+      {
+       "v": "1",
+       "fa": "از کوچک به بزرگ"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=RANK(30,A1:A5)",
+    "sample": true,
+    "result": 3
+   },
+   "kw": [
+    "رتبه‌بندی",
+    "اول"
+   ]
+  },
+  {
+   "id": "RANK.AVG",
+   "cat": "stats.more",
+   "fa": "رتبه (میانگین برابرها)",
+   "en": "Rank (average)",
+   "sum": "مثل رتبه، اما برای عددهای برابر میانگین رتبه‌ها را می‌دهد.",
+   "sum_en": "Rank, averaging ties.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست",
+     "en": "List"
+    },
+    {
+     "kind": "choice",
+     "fa": "ترتیب",
+     "en": "Order",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "از بزرگ به کوچک"
+      },
+      {
+       "v": "1",
+       "fa": "از کوچک به بزرگ"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=RANK.AVG(4,D1:D5)",
+    "sample": true,
+    "result": 3.5
+   },
+   "kw": [
+    "رتبه"
+   ]
+  },
+  {
+   "id": "PERCENTILE",
+   "cat": "stats.more",
+   "fa": "صدک",
+   "en": "Percentile",
+   "sum": "عددی که مثلاً ۹۰٪ داده‌ها از آن کوچک‌ترند.",
+   "sum_en": "The value below which a share of the data falls.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "number",
+     "fa": "درصد",
+     "en": "Share",
+     "hint": "بین ۰ و ۱؛ مثلاً ۹۰٪ یا 0.9"
+    }
+   ],
+   "example": {
+    "formula": "=PERCENTILE(A1:A5,90%)",
+    "sample": true,
+    "result": 46
+   },
+   "kw": [
+    "درصدی",
+    "صدک"
+   ]
+  },
+  {
+   "id": "QUARTILE",
+   "cat": "stats.more",
+   "fa": "چارک",
+   "en": "Quartile",
+   "sum": "چارک‌های داده‌ها (کم‌ترین، ۲۵٪، میانه، ۷۵٪، بیش‌ترین).",
+   "sum_en": "The quartiles of the data.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "choice",
+     "fa": "کدام چارک",
+     "en": "Which",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "کم‌ترین"
+      },
+      {
+       "v": "1",
+       "fa": "چارک اول (۲۵٪)"
+      },
+      {
+       "v": "2",
+       "fa": "میانه"
+      },
+      {
+       "v": "3",
+       "fa": "چارک سوم (۷۵٪)"
+      },
+      {
+       "v": "4",
+       "fa": "بیش‌ترین"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=QUARTILE(A1:A5,1)",
+    "sample": true,
+    "result": 20
+   },
+   "kw": [
+    "چارک"
+   ]
+  },
+  {
+   "id": "PERCENTRANK",
+   "cat": "stats.more",
+   "fa": "جایگاه درصدی",
+   "en": "Percent rank",
+   "sum": "یک عدد در چند درصد از داده‌ها پایین‌تر قرار دارد.",
+   "sum_en": "The relative standing of a value.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Value"
+    }
+   ],
+   "example": {
+    "formula": "=PERCENTRANK(A1:A5,30)",
+    "sample": true,
+    "result": 0.5
+   },
+   "kw": [
+    "درصد رتبه"
+   ]
+  },
+  {
+   "id": "MODE",
+   "cat": "stats.more",
+   "fa": "پرتکرارترین",
+   "en": "Mode",
+   "sum": "عددی که بیشتر از همه تکرار شده است.",
+   "sum_en": "The most frequent number.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=MODE(D1:D5)",
+    "sample": true,
+    "result": 4
+   },
+   "kw": [
+    "نما",
+    "تکرار"
+   ]
+  },
+  {
+   "id": "VAR",
+   "cat": "stats.more",
+   "fa": "واریانس (نمونه)",
+   "en": "Variance",
+   "sum": "میزان پراکندگی داده‌ها؛ برای یک نمونه از جامعه.",
+   "sum_en": "Spread of a sample.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=VAR(A1:A5)",
+    "sample": true,
+    "result": 250
+   },
+   "kw": [
+    "پراکندگی"
+   ]
+  },
+  {
+   "id": "VARP",
+   "cat": "stats.more",
+   "fa": "واریانس (کل جامعه)",
+   "en": "Variance (population)",
+   "sum": "میزان پراکندگی وقتی همه‌ی داده‌ها را دارید.",
+   "sum_en": "Spread of a whole population.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=VARP(A1:A5)",
+    "sample": true,
+    "result": 200
+   },
+   "kw": [
+    "پراکندگی"
+   ]
+  },
+  {
+   "id": "STDEV",
+   "cat": "stats.more",
+   "fa": "انحراف معیار (نمونه)",
+   "en": "Standard deviation",
+   "sum": "انحراف معیار برای یک نمونه.",
+   "sum_en": "Standard deviation of a sample.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=STDEV(A1:A5)",
+    "sample": true,
+    "result": 15.811388
+   },
+   "kw": [
+    "پراکندگی",
+    "sd"
+   ]
+  },
+  {
+   "id": "STDEVP",
+   "cat": "stats.more",
+   "fa": "انحراف معیار (کل جامعه)",
+   "en": "Standard deviation (population)",
+   "sum": "انحراف معیار وقتی همه‌ی داده‌ها را دارید.",
+   "sum_en": "Standard deviation of a whole population.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=STDEVP(A1:A5)",
+    "sample": true,
+    "result": 14.142136
+   },
+   "kw": [
+    "پراکندگی",
+    "sd"
+   ]
+  },
+  {
+   "id": "PEARSON",
+   "cat": "stats.more",
+   "fa": "همبستگی",
+   "en": "Correlation",
+   "sum": "همبستگیِ دو ستون عدد (از ‎-۱ تا ۱).",
+   "sum_en": "Correlation between two lists.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "First"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=PEARSON(A1:A5,C1:C5)",
+    "sample": true,
+    "result": 1
+   },
+   "kw": [
+    "همبستگی",
+    "رابطه"
+   ]
+  },
+  {
+   "id": "FORECAST",
+   "cat": "stats.more",
+   "fa": "پیش‌بینی",
+   "en": "Forecast",
+   "sum": "با یک خط روند، مقدار y را برای یک x تازه پیش‌بینی می‌کند.",
+   "sum_en": "Predicts y for a new x along a trend line.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x تازه",
+     "en": "New x"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون y (معلوم)",
+     "en": "Known y"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون x (معلوم)",
+     "en": "Known x"
+    }
+   ],
+   "example": {
+    "formula": "=FORECAST(6,A1:A5,C1:C5)",
+    "sample": true,
+    "result": 60
+   },
+   "kw": [
+    "پیش‌بینی",
+    "روند"
+   ]
+  },
+  {
+   "id": "SKEW.P",
+   "cat": "stats.more",
+   "fa": "چولگی",
+   "en": "Skewness",
+   "sum": "میزان نامتقارن بودن داده‌ها.",
+   "sum_en": "How lopsided the data is.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=SKEW.P(D1:D5)",
+    "sample": true,
+    "result": -0.912871
+   },
+   "kw": [
+    "چولگی"
+   ]
+  },
+  {
+   "id": "NORMDIST",
+   "cat": "stats.norm",
+   "fa": "توزیع نرمال",
+   "en": "Normal distribution",
+   "sum": "احتمالِ توزیع نرمال برای یک عدد با میانگین و انحراف معیار مشخص.",
+   "sum_en": "The normal distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Value"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Standard deviation"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این عدد)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=NORMDIST(42,40,1.5,TRUE)",
+    "result": 0.908789
+   },
+   "kw": [
+    "نرمال",
+    "گاوسی"
+   ]
+  },
+  {
+   "id": "NORMSDIST",
+   "cat": "stats.norm",
+   "fa": "توزیع نرمال استاندارد",
+   "en": "Standard normal",
+   "sum": "احتمال تجمعی توزیع نرمال استاندارد (میانگین ۰ و انحراف ۱).",
+   "sum_en": "Standard normal cumulative probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "z",
+     "en": "z"
+    }
+   ],
+   "example": {
+    "formula": "=NORMSDIST(1)",
+    "result": 0.841345
+   },
+   "kw": [
+    "نرمال",
+    "z"
+   ]
+  },
+  {
+   "id": "NORMINV",
+   "cat": "stats.norm",
+   "fa": "معکوس توزیع نرمال",
+   "en": "Normal inverse",
+   "sum": "عددی که احتمال تجمعی داده‌شده را می‌دهد.",
+   "sum_en": "The value for a cumulative probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Standard deviation"
+    }
+   ],
+   "example": {
+    "formula": "=NORMINV(0.9,40,1.5)",
+    "result": 41.922327
+   },
+   "kw": [
+    "نرمال"
+   ]
+  },
+  {
+   "id": "NORMSINV",
+   "cat": "stats.norm",
+   "fa": "معکوس نرمال استاندارد",
+   "en": "Standard normal inverse",
+   "sum": "z متناظر با یک احتمال تجمعی.",
+   "sum_en": "z for a cumulative probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability"
+    }
+   ],
+   "example": {
+    "formula": "=NORMSINV(0.975)",
+    "result": 1.959964
+   },
+   "kw": [
+    "z",
+    "نرمال"
+   ]
+  },
+  {
+   "id": "POISSON",
+   "cat": "stats.norm",
+   "fa": "توزیع پواسون",
+   "en": "Poisson",
+   "sum": "احتمال رخ‌دادن چند رویداد در یک بازه‌ی زمانی.",
+   "sum_en": "Poisson probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد رویداد",
+     "en": "Events"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین رویداد",
+     "en": "Mean"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "FALSE",
+       "fa": "احتمال دقیق"
+      },
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=POISSON(2,3,FALSE)",
+    "result": 0.224042
+   },
+   "kw": [
+    "پواسون"
+   ]
+  },
+  {
+   "id": "BINOMDIST",
+   "cat": "stats.norm",
+   "fa": "توزیع دوجمله‌ای",
+   "en": "Binomial",
+   "sum": "احتمال چند موفقیت در چند بار آزمایش.",
+   "sum_en": "Binomial probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد موفقیت",
+     "en": "Successes"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد آزمایش",
+     "en": "Trials"
+    },
+    {
+     "kind": "number",
+     "fa": "احتمال موفقیت",
+     "en": "Probability"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "FALSE",
+       "fa": "احتمال دقیق"
+      },
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=BINOMDIST(3,10,0.5,FALSE)",
+    "result": 0.117187
+   },
+   "kw": [
+    "دوجمله‌ای"
+   ]
+  },
+  {
+   "id": "EXPONDIST",
+   "cat": "stats.norm",
+   "fa": "توزیع نمایی",
+   "en": "Exponential",
+   "sum": "احتمال در توزیع نمایی (مثلاً زمان انتظار).",
+   "sum_en": "Exponential distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Value"
+    },
+    {
+     "kind": "number",
+     "fa": "نرخ",
+     "en": "Rate"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=EXPONDIST(1,2,TRUE)",
+    "result": 0.864665
+   },
+   "kw": [
+    "نمایی"
+   ]
+  },
+  {
+   "id": "CONFIDENCE",
+   "cat": "stats.norm",
+   "fa": "فاصله‌ی اطمینان",
+   "en": "Confidence",
+   "sum": "نصفِ پهنای فاصله‌ی اطمینان برای میانگین.",
+   "sum_en": "Half-width of a confidence interval.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا",
+     "en": "Alpha",
+     "hint": "مثلاً 0.05 برای ۹۵٪ اطمینان"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Standard deviation"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد نمونه",
+     "en": "Sample size"
+    }
+   ],
+   "example": {
+    "formula": "=CONFIDENCE(0.05,2.5,50)",
+    "result": 0.692952
+   },
+   "kw": [
+    "اطمینان"
+   ]
+  },
+  {
+   "id": "CHAR",
+   "cat": "text.code",
+   "fa": "حرف از کد",
+   "en": "Character from code",
+   "sum": "حرفی را که کدش داده شده می‌نویسد.",
+   "sum_en": "The character for a code.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "کد",
+     "en": "Code"
+    }
+   ],
+   "example": {
+    "formula": "=CHAR(65)",
+    "result": "A"
+   },
+   "kw": [
+    "کد"
+   ]
+  },
+  {
+   "id": "CODE",
+   "cat": "text.code",
+   "fa": "کد حرف",
+   "en": "Code of character",
+   "sum": "کدِ اولین حرف یک متن.",
+   "sum_en": "The code of the first character.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    }
+   ],
+   "example": {
+    "formula": "=CODE(\"A\")",
+    "result": 65
+   },
+   "kw": [
+    "کد"
+   ]
+  },
+  {
+   "id": "UNICHAR",
+   "cat": "text.code",
+   "fa": "حرف یونیکد از کد",
+   "en": "Unicode character",
+   "sum": "حرفِ یونیکد با کدِ داده‌شده (شامل فارسی).",
+   "sum_en": "The Unicode character for a code.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "کد",
+     "en": "Code"
+    }
+   ],
+   "example": {
+    "formula": "=UNICHAR(1587)",
+    "result": "س"
+   },
+   "kw": [
+    "یونیکد"
+   ]
+  },
+  {
+   "id": "UNICODE",
+   "cat": "text.code",
+   "fa": "کد یونیکد حرف",
+   "en": "Unicode code",
+   "sum": "کد یونیکد اولین حرف.",
+   "sum_en": "The Unicode code of the first character.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    }
+   ],
+   "example": {
+    "formula": "=UNICODE(\"س\")",
+    "result": 1587
+   },
+   "kw": [
+    "یونیکد"
+   ]
+  },
+  {
+   "id": "CLEAN",
+   "cat": "text.code",
+   "fa": "حذف نویسه‌های نامرئی",
+   "en": "Clean",
+   "sum": "نویسه‌های کنترلی و نامرئیِ متن را پاک می‌کند.",
+   "sum_en": "Removes non-printing characters.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    }
+   ],
+   "example": {
+    "formula": "=CLEAN(\"سلام\")",
+    "result": "سلام"
+   },
+   "kw": [
+    "پاک‌سازی"
+   ]
+  },
+  {
+   "id": "NUMBERVALUE",
+   "cat": "text.code",
+   "fa": "متن به عدد (با جداکننده)",
+   "en": "Number from text",
+   "sum": "متن عددی را با جداکننده‌ی اعشار و هزارگان دلخواه به عدد تبدیل می‌کند.",
+   "sum_en": "Converts text to a number with chosen separators.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "text",
+     "fa": "جداکننده‌ی اعشار",
+     "en": "Decimal",
+     "hint": "مثلاً .",
+     "optional": true
+    },
+    {
+     "kind": "text",
+     "fa": "جداکننده‌ی هزارگان",
+     "en": "Group",
+     "hint": "مثلاً ,",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=NUMBERVALUE(\"1,234.5\",\".\",\",\")",
+    "result": 1234.5
+   },
+   "kw": [
+    "تبدیل"
+   ]
+  },
+  {
+   "id": "FIXED",
+   "cat": "text.code",
+   "fa": "عدد با اعشار ثابت",
+   "en": "Fixed",
+   "sum": "عدد را با تعداد اعشار مشخص به متن تبدیل می‌کند.",
+   "sum_en": "Formats a number with fixed decimals.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد اعشار",
+     "en": "Decimals",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FIXED(1234.567,1)",
+    "result": "1,234.6"
+   },
+   "kw": [
+    "اعشار"
+   ]
+  },
+  {
+   "id": "DOLLAR",
+   "cat": "text.code",
+   "fa": "عدد به شکل پول",
+   "en": "Currency text",
+   "sum": "عدد را به صورت پولی (با دو رقم اعشار) به متن تبدیل می‌کند.",
+   "sum_en": "Formats a number as currency text.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد اعشار",
+     "en": "Decimals",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=DOLLAR(1234.5)",
+    "result": "$1,234.50"
+   },
+   "kw": [
+    "پول"
+   ]
+  },
+  {
+   "id": "TEXTSPLIT",
+   "cat": "text.code",
+   "fa": "شکستن متن",
+   "en": "Text split",
+   "sum": "متن را با یک نشانه به چند خانه می‌شکند.",
+   "sum_en": "Splits a text into cells by a delimiter.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "text",
+     "fa": "نشانه",
+     "en": "Delimiter",
+     "hint": "مثلاً ، یا -"
+    }
+   ],
+   "example": {
+    "formula": "=TEXTSPLIT(\"الف-ب-ج\",\"-\")",
+    "result": "الف"
+   },
+   "spill": true,
+   "kw": [
+    "جدا کردن",
+    "تقسیم"
+   ]
+  },
+  {
+   "id": "VALUETOTEXT",
+   "cat": "text.code",
+   "fa": "مقدار به متن",
+   "en": "Value to text",
+   "sum": "هر مقداری را به متن تبدیل می‌کند.",
+   "sum_en": "Turns any value into text.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=VALUETOTEXT(A1)",
+    "sample": true,
+    "result": "10"
+   }
+  },
+  {
+   "id": "JYEAR",
+   "cat": "date.jalali",
+   "fa": "سال شمسی",
+   "en": "Jalali year",
+   "sum": "سالِ شمسیِ یک تاریخ؛ در هر تقویمی کار می‌کند.",
+   "sum_en": "The Jalali year of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=JYEAR(DATE(1405,9,23))",
+    "result": 1405
+   },
+   "kw": [
+    "شمسی",
+    "سال"
+   ]
+  },
+  {
+   "id": "JMONTH",
+   "cat": "date.jalali",
+   "fa": "ماه شمسی",
+   "en": "Jalali month",
+   "sum": "ماهِ شمسیِ یک تاریخ.",
+   "sum_en": "The Jalali month of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=JMONTH(DATE(1405,9,23))",
+    "result": 9
+   },
+   "kw": [
+    "شمسی",
+    "ماه"
+   ]
+  },
+  {
+   "id": "JDAY",
+   "cat": "date.jalali",
+   "fa": "روز شمسی",
+   "en": "Jalali day",
+   "sum": "روزِ ماهِ شمسیِ یک تاریخ.",
+   "sum_en": "The Jalali day of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=JDAY(DATE(1405,9,23))",
+    "result": 23
+   },
+   "kw": [
+    "شمسی",
+    "روز"
+   ]
+  },
+  {
+   "id": "JDATE",
+   "cat": "date.jalali",
+   "fa": "ساخت تاریخ شمسی",
+   "en": "Jalali date",
+   "sum": "از سال و ماه و روز شمسی یک تاریخ می‌سازد؛ در هر تقویمی کار می‌کند.",
+   "sum_en": "Builds a date from Jalali year, month, day.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سال شمسی",
+     "en": "Year"
+    },
+    {
+     "kind": "number",
+     "fa": "ماه",
+     "en": "Month"
+    },
+    {
+     "kind": "number",
+     "fa": "روز",
+     "en": "Day"
+    }
+   ],
+   "example": {
+    "formula": "=JDATE(1405,9,23)",
+    "show": "۱۴۰۵/۰۹/۲۳",
+    "result": 46370
+   },
+   "kw": [
+    "شمسی",
+    "ساخت تاریخ"
+   ]
+  },
+  {
+   "id": "SINCE",
+   "cat": "date.jalali",
+   "fa": "مدت از یک تاریخ",
+   "en": "Since",
+   "sum": "از یک تاریخ تا امروز چند سال (یا ماه یا روز) گذشته؛ مناسب سن.",
+   "sum_en": "Time elapsed since a date, e.g. age.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "choice",
+     "fa": "واحد",
+     "en": "Unit",
+     "choices": [
+      {
+       "v": "\"Y\"",
+       "fa": "سال کامل"
+      },
+      {
+       "v": "\"M\"",
+       "fa": "ماه کامل"
+      },
+      {
+       "v": "\"D\"",
+       "fa": "روز"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SINCE(DATE(1379,3,1),\"Y\")",
+    "volatile": true,
+    "result": 26
+   },
+   "kw": [
+    "سن",
+    "گذشته"
+   ]
+  },
+  {
+   "id": "HYEAR",
+   "cat": "date.jalali",
+   "fa": "سال قمری",
+   "en": "Hijri year",
+   "sum": "سالِ قمریِ (هجری) یک تاریخ.",
+   "sum_en": "The Hijri year of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=HYEAR(DATE(1405,9,23))",
+    "result": 1448
+   },
+   "kw": [
+    "قمری",
+    "هجری"
+   ]
+  },
+  {
+   "id": "HMONTH",
+   "cat": "date.jalali",
+   "fa": "ماه قمری",
+   "en": "Hijri month",
+   "sum": "ماهِ قمریِ یک تاریخ.",
+   "sum_en": "The Hijri month of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=HMONTH(DATE(1405,9,23))",
+    "result": 7
+   },
+   "kw": [
+    "قمری"
+   ]
+  },
+  {
+   "id": "HDAY",
+   "cat": "date.jalali",
+   "fa": "روز قمری",
+   "en": "Hijri day",
+   "sum": "روزِ ماهِ قمریِ یک تاریخ.",
+   "sum_en": "The Hijri day of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=HDAY(DATE(1405,9,23))",
+    "result": 4
+   },
+   "kw": [
+    "قمری"
+   ]
+  },
+  {
+   "id": "TIMEVALUE",
+   "cat": "date.more",
+   "fa": "متن به ساعت",
+   "en": "Time value",
+   "sum": "متنی مثل 14:30 را به زمان واقعی تبدیل می‌کند.",
+   "sum_en": "Converts text like 14:30 to a time.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "مثلاً 14:30"
+    }
+   ],
+   "example": {
+    "formula": "=TIMEVALUE(\"14:30\")",
+    "result": 0.604167
+   },
+   "kw": [
+    "تبدیل"
+   ]
+  },
+  {
+   "id": "DAYS360",
+   "cat": "date.more",
+   "fa": "روز بر پایه‌ی سال ۳۶۰ روزه",
+   "en": "Days (360)",
+   "sum": "فاصله‌ی دو تاریخ به روز، با ماه‌های ۳۰ روزه (حسابداری).",
+   "sum_en": "Days between dates on a 360-day year.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تاریخ پایان",
+     "en": "End",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=DAYS360(DATE(1405,1,1),DATE(1405,7,1))",
+    "result": 182
+   },
+   "kw": [
+    "حسابداری"
+   ]
+  },
+  {
+   "id": "NETWORKDAYS.INTL",
+   "cat": "date.more",
+   "fa": "روز کاری (با هفته‌ی دلخواه)",
+   "en": "Working days (custom week)",
+   "sum": "روز کاری بین دو تاریخ، با انتخاب روزهای تعطیل هفته.",
+   "sum_en": "Working days with custom weekends.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تاریخ پایان",
+     "en": "End",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "choice",
+     "fa": "تعطیلی هفته",
+     "en": "Weekend",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "شنبه و یکشنبه"
+      },
+      {
+       "v": "7",
+       "fa": "جمعه و شنبه"
+      },
+      {
+       "v": "11",
+       "fa": "فقط یکشنبه"
+      },
+      {
+       "v": "17",
+       "fa": "فقط شنبه"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=NETWORKDAYS.INTL(DATE(1405,9,1),DATE(1405,9,30),1)",
+    "result": 21
+   },
+   "kw": [
+    "جمعه",
+    "تعطیل"
+   ]
+  },
+  {
+   "id": "WORKDAY.INTL",
+   "cat": "date.more",
+   "fa": "چند روز کاری بعد (هفته‌ی دلخواه)",
+   "en": "Workday (custom week)",
+   "sum": "بعد از چند روز کاری چه تاریخی می‌شود، با انتخاب روزهای تعطیل هفته.",
+   "sum_en": "A date after working days, custom weekends.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد روز کاری",
+     "en": "Working days"
+    },
+    {
+     "kind": "choice",
+     "fa": "تعطیلی هفته",
+     "en": "Weekend",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "شنبه و یکشنبه"
+      },
+      {
+       "v": "7",
+       "fa": "جمعه و شنبه"
+      },
+      {
+       "v": "11",
+       "fa": "فقط یکشنبه"
+      },
+      {
+       "v": "17",
+       "fa": "فقط شنبه"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=WORKDAY.INTL(DATE(1405,9,23),5,1)",
+    "result": 46377
+   },
+   "kw": [
+    "جمعه",
+    "تعطیل"
+   ]
+  },
+  {
+   "id": "SWITCH",
+   "cat": "lookup.more",
+   "fa": "انتخاب بر اساس مقدار",
+   "en": "Switch",
+   "sum": "مقدار را با چند حالت مقایسه می‌کند و جوابِ اولین حالتِ برابر را می‌دهد.",
+   "sum_en": "Matches a value against cases.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "حالت اول",
+     "en": "Case 1",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "جواب اول",
+     "en": "Result 1",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "حالت دوم",
+     "en": "Case 2",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "جواب دوم",
+     "en": "Result 2",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر هیچ‌کدام نبود",
+     "en": "Default",
+     "hint": "عدد، متن یا آدرس خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SWITCH(C2,1,\"یک\",2,\"دو\",\"نامعلوم\")",
+    "sample": true,
+    "result": "دو"
+   },
+   "kw": [
+    "حالت"
+   ]
+  },
+  {
+   "id": "INDIRECT",
+   "cat": "lookup.more",
+   "fa": "ارجاع از متن",
+   "en": "Indirect",
+   "sum": "آدرسی که به‌صورت متن نوشته شده را به خانه‌ی واقعی تبدیل می‌کند.",
+   "sum_en": "Turns text into a cell reference.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "آدرس به‌صورت متن",
+     "en": "Address text",
+     "hint": "مثلاً A1 یا نام یک خانه"
+    }
+   ],
+   "example": {
+    "formula": "=INDIRECT(\"A3\")",
+    "sample": true,
+    "result": 30
+   },
+   "kw": [
+    "ارجاع"
+   ]
+  },
+  {
+   "id": "ADDRESS",
+   "cat": "lookup.more",
+   "fa": "آدرس خانه به‌صورت متن",
+   "en": "Address",
+   "sum": "از شماره‌ی سطر و ستون، آدرس خانه را می‌سازد.",
+   "sum_en": "Builds a cell address from numbers.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "شماره‌ی سطر",
+     "en": "Row"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی ستون",
+     "en": "Column"
+    }
+   ],
+   "example": {
+    "formula": "=ADDRESS(3,2)",
+    "result": "$B$3"
+   },
+   "kw": [
+    "آدرس"
+   ]
+  },
+  {
+   "id": "HYPERLINK",
+   "cat": "lookup.more",
+   "fa": "پیوند",
+   "en": "Hyperlink",
+   "sum": "متنی می‌سازد که با کلیک به یک نشانی باز می‌شود.",
+   "sum_en": "Makes a clickable link.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "نشانی",
+     "en": "Link",
+     "hint": "مثلاً https://example.com"
+    },
+    {
+     "kind": "text",
+     "fa": "متن نمایشی",
+     "en": "Text",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=HYPERLINK(\"https://example.com\",\"سایت\")",
+    "result": "سایت"
+   },
+   "kw": [
+    "لینک"
+   ]
+  },
+  {
+   "id": "TYPE",
+   "cat": "lookup.more",
+   "fa": "نوع مقدار",
+   "en": "Type",
+   "sum": "نوع محتوای یک خانه را به صورت عدد می‌دهد (۱ عدد، ۲ متن، ۴ درست/نادرست، ۱۶ خطا).",
+   "sum_en": "The kind of value as a number.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=TYPE(B1)",
+    "sample": true,
+    "result": 2
+   }
+  },
+  {
+   "id": "N",
+   "cat": "lookup.more",
+   "fa": "مقدار عددی",
+   "en": "N",
+   "sum": "عدد را همان‌طور و هر چیز دیگر را صفر برمی‌گرداند.",
+   "sum_en": "Number as is, anything else zero.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=N(A1)",
+    "sample": true,
+    "result": 10
+   }
+  },
+  {
+   "id": "NA",
+   "cat": "lookup.more",
+   "fa": "«پیدا نشد» دستی",
+   "en": "NA",
+   "sum": "خطای #N/A می‌سازد؛ برای علامت‌گذاری مقدار نامعلوم.",
+   "sum_en": "Makes a #N/A error.",
+   "args": [],
+   "example": {
+    "formula": "=IFERROR(NA(),\"نامعلوم\")",
+    "result": "نامعلوم"
+   },
+   "kw": [
+    "N/A"
+   ]
+  },
+  {
+   "id": "UNIQUE",
+   "cat": "arr.make",
+   "fa": "مقدارهای یکتا",
+   "en": "Unique",
+   "sum": "تکراری‌ها را حذف می‌کند و هر مقدار را یک بار می‌نویسد.",
+   "sum_en": "Removes duplicates; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=UNIQUE(B1:B5)",
+    "sample": true,
+    "result": "سیب"
+   },
+   "spill": true,
+   "kw": [
+    "تکراری",
+    "یکتا",
+    "حذف تکراری"
+   ]
+  },
+  {
+   "id": "SORT",
+   "cat": "arr.make",
+   "fa": "مرتب‌سازی",
+   "en": "Sort",
+   "sum": "فهرست را مرتب می‌کند.",
+   "sum_en": "Sorts a list; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "ستونِ مبنا",
+     "en": "Sort column",
+     "hint": "خالی = ستون اول",
+     "optional": true
+    },
+    {
+     "kind": "choice",
+     "fa": "ترتیب",
+     "en": "Order",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "صعودی"
+      },
+      {
+       "v": "-1",
+       "fa": "نزولی"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SORT(A1:A5,1,-1)",
+    "sample": true,
+    "result": 50
+   },
+   "spill": true,
+   "kw": [
+    "مرتب",
+    "ترتیب"
+   ]
+  },
+  {
+   "id": "SORTBY",
+   "cat": "arr.make",
+   "fa": "مرتب‌سازی بر اساس ستونی دیگر",
+   "en": "Sort by",
+   "sum": "یک فهرست را بر اساس مقدارهای فهرستی دیگر مرتب می‌کند.",
+   "sum_en": "Sorts one list by another; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "ستونِ مبنا",
+     "en": "Sort by"
+    },
+    {
+     "kind": "choice",
+     "fa": "ترتیب",
+     "en": "Order",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "صعودی"
+      },
+      {
+       "v": "-1",
+       "fa": "نزولی"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SORTBY(B1:B5,A1:A5,-1)",
+    "sample": true,
+    "result": "سیب"
+   },
+   "spill": true,
+   "kw": [
+    "مرتب"
+   ]
+  },
+  {
+   "id": "FILTER",
+   "cat": "arr.make",
+   "fa": "فیلتر",
+   "en": "Filter",
+   "sum": "فقط ردیف‌هایی را نگه می‌دارد که شرط دارند.",
+   "sum_en": "Keeps rows that meet a condition; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "condition",
+     "fa": "شرط",
+     "en": "Condition",
+     "hint": "مثلاً A1:A5>20"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر چیزی نبود",
+     "en": "If empty",
+     "hint": "عدد، متن یا آدرس خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FILTER(A1:A5,A1:A5>20)",
+    "sample": true,
+    "result": 30
+   },
+   "spill": true,
+   "kw": [
+    "فیلتر",
+    "جدا کردن"
+   ]
+  },
+  {
+   "id": "SEQUENCE",
+   "cat": "arr.make",
+   "fa": "دنباله‌ی عدد",
+   "en": "Sequence",
+   "sum": "یک ستون یا جدول از عددهای پشت سر هم می‌سازد.",
+   "sum_en": "Makes a run of numbers; the result spills.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد سطر",
+     "en": "Rows"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد ستون",
+     "en": "Columns",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "شروع",
+     "en": "Start",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "گام",
+     "en": "Step",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SEQUENCE(5)",
+    "result": 1
+   },
+   "spill": true,
+   "kw": [
+    "شماره‌گذاری",
+    "ردیف"
+   ]
+  },
+  {
+   "id": "TRANSPOSE",
+   "cat": "arr.shape",
+   "fa": "جابه‌جایی سطر و ستون",
+   "en": "Transpose",
+   "sum": "سطرها را ستون و ستون‌ها را سطر می‌کند.",
+   "sum_en": "Swaps rows and columns; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=TRANSPOSE(A1:A5)",
+    "sample": true,
+    "result": 10
+   },
+   "spill": true,
+   "kw": [
+    "چرخاندن"
+   ]
+  },
+  {
+   "id": "TAKE",
+   "cat": "arr.shape",
+   "fa": "برداشتن چند سطر",
+   "en": "Take",
+   "sum": "چند سطرِ اول (یا آخر) محدوده را برمی‌دارد.",
+   "sum_en": "Takes first or last rows; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد سطر",
+     "en": "Rows",
+     "hint": "منفی = از آخر"
+    }
+   ],
+   "example": {
+    "formula": "=TAKE(A1:A5,2)",
+    "sample": true,
+    "result": 10
+   },
+   "spill": true,
+   "kw": [
+    "برش"
+   ]
+  },
+  {
+   "id": "DROP",
+   "cat": "arr.shape",
+   "fa": "حذف چند سطر",
+   "en": "Drop",
+   "sum": "چند سطرِ اول (یا آخر) محدوده را کنار می‌گذارد.",
+   "sum_en": "Drops first or last rows; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد سطر",
+     "en": "Rows",
+     "hint": "منفی = از آخر"
+    }
+   ],
+   "example": {
+    "formula": "=DROP(A1:A5,2)",
+    "sample": true,
+    "result": 30
+   },
+   "spill": true,
+   "kw": [
+    "برش"
+   ]
+  },
+  {
+   "id": "VSTACK",
+   "cat": "arr.shape",
+   "fa": "چسباندن زیر هم",
+   "en": "Stack vertically",
+   "sum": "چند محدوده را زیر هم می‌چسباند.",
+   "sum_en": "Stacks ranges vertically; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ها",
+     "en": "Ranges",
+     "hint": "چند محدوده با ویرگول",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=VSTACK(A1:A2,C1:C2)",
+    "sample": true,
+    "result": 10
+   },
+   "spill": true,
+   "kw": [
+    "ترکیب"
+   ]
+  },
+  {
+   "id": "HSTACK",
+   "cat": "arr.shape",
+   "fa": "چسباندن کنار هم",
+   "en": "Stack horizontally",
+   "sum": "چند محدوده را کنار هم می‌چسباند.",
+   "sum_en": "Stacks ranges side by side; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ها",
+     "en": "Ranges",
+     "hint": "چند محدوده با ویرگول",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=HSTACK(A1:A2,C1:C2)",
+    "sample": true,
+    "result": 10
+   },
+   "spill": true,
+   "kw": [
+    "ترکیب"
+   ]
+  },
+  {
+   "id": "TOCOL",
+   "cat": "arr.shape",
+   "fa": "همه در یک ستون",
+   "en": "To column",
+   "sum": "همه‌ی خانه‌های یک محدوده را در یک ستون می‌ریزد.",
+   "sum_en": "Flattens a range into one column; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=TOCOL(A1:B2)",
+    "sample": true,
+    "result": 10
+   },
+   "spill": true,
+   "kw": [
+    "ستون"
+   ]
+  },
+  {
+   "id": "TOROW",
+   "cat": "arr.shape",
+   "fa": "همه در یک سطر",
+   "en": "To row",
+   "sum": "همه‌ی خانه‌های یک محدوده را در یک سطر می‌ریزد.",
+   "sum_en": "Flattens a range into one row; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=TOROW(A1:B2)",
+    "sample": true,
+    "result": 10
+   },
+   "spill": true,
+   "kw": [
+    "سطر"
+   ]
+  },
+  {
+   "id": "CHOOSECOLS",
+   "cat": "arr.shape",
+   "fa": "انتخاب ستون‌ها",
+   "en": "Choose columns",
+   "sum": "فقط ستون‌های مورد نظر محدوده را برمی‌دارد.",
+   "sum_en": "Picks columns of a range; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی ستون",
+     "en": "Column"
+    }
+   ],
+   "example": {
+    "formula": "=CHOOSECOLS(A1:D5,3)",
+    "sample": true,
+    "result": 1
+   },
+   "spill": true,
+   "kw": [
+    "ستون"
+   ]
+  },
+  {
+   "id": "CHOOSEROWS",
+   "cat": "arr.shape",
+   "fa": "انتخاب سطرها",
+   "en": "Choose rows",
+   "sum": "فقط سطرهای مورد نظر محدوده را برمی‌دارد.",
+   "sum_en": "Picks rows of a range; the result spills.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی سطر",
+     "en": "Row"
+    }
+   ],
+   "example": {
+    "formula": "=CHOOSEROWS(A1:D5,2)",
+    "sample": true,
+    "result": 20
+   },
+   "spill": true,
+   "kw": [
+    "سطر"
+   ]
+  },
+  {
+   "id": "DEC2BIN",
+   "cat": "eng.base",
+   "fa": "ده‌دهی به دودویی",
+   "en": "Decimal to binary",
+   "sum": "عدد معمولی را به مبنای ۲ تبدیل می‌کند.",
+   "sum_en": "Decimal to binary.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=DEC2BIN(10)",
+    "result": "1010"
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "BIN2DEC",
+   "cat": "eng.base",
+   "fa": "دودویی به ده‌دهی",
+   "en": "Binary to decimal",
+   "sum": "عدد دودویی را به عدد معمولی تبدیل می‌کند.",
+   "sum_en": "Binary to decimal.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد دودویی",
+     "en": "Binary",
+     "hint": "فقط ۰ و ۱"
+    }
+   ],
+   "example": {
+    "formula": "=BIN2DEC(\"1010\")",
+    "result": 10
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "DEC2HEX",
+   "cat": "eng.base",
+   "fa": "ده‌دهی به شانزده‌شانزدهی",
+   "en": "Decimal to hex",
+   "sum": "عدد معمولی را به مبنای ۱۶ تبدیل می‌کند.",
+   "sum_en": "Decimal to hex.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=DEC2HEX(255)",
+    "result": "FF"
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "HEX2DEC",
+   "cat": "eng.base",
+   "fa": "شانزده‌شانزدهی به ده‌دهی",
+   "en": "Hex to decimal",
+   "sum": "عدد مبنای ۱۶ را به عدد معمولی تبدیل می‌کند.",
+   "sum_en": "Hex to decimal.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مبنای ۱۶",
+     "en": "Hex"
+    }
+   ],
+   "example": {
+    "formula": "=HEX2DEC(\"FF\")",
+    "result": 255
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "DEC2OCT",
+   "cat": "eng.base",
+   "fa": "ده‌دهی به هشت‌هشتی",
+   "en": "Decimal to octal",
+   "sum": "عدد معمولی را به مبنای ۸ تبدیل می‌کند.",
+   "sum_en": "Decimal to octal.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=DEC2OCT(64)",
+    "result": "100"
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "OCT2DEC",
+   "cat": "eng.base",
+   "fa": "هشت‌هشتی به ده‌دهی",
+   "en": "Octal to decimal",
+   "sum": "عدد مبنای ۸ را به عدد معمولی تبدیل می‌کند.",
+   "sum_en": "Octal to decimal.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مبنای ۸",
+     "en": "Octal"
+    }
+   ],
+   "example": {
+    "formula": "=OCT2DEC(\"100\")",
+    "result": 64
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "BITAND",
+   "cat": "eng.base",
+   "fa": "و بیتی",
+   "en": "Bitwise and",
+   "sum": "«و» بیتی دو عدد.",
+   "sum_en": "Bitwise AND.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد اول",
+     "en": "First"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=BITAND(12,10)",
+    "result": 8
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "BITOR",
+   "cat": "eng.base",
+   "fa": "یا بیتی",
+   "en": "Bitwise or",
+   "sum": "«یا» بیتی دو عدد.",
+   "sum_en": "Bitwise OR.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد اول",
+     "en": "First"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=BITOR(12,10)",
+    "result": 14
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "BITXOR",
+   "cat": "eng.base",
+   "fa": "یای انحصاری بیتی",
+   "en": "Bitwise xor",
+   "sum": "«یای انحصاری» بیتی دو عدد.",
+   "sum_en": "Bitwise XOR.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد اول",
+     "en": "First"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=BITXOR(12,10)",
+    "result": 6
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "BITLSHIFT",
+   "cat": "eng.base",
+   "fa": "شیفت بیتی به چپ",
+   "en": "Shift left",
+   "sum": "بیت‌های عدد را چند خانه به چپ می‌برد.",
+   "sum_en": "Shifts bits left.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "چند خانه",
+     "en": "Shift"
+    }
+   ],
+   "example": {
+    "formula": "=BITLSHIFT(3,2)",
+    "result": 12
+   },
+   "kw": [
+    "مبنا",
+    "باینری",
+    "بیت"
+   ]
+  },
+  {
+   "id": "CONVERT",
+   "cat": "eng.unit",
+   "fa": "تبدیل واحد",
+   "en": "Convert",
+   "sum": "مقدار را از یک واحد به واحد دیگر تبدیل می‌کند (طول، وزن، دما، زمان و...).",
+   "sum_en": "Converts between units.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "Value"
+    },
+    {
+     "kind": "choice",
+     "fa": "از واحد",
+     "en": "From",
+     "choices": [
+      {
+       "v": "\"km\"",
+       "fa": "کیلومتر"
+      },
+      {
+       "v": "\"m\"",
+       "fa": "متر"
+      },
+      {
+       "v": "\"cm\"",
+       "fa": "سانتی‌متر"
+      },
+      {
+       "v": "\"mi\"",
+       "fa": "مایل"
+      },
+      {
+       "v": "\"kg\"",
+       "fa": "کیلوگرم"
+      },
+      {
+       "v": "\"g\"",
+       "fa": "گرم"
+      },
+      {
+       "v": "\"lbm\"",
+       "fa": "پوند"
+      },
+      {
+       "v": "\"C\"",
+       "fa": "سانتی‌گراد"
+      },
+      {
+       "v": "\"F\"",
+       "fa": "فارنهایت"
+      },
+      {
+       "v": "\"hr\"",
+       "fa": "ساعت"
+      },
+      {
+       "v": "\"day\"",
+       "fa": "روز"
+      }
+     ]
+    },
+    {
+     "kind": "choice",
+     "fa": "به واحد",
+     "en": "To",
+     "choices": [
+      {
+       "v": "\"km\"",
+       "fa": "کیلومتر"
+      },
+      {
+       "v": "\"m\"",
+       "fa": "متر"
+      },
+      {
+       "v": "\"cm\"",
+       "fa": "سانتی‌متر"
+      },
+      {
+       "v": "\"mi\"",
+       "fa": "مایل"
+      },
+      {
+       "v": "\"kg\"",
+       "fa": "کیلوگرم"
+      },
+      {
+       "v": "\"g\"",
+       "fa": "گرم"
+      },
+      {
+       "v": "\"lbm\"",
+       "fa": "پوند"
+      },
+      {
+       "v": "\"C\"",
+       "fa": "سانتی‌گراد"
+      },
+      {
+       "v": "\"F\"",
+       "fa": "فارنهایت"
+      },
+      {
+       "v": "\"hr\"",
+       "fa": "ساعت"
+      },
+      {
+       "v": "\"day\"",
+       "fa": "روز"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=CONVERT(5,\"km\",\"mi\")",
+    "result": 3.106856
+   },
+   "kw": [
+    "واحد",
+    "کیلومتر",
+    "مایل",
+    "وزن",
+    "دما"
    ]
   }
  ]

@@ -21,6 +21,15 @@ A, B, C, D = [10, 20, 30, 40, 50], ["سیب", "گلابی", "سیب", "گلاب�
 BASE = 20
 
 
+def places(functions: list[dict]) -> dict[str, int]:
+    """Where each example goes: one row each, but a result that spills gets ten rows to itself."""
+    where, row = {}, BASE
+    for fn in functions:
+        where[fn["id"]] = row
+        row += 10 if fn.get("spill") else 1
+    return where
+
+
 def load() -> dict:
     return json.loads(CATALOG.read_text(encoding="utf-8"))
 
@@ -53,17 +62,20 @@ def test_examples_give_the_documented_result():
             f'<row r="{i + 1}"><c r="A{i + 1}"><v>{A[i]}</v></c><c r="B{i + 1}" t="inlineStr"><is><t>{B[i]}</t></is></c>'
             f'<c r="C{i + 1}"><v>{C[i]}</v></c><c r="D{i + 1}"><v>{D[i]}</v></c></row>'
         )
-    for k, fn in enumerate(cat["functions"]):
-        rows.append(f'<row r="{BASE + k}"><c r="A{BASE + k}"><f>{escape(fn["example"]["formula"][1:])}</f></c></row>')
+    where = places(cat["functions"])
+    for fn in cat["functions"]:
+        r = where[fn["id"]]
+        rows.append(f'<row r="{r}"><c r="A{r}"><f>{escape(fn["example"]["formula"][1:])}</f></c></row>')
     import tempfile
 
     with tempfile.TemporaryDirectory() as tmp:
         eng = create_engine({})
         h, wb, _ = eng.import_xlsx(make_xlsx(Path(tmp) / "c.xlsx", sheet_doc("".join(rows))))
         eng.recalculate(h)
-        got = {c.r: c.v for c in eng.get_cells(h, wb.sheets[0].id, Window(row0=BASE - 1, col0=0, rows=len(cat["functions"]) + 1, cols=1)).cells}
-    for k, fn in enumerate(cat["functions"]):
-        v, want = got[BASE - 1 + k], fn["example"].get("result")
+        last = max(where.values())
+        got = {c.r: c.v for c in eng.get_cells(h, wb.sheets[0].id, Window(row0=BASE - 1, col0=0, rows=last - BASE + 2, cols=1)).cells}
+    for fn in cat["functions"]:
+        v, want = got[where[fn["id"]] - 1], fn["example"].get("result")
         assert v is not None and v.k != "err", f"{fn['id']}: {fn['example']['formula']} -> {v}"
         if fn["example"].get("volatile"):
             assert v.k == "num"

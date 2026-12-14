@@ -26,6 +26,8 @@ export interface FnSpec {
   sum_en: string;
   kw?: string[];
   args: FnArg[];
+  /** The result fills several cells next to and below the one it is typed in */
+  spill?: boolean;
   example: { formula: string; result: number | string | null; show?: string; sample?: boolean; volatile?: boolean };
 }
 
