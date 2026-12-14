@@ -51,7 +51,7 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
     assert isinstance(model, PackageModel)
     parts = [replace(p) for p in model.parts]
     by_name = {p.name: p for p in parts}
-    edited = [s for s in state.sheets if s.dirty or s.bulk_rects or s.restructured or s.view_dirty or s.merges_dirty or s.validations_dirty or s.cond_formats_dirty or s.row_heights_dirty]
+    edited = [s for s in state.sheets if not s.added and (s.dirty or s.bulk_rects or s.restructured or s.view_dirty or s.merges_dirty or s.validations_dirty or s.cond_formats_dirty or s.row_heights_dirty)]
     inline = 0
     cf_looks: list[Any] = []
     for sheet in state.sheets:
@@ -70,7 +70,7 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
         part.state = "dirty"
         part.producer = _producer(src, sheet, state, dxf_base, cf_looks)
         inline += _inline_strings(sheet)
-    if edited:
+    if edited or state.sheets_dirty:
         if inline:
             _add(hits, "xlsx.inline_strings", inline)
         formulas_total = sum(_formula_cells(s) for s in state.sheets)
@@ -78,10 +78,12 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
             _formula_findings(state, hits)
             if _set_full_calc(model, parts):
                 _add(hits, "xlsx.full_calc_on_load_set")
-        if _formulas_changed(edited) and _drop_calc_chain(model, parts):
+        if (_formulas_changed(edited) or state.sheets_dirty) and _drop_calc_chain(model, parts):
             _add(hits, "xlsx.calc_chain_dropped")
         for code, h in risks.assess(model, state).items():
             hits[code] = h
+    if state.sheets_dirty:
+        _patch_sheet_list(model, parts, state)
     if state.styles is not None and (state.styles.derived or state.styles.new_codes or cf_looks):
         _patch_styles(model, parts, state, cf_looks)
     if model.kind in ("xlsm", "xltm"):
@@ -282,3 +284,112 @@ def _drop_calc_chain(model: PackageModel, parts: list[Part]) -> bool:
     cdata = model.read(CONTENT_TYPES)
     cp.data, cp.state = re.sub(rb"<Override\b[^>]*calcChain[^>]*/>", b"", cdata), "dirty"
     return True
+
+
+# -- the sheet list (added, deleted, renamed, hidden, moved sheets) --------------------------------------------------
+_SHEET_EL = re.compile(rb"<(\w+:)?sheet\b([^>]*?)/>")
+_SHEETS_BLOCK = re.compile(rb"(<(?:\w+:)?sheets\b[^>]*>)(.*?)(</(?:\w+:)?sheets>)", re.DOTALL)
+WS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
+WS_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
+
+
+def _current(model: PackageModel, parts: list[Part], name: str) -> bytes:
+    part = next(p for p in parts if p.name == name)
+    return part.data if part.data is not None else model.read(name)
+
+
+def _attr(attrs: bytes, name: str) -> str | None:
+    m = re.search(rb'(?:^|\s)(?:\w+:)?' + name.encode() + rb'="([^"]*)"', attrs)
+    return m.group(1).decode() if m else None
+
+
+def _patch_sheet_list(model: PackageModel, parts: list[Part], state: WorkbookState) -> None:
+    """Rewrite <sheets> of workbook.xml (names, order, visibility), the worksheet relationships and content types, drop
+    the parts of deleted sheets and add the parts of new ones. Everything else in workbook.xml stays as it is."""
+    import posixpath
+
+    from ..package.parts import CONTENT_TYPES, rels_name_for
+    from ..package.parts import Part as NewPart
+    from ..xlsx.newpackage import _sheet_chunks
+    from .textenc import xml_escape
+
+    wb_name = model.workbook_part
+    rels_name = model.actual_name(rels_name_for(wb_name)) or rels_name_for(wb_name)
+    wb = _current(model, parts, wb_name)
+    m = _SHEETS_BLOCK.search(wb)
+    if m is None:
+        raise unsupported_workbook("export.sheets_not_patchable", "The sheet list of this workbook cannot be rewritten.")
+    prefix = (re.match(rb"<(\w+:)?", m.group(1)).group(1) or b"").decode()  # type: ignore[union-attr]
+    rels = {r.id: r for r in model.relationships(wb_name)}
+    by_part: dict[str, tuple[str, str]] = {}  # part name -> (sheetId, rId) as the file has them
+    rid_prefix = "r"
+    for el in _SHEET_EL.finditer(m.group(2)):
+        rid = _attr(el.group(2), "id") or ""
+        sid = _attr(el.group(2), "sheetId") or ""
+        mm = re.search(rb"\s(\w+):id=", el.group(2))
+        if mm:
+            rid_prefix = mm.group(1).decode()
+        rel = rels.get(rid)
+        if rel is not None and not rel.external:
+            part = model.actual_name(resolve_target(wb_name, rel.target))
+            if part:
+                by_part[part] = (sid, rid)
+    keep = {s.part_name for s in state.sheets if not s.added}
+    used_ids = {int(v[0]) for v in by_part.values() if v[0].isdigit()}
+    used_rids = set(rels)
+    used_names = {p.name.casefold() for p in parts}
+    elems: list[bytes] = []
+    new_rels: list[bytes] = []
+    new_types: list[bytes] = []
+    added: list[Part] = []
+    for sheet in state.sheets:
+        if sheet.added:
+            n = 1
+            while f"xl/worksheets/sheet{n}.xml".casefold() in used_names:
+                n += 1
+            part = f"xl/worksheets/sheet{n}.xml"
+            used_names.add(part.casefold())
+            sid_n = max(used_ids, default=0) + 1
+            used_ids.add(sid_n)
+            k = 1
+            while f"rId{k}" in used_rids:
+                k += 1
+            rid = f"rId{k}"
+            used_rids.add(rid)
+            sid = str(sid_n)
+            target = posixpath.relpath(part, posixpath.dirname(wb_name) or ".")
+            new_rels.append(f'<Relationship Id="{rid}" Type="{WS_REL}" Target="{target}"/>'.encode())
+            new_types.append(f'<Override PartName="/{part}" ContentType="{WS_TYPE}"/>'.encode())
+            np = NewPart(part, "added")
+            np.producer = (lambda sh=sheet: _sheet_chunks(sh, state))
+            added.append(np)
+        else:
+            sid, rid = by_part[sheet.part_name]
+        st = {"hidden": ' state="hidden"', "very_hidden": ' state="veryHidden"'}.get(sheet.visible, "")
+        elems.append(f'<{prefix}sheet name="{xml_escape(sheet.name)}" sheetId="{sid}"{st} {rid_prefix}:id="{rid}"/>'.encode())
+    out = wb[: m.start()] + m.group(1) + b"".join(elems) + m.group(3) + wb[m.end():]
+    out = re.sub(rb'(<(?:\w+:)?workbookView\b[^>]*?)\s(?:activeTab|firstSheet)="\d+"', rb"\1", out)
+    out = re.sub(rb'(<(?:\w+:)?workbookView\b[^>]*?)\s(?:activeTab|firstSheet)="\d+"', rb"\1", out)
+    wp = next(p for p in parts if p.name == wb_name)
+    wp.data, wp.state = out, "dirty"
+
+    dropped = [n for n in by_part if n not in keep]
+    dropped_rids = {v[1] for n, v in by_part.items() if n not in keep}
+    for p in parts:
+        if p.name in dropped:
+            p.state = "dropped"
+    rd = _current(model, parts, rels_name)
+    for rid in dropped_rids:
+        rd = re.sub(rb'<Relationship\b[^>]*\bId="' + re.escape(rid.encode()) + rb'"[^>]*/>', b"", rd)
+    if new_rels:
+        rd = rd.replace(b"</Relationships>", b"".join(new_rels) + b"</Relationships>")
+    rp = next(p for p in parts if p.name == rels_name)
+    rp.data, rp.state = rd, "dirty"
+    ct = _current(model, parts, CONTENT_TYPES)
+    for dn in dropped:
+        ct = re.sub(rb'<Override\b[^>]*PartName="/' + re.escape(dn.encode()) + rb'"[^>]*/>', b"", ct)
+    if new_types:
+        ct = ct.replace(b"</Types>", b"".join(new_types) + b"</Types>")
+    cp = next(p for p in parts if p.name == CONTENT_TYPES)
+    cp.data, cp.state = ct, "dirty"
+    parts.extend(added)

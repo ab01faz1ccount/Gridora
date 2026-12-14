@@ -30,6 +30,7 @@ from ..db.repos.owned import get_owned
 from ..storage.atomic import move_into_place
 from ..storage.layout import StorageLayout
 from . import history as history_service
+from . import sheet_list as sheet_list_service
 from . import tables as table_service
 from . import workbooks as wb_service
 
@@ -129,6 +130,7 @@ async def save_version(db: AsyncSession, st: Any, owner_id: uuid.UUID, doc_id: s
     )
     row.current_file_id = rec.id
     row.last_saved_seq = await history_service.head_seq(db, row.id)
+    sheet_list_service.mark_saved(row)
     try:
         await db.commit()
     except BaseException:

@@ -40,6 +40,7 @@ from gridora_contracts.models import (
     SetValidationRequest,
     SheetLayout,
     SheetMeta,
+    SheetOpRequest,
     StructureRequest,
     StyleInfo,
     UnmergeRequest,
@@ -702,6 +703,23 @@ async def change_structure(
     result = await history_service.apply_structure(
         db, st.services, st.copies, row, entry, sheet_id, body
     )
+    return ok(request, result)
+
+
+@router.post("/workbooks/{id}/sheet-ops", response_model=Envelope[CellsChangedResult])
+async def change_sheets(
+    id: str, body: SheetOpRequest, request: Request, ctx: Ctx, db: Db
+) -> Envelope[CellsChangedResult]:
+    """Add, rename, show/hide, move or delete a sheet: formulas follow, one history entry
+    (undoable). Workbooks whose names, charts, pivot tables or rules point at the sheet by name
+    are refused (409) with the reason."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    _need_structure(st)
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    result = await history_service.apply_sheet_op(db, st.services, st.copies, row, entry, body)
     return ok(request, result)
 
 

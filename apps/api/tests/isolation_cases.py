@@ -104,6 +104,10 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/structure",
         json={"base_seq": 0, "axis": "row", "op": "insert", "at": 0, "count": 1},
     ),
+    ("POST", "/api/v1/workbooks/{id}/sheet-ops"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/sheet-ops",
+        json={"base_seq": 0, "op": "add", "name": "Other"},
+    ),
     ("GET", "/api/v1/workbooks/{id}/styles"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/styles?ids=0"
     ),

@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.20.0"
+CONTRACT_VERSION = "0.21.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -1108,6 +1108,17 @@ class StructureRequest(_Base):  # v0.8.0
     op: Literal["insert", "delete"]
     at: int = Field(ge=0)  # 0-based index of the first row/column inserted before, or deleted
     count: int = Field(ge=1, le=100_000)
+
+
+class SheetOpRequest(_Base):  # v0.18.0
+    """Change the sheet list: one undoable history entry. `sheet_id` is needed by every op but `add`."""
+
+    base_seq: int
+    op: Literal["rename", "visible", "move", "add", "delete"]
+    sheet_id: Optional[str] = None
+    name: Optional[str] = Field(default=None, max_length=64)  # rename, add
+    visible: Optional[Literal["visible", "hidden"]] = None  # visible
+    to: Optional[int] = Field(default=None, ge=0, le=254)  # move: new 0-based position; add: where to put it (default: last)
 
 
 class CellEditRequest(_Base):

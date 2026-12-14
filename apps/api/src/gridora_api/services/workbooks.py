@@ -19,6 +19,7 @@ from ..db.models import Document, StoredFile, WorkbookRow
 from ..db.repos.owned import get_owned
 from ..storage.layout import StorageLayout
 from . import history as history_service
+from . import sheet_list as sheet_list_service
 from .working_copies import Entry, WorkingCopies
 
 
@@ -143,7 +144,7 @@ async def ensure_open(
     f = await get_owned(db, StoredFile, row.owner_id, str(src_id))
     path = layout.resolve_key(f.storage_key)
     ext, orig_id = _ext(f), str(row.file_id)
-    public_ids = [s["id"] for s in row.meta_json.get("sheets", [])]
+    public_ids = sheet_list_service.file_sheet_ids(row)  # the stored file's sheets, in its order
     replay = await history_service.active_deltas_since(db, row)  # [(seq, Delta)] oldest first
 
     def loader() -> tuple[WorkbookHandle, Workbook, dict[str, str]]:
@@ -183,7 +184,7 @@ def workbook_meta(row: WorkbookRow) -> Workbook:
         {
             k: v
             for k, v in row.meta_json.items()
-            if k not in ("filters", "price_links", "text_boxes")
+            if k not in ("filters", "price_links", "text_boxes", "file_sheets")
         }
     )  # views and price links are kept beside it
 

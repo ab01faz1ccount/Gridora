@@ -31,6 +31,7 @@ from gridora_contracts.models import (
     Operation,
     Range,
     SheetCells,
+    SheetOpRequest,
     SheetRangeTarget,
     SheetStructureDelta,
     StructureRequest,
@@ -47,6 +48,7 @@ from ..core.errors import DomainError
 from ..db.models import HistoryRow, WorkbookRow
 from ..db.repos.owned import parse_id
 from . import price_links as price_link_service
+from . import sheet_list as sheet_list_service
 from .working_copies import Entry, WorkingCopies
 
 DELTA = TypeAdapter(Delta)
@@ -61,7 +63,14 @@ def delta_with_sheet(delta: Delta, mapping: dict[str, str]) -> Delta:
     """Rewrite the sheet id of a delta through `mapping` (public->engine or engine->public)."""
     sid = getattr(delta, "sheet_id", None)
     if isinstance(sid, str) and sid in mapping:
-        return delta.model_copy(update={"sheet_id": mapping[sid]})
+        delta = delta.model_copy(update={"sheet_id": mapping[sid]})
+    if isinstance(delta, SheetStructureDelta) and delta.change.get("lost"):
+        # a deleted sheet's change also names the sheets whose formulas became #REF!
+        change = dict(delta.change)
+        change["lost"] = [
+            {**x, "sheet": mapping.get(x["sheet"], x["sheet"])} for x in change["lost"]
+        ]
+        delta = delta.model_copy(update={"change": change})
     return delta
 
 
@@ -394,7 +403,10 @@ async def record_entry(
 
 
 def adjust_dimensions(row: WorkbookRow, delta: Delta, *, undo: bool) -> None:
-    """Row/column counts follow an insert or delete (and its undo/redo)."""
+    """Row/column counts follow an insert or delete; the sheet list follows a sheet change."""
+    if isinstance(delta, SheetStructureDelta) and delta.change.get("type") == "sheet_op":
+        sheet_list_service.follow(row, delta, undo=undo)
+        return
     if not isinstance(delta, SheetStructureDelta) or delta.change.get("type") != "axis_shift":
         return
     ch = delta.change
@@ -463,6 +475,60 @@ async def apply_structure(
     adjust_dimensions(row, delta, undo=False)
     await commit_or_drop(db, copies, row.id)
     return CellsChangedResult(history_entry=entry_out(h), sheet_id=sheet_id, cells=[])
+
+
+async def apply_sheet_op(
+    db: AsyncSession,
+    services: Services,
+    copies: WorkingCopies,
+    row: WorkbookRow,
+    entry: Entry,
+    req: SheetOpRequest,
+) -> CellsChangedResult:
+    """Add, rename, show/hide, move or delete a sheet: one history entry, undoable."""
+    head = await head_seq(db, row.id)
+    check_base(req.base_seq, head)
+    total = (
+        await db.execute(
+            select(func.count()).select_from(HistoryRow).where(HistoryRow.document_id == row.id)
+        )
+    ).scalar_one()
+    if total >= MAX_HISTORY_ENTRIES:
+        raise DomainError(
+            "operation_conflict",
+            "The undo history is full.",
+            details=[
+                ErrorDetail(code="history.full", message="save the workbook to start a new history")
+            ],
+        )
+    public_ids = {s.id for s in sheet_list_service.sheets_of(row)}
+    if req.op != "add" and (req.sheet_id is None or req.sheet_id not in public_ids):
+        raise DomainError("not_found")
+    change: dict[str, Any] = {"type": "sheet_op", "op": req.op}
+    if req.sheet_id is not None:
+        change["sheet_id"] = entry.to_engine(req.sheet_id)
+    if req.op in ("rename", "add"):
+        change["name"] = req.name or ""
+    if req.op == "visible":
+        change["visible"] = req.visible or ""
+    if req.op == "move":
+        change["to"] = req.to
+    if req.op == "add":
+        change["at"] = req.to
+    engine_delta = await copies.call(
+        entry, cast(StructureEngine, services.engine).apply_structure_change, entry.handle, change
+    )
+    delta = _public_delta(engine_delta, entry)
+    sid = _sheet_of(delta, req.sheet_id or "")
+    op = Operation(
+        type="structure_change",
+        target=SheetRangeTarget(range=Range(sheet_id=sid, r0=0, c0=0, r1=0, c1=0)),
+        params={"sheet_op": req.op},
+    )
+    h = await record_entry(db, copies, row, op, delta, f"history.sheet_{req.op}")
+    adjust_dimensions(row, delta, undo=False)
+    await commit_or_drop(db, copies, row.id)
+    return CellsChangedResult(history_entry=entry_out(h), sheet_id=sid, cells=[])
 
 
 def grow_dimensions(row: WorkbookRow, sheet_id: str, rows: int, cols: int) -> None:
@@ -570,7 +636,7 @@ def meta_workbook(row: WorkbookRow) -> Workbook:
         {
             k: v
             for k, v in row.meta_json.items()
-            if k not in ("filters", "price_links", "text_boxes")
+            if k not in ("filters", "price_links", "text_boxes", "file_sheets")
         }
     )  # views and price links are kept beside it
 

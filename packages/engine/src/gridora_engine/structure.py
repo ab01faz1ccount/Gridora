@@ -288,6 +288,10 @@ def _dump(cell: Cell) -> dict[str, Any]:
 
 # -- public entry points -------------------------------------------------------------------------
 def apply_change(eng: GridoraEngine, wb: WorkbookHandle, change: dict[str, Any]) -> SheetStructureDelta:
+    if change.get("type") == "sheet_op":
+        from .sheetops import apply_op
+
+        return apply_op(eng, wb, change)
     if change.get("type") != "axis_shift":
         raise bad_request("structure.unknown_change", "This kind of structure change is not supported.")
     try:
@@ -316,6 +320,11 @@ def shift_axis(
 
 def apply_structure(eng: GridoraEngine, wb: WorkbookHandle, delta: SheetStructureDelta, inverse: bool) -> None:
     ch = delta.change
+    if ch.get("type") == "sheet_op":
+        from .sheetops import apply_delta
+
+        apply_delta(eng, wb, delta, inverse)
+        return
     if ch.get("type") != "axis_shift":
         raise validation_failed("delta.unsupported_kind", "This kind of change is not supported yet.")
     state = eng._state(wb)
