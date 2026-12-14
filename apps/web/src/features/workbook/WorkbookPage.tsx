@@ -28,6 +28,7 @@ import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { SheetTabs } from "./SheetTabs";
+import { FunctionLibrary } from "@/features/functions/FunctionLibrary";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
 import { TextBoxLayer } from "@/features/textbox/TextBoxLayer";
@@ -59,6 +60,10 @@ import { parseDateText } from "@/i18n/calendars";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
+
+/** The selected cells as an address: B2 or B2:C9. */
+const rangeRef = (b: { r0: number; c0: number; r1: number; c1: number }): string =>
+  `${columnLetters(b.c0)}${b.r0 + 1}` + (b.r0 === b.r1 && b.c0 === b.c1 ? "" : `:${columnLetters(b.c1)}${b.r1 + 1}`);
 
 interface FilterState {
   filter: FilterSpec | null;
@@ -294,9 +299,11 @@ function WorkbookView({
   const priceLinks = usePriceLinks(editor.workbookId, sheet.id, version);
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
+  // With several cells selected the result goes right under them (like AutoSum), not over the data.
   const raw = (void version, cellRaw(cache.getCell(active.r, active.c).cell));
   const b = boundsOf(sel);
   const multi = b.r0 !== b.r1 || b.c0 !== b.c1;
+  const fnTarget = b.r0 === b.r1 && b.c0 === b.c1 ? active : { r: b.r1 + 1, c: b.c0 };
   const sum = (void version, summarize(cache, b));
 
   const qc = useQueryClient();
@@ -468,11 +475,12 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
     operations: { label: t("area.operations"), pressed: panel === "operations", onClick: () => setPanel(panel === "operations" ? null : "operations") },
+    functions: panelTask("functions", t("shell.functions")),
     tables: panelTask("tables", t("shell.tables")),
     filter: { label: t("filter.toggle"), pressed: Boolean(filterSpec), disabled: filterQ.isError,
       title: filterQ.isError ? t("filter.unsupported") : undefined, onClick: () => void toggleFilter() },
@@ -610,6 +618,15 @@ function WorkbookView({
           <SharePanel workbookId={editor.workbookId} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
+      {panel === "functions" ? (
+        <PanelModal label={t("fnlib.title")} onClose={() => { setPanel(null); useUi.getState().setFunctionPick(null); }}>
+          <FunctionLibrary initialId={useUi.getState().functionPick ?? undefined}
+            selectionRef={rangeRef(b)} selectionIsRange={b.r0 !== b.r1 || b.c0 !== b.c1}
+            target={{ ref: `${columnLetters(fnTarget.c)}${fnTarget.r + 1}`, hasContent: fnTarget.r === active.r && fnTarget.c === active.c ? raw !== "" : cellRaw(cache.getCell(fnTarget.r, fnTarget.c).cell) !== "" }}
+            onClose={() => { setPanel(null); useUi.getState().setFunctionPick(null); }}
+            onInsert={(formula) => editor.edit(sheet.id, [editFor(fnTarget.r, fnTarget.c, formula, { calendar })]).catch((e: unknown) => { fail(e); throw e; })} />
+        </PanelModal>
+      ) : null}
       {panel === "rowheight" ? (
         <PanelModal label={t("rowheight.title")} onClose={() => setPanel(null)}>
           <RowHeightPanel first={b.r0} last={Math.min(b.r1, b.r0 + 4999)} current={(() => {
@@ -692,7 +709,8 @@ function WorkbookView({
         </div>
       ) : null}
       <FormatBar look={look} onChange={format} onAuto={autoFunction} onMerge={() => mergeCells(false)} />
-      {hub ? <WorkHub tasks={tasks} onClose={() => setHub(false)} onOperation={openOp} /> : null}
+      {hub ? <WorkHub tasks={tasks} onClose={() => setHub(false)} onOperation={openOp}
+        onFunction={(id) => { useUi.getState().setFunctionPick(id); setPanel("functions"); }} /> : null}
       {ctxMenu ? <ContextMenu x={ctxMenu.x} y={ctxMenu.y} label={ctxMenu.label} entries={ctxMenu.entries} onClose={() => setCtxMenu(null)} /> : null}
       {mergeAsk ? (
         <div className="wbs-conflict" role="alertdialog" aria-label={t("merge.confirmTitle")}>
