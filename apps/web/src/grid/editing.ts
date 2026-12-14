@@ -273,6 +273,11 @@ export class WorkbookEditor {
    * a job (operations, saved tools, a Data Table written into the sheet): one queue, one resync rule.
    */
   write(path: string, body: (baseSeq: number) => unknown, method: "POST" | "PUT" = "POST"): Promise<void> {
+    return this.writeResult(path, body, method).then(() => undefined);
+  }
+
+  /** `write` that also hands back the changed cells' answer (null when a job did the work). */
+  writeResult(path: string, body: (baseSeq: number) => unknown, method: "POST" | "PUT" = "POST"): Promise<CellsChangedResult | null> {
     return this.enqueue(async () => {
       try {
         await this.load();
@@ -281,13 +286,15 @@ export class WorkbookEditor {
         if ("history_entry" in res) {
           this.history = afterEdit(this.history, res.history_entry.seq);
           this.apply(res);
-        } else {
-          await this.waitForJob(res.id);
-          this.loaded = null; // the job wrote history entries of its own: read them
-          this.caches.refreshAll();
-          await this.load();
+          this.onChanged();
+          return res;
         }
+        await this.waitForJob(res.id);
+        this.loaded = null; // the job wrote history entries of its own: read them
+        this.caches.refreshAll();
+        await this.load();
         this.onChanged();
+        return null;
       } catch (e) {
         await this.resync(e);
         throw e;
