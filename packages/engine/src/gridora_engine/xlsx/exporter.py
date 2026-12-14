@@ -386,8 +386,8 @@ def _patch_sheet_list(model: PackageModel, parts: list[Part], state: WorkbookSta
     rp = next(p for p in parts if p.name == rels_name)
     rp.data, rp.state = rd, "dirty"
     ct = _current(model, parts, CONTENT_TYPES)
-    for n in dropped:
-        ct = re.sub(rb'<Override\b[^>]*PartName="/' + re.escape(n.encode()) + rb'"[^>]*/>', b"", ct)
+    for dn in dropped:
+        ct = re.sub(rb'<Override\b[^>]*PartName="/' + re.escape(dn.encode()) + rb'"[^>]*/>', b"", ct)
     if new_types:
         ct = ct.replace(b"</Types>", b"".join(new_types) + b"</Types>")
     cp = next(p for p in parts if p.name == CONTENT_TYPES)

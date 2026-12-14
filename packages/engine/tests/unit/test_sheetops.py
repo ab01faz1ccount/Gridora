@@ -47,7 +47,7 @@ def test_rename_rewrites_formulas_and_survives_export(tmp_path):
     d = op(eng, h, op="rename", sheet_id=s2.id, name="Data 2")
     assert d.change["old"] == "برگه ۲"
     assert formulas(eng, h, s1.id) == {(0, 1): "='Data 2'!A1+A1", (1, 0): "=SUM('Data 2'!A1:A3)"}
-    h2, wb2, out = reopen(eng, tmp_path, h)
+    h2, wb2, _out = reopen(eng, tmp_path, h)
     assert [s.name for s in wb2.sheets] == ["Sheet1", "Data 2"]
     assert formulas(eng, h2, wb2.sheets[0].id) == {(0, 1): "='Data 2'!A1+A1", (1, 0): "=SUM('Data 2'!A1:A3)"}
     # undo puts the names back; redo again
@@ -59,7 +59,7 @@ def test_rename_rewrites_formulas_and_survives_export(tmp_path):
 
 def test_rename_validation(tmp_path):
     eng, h, wb = book(tmp_path)
-    s1, s2 = wb.sheets
+    _s1, s2 = wb.sheets
     for bad in ("", "a/b", "x" * 32, "[x]", "sheet1", " SHEET1 "):
         with pytest.raises(GridoraEngineError):
             op(eng, h, op="rename", sheet_id=s2.id, name=bad)
@@ -75,16 +75,16 @@ def test_hide_and_show_keep_one_visible(tmp_path):
     with pytest.raises(GridoraEngineError) as e:
         op(eng, h, op="visible", sheet_id=s1.id, visible="hidden")
     assert e.value.reason == "sheet.last_visible"
-    h2, wb2, _ = reopen(eng, tmp_path, h)
+    _h2, wb2, _ = reopen(eng, tmp_path, h)
     assert [s.visible for s in wb2.sheets] == ["visible", "hidden"]
     eng.apply_delta(h, d, inverse=True)
-    h3, wb3, _ = reopen(eng, tmp_path, h, "o2.xlsx")
+    _h3, wb3, _ = reopen(eng, tmp_path, h, "o2.xlsx")
     assert [s.visible for s in wb3.sheets] == ["visible", "visible"]
 
 
 def test_move_changes_order_and_exports(tmp_path):
     eng, h, wb = book(tmp_path)
-    s1, s2 = wb.sheets
+    _s1, s2 = wb.sheets
     d = op(eng, h, op="move", sheet_id=s2.id, to=0)
     assert [s.name for s in eng.get_workbook(h).sheets] == ["برگه ۲", "Sheet1"] if hasattr(eng, "get_workbook") else True
     h2, wb2, _ = reopen(eng, tmp_path, h)
@@ -93,14 +93,14 @@ def test_move_changes_order_and_exports(tmp_path):
     g = eng.get_cells(h2, wb2.sheets[1].id, Window(row0=0, col0=0, rows=2, cols=2))
     assert {(c.r, c.c): c.v.n for c in g.cells if c.v and c.v.k == "num"}[(0, 0)] == 5
     eng.apply_delta(h, d, inverse=True)
-    h3, wb3, _ = reopen(eng, tmp_path, h, "o2.xlsx")
+    _h3, wb3, _ = reopen(eng, tmp_path, h, "o2.xlsx")
     assert [s.name for s in wb3.sheets] == ["Sheet1", "برگه ۲"]
     with pytest.raises(GridoraEngineError):
         op(eng, h, op="move", sheet_id=s2.id, to=5)
 
 
 def test_add_sheet_writes_a_new_part(tmp_path):
-    eng, h, wb = book(tmp_path)
+    eng, h, _wb = book(tmp_path)
     d = op(eng, h, op="add", name="New")
     new_id = d.sheet_id
     eng.apply_cell_edits(h, new_id, [__import__("gridora_contracts.models", fromlist=["CellEdit"]).CellEdit(r=0, c=0, value={"k": "num", "n": 42})])
@@ -120,11 +120,11 @@ def test_delete_makes_refs_and_undo_restores_everything(tmp_path):
     s1, s2 = wb.sheets
     d = op(eng, h, op="delete", sheet_id=s2.id)
     assert formulas(eng, h, s1.id) == {(0, 1): "=#REF!+A1", (1, 0): "=SUM(#REF!)"}
-    h2, wb2, _ = reopen(eng, tmp_path, h)
+    _h2, wb2, _ = reopen(eng, tmp_path, h)
     assert [s.name for s in wb2.sheets] == ["Sheet1"]
     eng.apply_delta(h, d, inverse=True)
     assert formulas(eng, h, s1.id)[(0, 1)] == "='برگه ۲'!A1+A1"
-    h3, wb3, _ = reopen(eng, tmp_path, h, "o3.xlsx")
+    _h3, wb3, _ = reopen(eng, tmp_path, h, "o3.xlsx")
     assert [s.name for s in wb3.sheets] == ["Sheet1", "برگه ۲"]
     eng.apply_delta(h, d, inverse=False)
     assert formulas(eng, h, s1.id)[(0, 1)] == "=#REF!+A1"
@@ -179,10 +179,10 @@ def test_csv_workbook_exports_the_new_list(tmp_path):
     csv = tmp_path / "a.csv"
     csv.write_text("a,b\n1,2\n", encoding="utf-8")
     eng = create_engine({})
-    h, wb = eng.import_csv(csv, CsvImportOptions())
+    h, _wb = eng.import_csv(csv, CsvImportOptions())
     d = op(eng, h, op="add", name="Two")
     out = tmp_path / "c.xlsx"
     eng.export_xlsx(h, out)
-    h2, wb2, _ = eng.import_xlsx(out)
+    _h2, wb2, _ = eng.import_xlsx(out)
     assert [s.name for s in wb2.sheets] == ["Sheet1", "Two"]
     assert d.sheet_id

@@ -67,7 +67,9 @@ def delta_with_sheet(delta: Delta, mapping: dict[str, str]) -> Delta:
     if isinstance(delta, SheetStructureDelta) and delta.change.get("lost"):
         # a deleted sheet's change also names the sheets whose formulas became #REF!
         change = dict(delta.change)
-        change["lost"] = [{**x, "sheet": mapping.get(x["sheet"], x["sheet"])} for x in change["lost"]]
+        change["lost"] = [
+            {**x, "sheet": mapping.get(x["sheet"], x["sheet"])} for x in change["lost"]
+        ]
         delta = delta.model_copy(update={"change": change})
     return delta
 
@@ -401,7 +403,7 @@ async def record_entry(
 
 
 def adjust_dimensions(row: WorkbookRow, delta: Delta, *, undo: bool) -> None:
-    """Row/column counts follow an insert or delete, the sheet list a sheet change (and undo/redo)."""
+    """Row/column counts follow an insert or delete; the sheet list follows a sheet change."""
     if isinstance(delta, SheetStructureDelta) and delta.change.get("type") == "sheet_op":
         sheet_list_service.follow(row, delta, undo=undo)
         return

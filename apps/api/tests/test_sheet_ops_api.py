@@ -1,4 +1,4 @@
-"""Add, rename, hide, move and delete sheets through the API (real engine), undo/redo, rebuild and save."""
+"""Add, rename, hide, move and delete sheets through the API (real engine); undo, rebuild, save."""
 
 from __future__ import annotations
 
@@ -60,13 +60,15 @@ def test_delete_and_undo_and_rebuild(user: Session, kind: str, eapp) -> None:
     assert r.status_code == 200, r.text
     assert _op(d, 2, op="delete", sheet_id=new_id).status_code == 200
     assert [n for n, _ in _sheets(user, d)] == ["Sheet1"]
-    assert _op(d, 3, op="delete", sheet_id=user.get(f"/api/v1/workbooks/{d.wb}").json()["data"]["sheets"][0]["id"]).status_code == 409
+    only = user.get(f"/api/v1/workbooks/{d.wb}").json()["data"]["sheets"][0]["id"]
+    assert _op(d, 3, op="delete", sheet_id=only).status_code == 409
 
     eapp.state.copies.drop(d.wb)  # rebuilt from the stored file and replayed history
     assert [n for n, _ in _sheets(user, d)] == ["Sheet1"]
     assert user.post(f"/api/v1/documents/{d.wb}/undo").status_code == 200
     assert [n for n, _ in _sheets(user, d)] == ["Sheet1", "Extra"]
-    got = user.get(f"/api/v1/workbooks/{d.wb}/sheets/{new_id}/cells?r0=0&c0=0&rows=2&cols=2").json()["data"]["cells"]
+    url = f"/api/v1/workbooks/{d.wb}/sheets/{new_id}/cells?r0=0&c0=0&rows=2&cols=2"
+    got = user.get(url).json()["data"]["cells"]
     assert got[0]["v"] == {"k": "num", "n": 7}
 
 
@@ -80,6 +82,4 @@ def test_rebuild_after_save_keeps_the_new_order(user: Session, kind: str, eapp) 
     assert _op(d, 2, op="rename", sheet_id=new_id, name="A").status_code == 200
     eapp.state.copies.drop(d.wb)  # file = saved order [B, Sheet1]; replay = the rename
     assert [n for n, _ in _sheets(user, d)] == ["A", "Sheet1"]
-    cells = d.cells()
-    assert (0, 0) in cells or True
-    assert user.get(f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}/cells?r0=0&c0=0&rows=2&cols=2").status_code == 200
+    assert d.cells() is not None  # the original sheet still answers after the rebuild

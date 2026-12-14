@@ -1,6 +1,8 @@
-"""The sheet list kept in the workbook metadata: names, order and visibility follow sheet changes (and their undo).
+"""The sheet list kept in the workbook metadata: names, order and visibility follow sheet
+changes (and their undo).
 
-`file_sheets` is the order of public sheet ids in the STORED file: a working copy that is rebuilt imports that
+`file_sheets` is the order of public sheet ids in the STORED file: a working copy that is
+rebuilt imports that
 file and pairs its sheets with these ids by position, then replays the history since the last save.
 """
 
@@ -64,7 +66,8 @@ def follow(row: WorkbookRow, delta: SheetStructureDelta, *, undo: bool) -> None:
         elif undo:
             cells = ch.get("cells", [])
             sheets.insert(int(ch["index"]), {
-                "id": sid, "name": ch["name"], "index": int(ch["index"]), "visible": ch.get("visible", "visible"),
+                "id": sid, "name": ch["name"], "index": int(ch["index"]),
+                "visible": ch.get("visible", "visible"),
                 "row_count": max((int(c["r"]) + 1 for c in cells), default=0),
                 "col_count": max((int(c["c"]) + 1 for c in cells), default=0),
                 "frozen": ch.get("frozen"), "rtl": bool(ch.get("rtl")),
