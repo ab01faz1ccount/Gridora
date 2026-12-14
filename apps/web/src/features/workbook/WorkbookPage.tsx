@@ -28,6 +28,7 @@ import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
 import { SheetTabs } from "./SheetTabs";
+import { makeAssist } from "@/features/functions/autocomplete";
 import { FunctionLibrary } from "@/features/functions/FunctionLibrary";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
@@ -193,6 +194,8 @@ function WorkbookView({
 }) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
+  const locale = usePrefs((s) => s.locale);
+  const assist = useMemo(() => makeAssist(locale), [locale]);
   const panel = useUi((s) => s.panel);
   const setPanel = useUi((s) => s.setPanel);
   const push = useUi((s) => s.pushToast);
@@ -740,7 +743,7 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-grid gv-host">
-        <Grid onContextRequest={onGridContext} source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
+        <Grid assist={assist} onContextRequest={onGridContext} source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
           onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem}

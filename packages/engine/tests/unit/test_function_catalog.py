@@ -73,3 +73,8 @@ def test_examples_give_the_documented_result():
             assert v.k == "num" and v.n == pytest.approx(want, rel=1e-5, abs=1e-6), f"{fn['id']}: {v.n} != {want}"
         else:
             assert v.k == "str" and v.s == want, fn["id"]
+
+
+def test_autocomplete_names_match_the_engine():
+    names = CATALOG.with_name("names.json")
+    assert json.loads(names.read_text(encoding="utf-8")) == sorted(REGISTRY), "regenerate apps/web/src/features/functions/names.json"
