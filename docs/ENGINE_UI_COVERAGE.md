@@ -6,7 +6,7 @@
 
 | بخش | تعداد | رابط دارد | درصد |
 |---|---|---|---|
-| توابع فرمول | 419 | 85 | 20.3٪ |
+| توابع فرمول | 419 | 126 | 30.1٪ |
 | عملیات dataops | 17 | 17 (فقط از نوار کار، نه وابسته به محل) | 100.0٪ |
 | قابلیت‌های xlsx/موتور | 21 | 9 کامل + 4 ناقص | 52.4٪ |
 
@@ -18,8 +18,8 @@
 | آمار | 64 | 41 | AVEDEV AVERAGE AVERAGEA AVERAGEIF AVERAGEIFS CORREL COUNT COUNTA … |
 | ریاضی | 63 | 38 | ABS ACOS ACOSH ASIN ASINH ATAN ATAN2 ATANH … |
 | ریاضی پیشرفته و مبنا | 37 | 1 | ACOT ACOTH AGGREGATE ARABIC BASE BIN2DEC BIN2HEX BIN2OCT … |
-| متن | 37 | 0 | CHAR CLEAN CODE CONCAT CONCATENATE DOLLAR EXACT FIND … |
-| تاریخ (میلادی، شمسی، قمری) | 34 | 0 | DATE DATEDIF DATEVALUE DAY DAYS DAYS360 EDATE EOMONTH … |
+| متن | 37 | 20 | CHAR CLEAN CODE CONCAT CONCATENATE DOLLAR EXACT FIND … |
+| تاریخ (میلادی، شمسی، قمری) | 34 | 21 | DATE DATEDIF DATEVALUE DAY DAYS DAYS360 EDATE EOMONTH … |
 | آرایه و پایگاه‌داده | 26 | 0 | ARRAYTOTEXT CHOOSECOLS CHOOSEROWS DAVERAGE DCOUNT DCOUNTA DGET DMAX … |
 | اطلاعات و بررسی | 21 | 0 | COLUMN COLUMNS ERROR.TYPE ISBLANK ISERR ISERROR ISEVEN ISLOGICAL … |
 | جست‌وجو و مرجع | 16 | 0 | ADDRESS FILTER HLOOKUP HSTACK INDEX INDIRECT LOOKUP MATCH … |

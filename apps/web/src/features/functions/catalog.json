@@ -71,6 +71,48 @@
    "group": "آمار",
    "fa": "توزیع‌ها",
    "en": "Stats: distributions"
+  },
+  {
+   "id": "text.size",
+   "group": "متن",
+   "fa": "طول و بخش‌هایی از متن",
+   "en": "Text: length and parts"
+  },
+  {
+   "id": "text.edit",
+   "group": "متن",
+   "fa": "تغییر و ویرایش متن",
+   "en": "Text: editing"
+  },
+  {
+   "id": "text.find",
+   "group": "متن",
+   "fa": "جست‌وجو و مقایسه",
+   "en": "Text: search and compare"
+  },
+  {
+   "id": "text.join",
+   "group": "متن",
+   "fa": "ترکیب و تبدیل",
+   "en": "Text: join and convert"
+  },
+  {
+   "id": "date.make",
+   "group": "تاریخ",
+   "fa": "ساخت تاریخ و زمان",
+   "en": "Date: make and now"
+  },
+  {
+   "id": "date.parts",
+   "group": "تاریخ",
+   "fa": "اجزای تاریخ و زمان",
+   "en": "Date: parts"
+  },
+  {
+   "id": "date.calc",
+   "group": "تاریخ",
+   "fa": "محاسبه با تاریخ",
+   "en": "Date: calculations"
   }
  ],
  "functions": [
@@ -2441,6 +2483,1200 @@
    },
    "kw": [
     "پواسون"
+   ]
+  },
+  {
+   "id": "LEN",
+   "cat": "text.size",
+   "fa": "طول متن",
+   "en": "Length",
+   "sum": "تعداد حرف‌های یک متن را می‌شمارد (فاصله هم حساب می‌شود).",
+   "sum_en": "Counts the characters in a text.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    }
+   ],
+   "example": {
+    "formula": "=LEN(\"سلام دنیا\")",
+    "result": 9
+   },
+   "kw": [
+    "تعداد حروف",
+    "طول"
+   ]
+  },
+  {
+   "id": "LEFT",
+   "cat": "text.size",
+   "fa": "چند حرف از ابتدا",
+   "en": "Left",
+   "sum": "چند حرف اول متن را برمی‌دارد.",
+   "sum_en": "Takes the first characters of a text.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد حرف",
+     "en": "Count",
+     "hint": "اگر خالی بماند، یک حرف",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=LEFT(\"گلابی\",2)",
+    "result": "گل"
+   },
+   "kw": [
+    "از چپ",
+    "اول متن",
+    "ابتدا"
+   ]
+  },
+  {
+   "id": "RIGHT",
+   "cat": "text.size",
+   "fa": "چند حرف از انتها",
+   "en": "Right",
+   "sum": "چند حرف آخر متن را برمی‌دارد.",
+   "sum_en": "Takes the last characters of a text.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد حرف",
+     "en": "Count",
+     "hint": "اگر خالی بماند، یک حرف",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=RIGHT(\"گلابی\",2)",
+    "result": "بی"
+   },
+   "kw": [
+    "از راست",
+    "آخر متن",
+    "انتها"
+   ]
+  },
+  {
+   "id": "MID",
+   "cat": "text.size",
+   "fa": "بخشی از وسط متن",
+   "en": "Middle",
+   "sum": "از جای مشخصی به تعداد دلخواه حرف برمی‌دارد.",
+   "sum_en": "Takes characters from the middle of a text.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع از حرف شماره‌ی",
+     "en": "Start",
+     "hint": "اولین حرف شماره‌ی ۱ است"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد حرف",
+     "en": "Count"
+    }
+   ],
+   "example": {
+    "formula": "=MID(\"شهر تهران\",5,5)",
+    "result": "تهران"
+   },
+   "kw": [
+    "وسط",
+    "برش",
+    "بخش"
+   ]
+  },
+  {
+   "id": "TEXTBEFORE",
+   "cat": "text.size",
+   "fa": "متن قبل از نشانه",
+   "en": "Text before",
+   "sum": "هرچه قبل از یک نشانه (مثلاً @ یا -) آمده را برمی‌گرداند.",
+   "sum_en": "Returns the text before a delimiter.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "text",
+     "fa": "نشانه",
+     "en": "Delimiter",
+     "hint": "مثلاً @ یا -"
+    }
+   ],
+   "example": {
+    "formula": "=TEXTBEFORE(\"ali@mail.com\",\"@\")",
+    "result": "ali"
+   },
+   "kw": [
+    "قبل از",
+    "جدا کردن"
+   ]
+  },
+  {
+   "id": "TEXTAFTER",
+   "cat": "text.size",
+   "fa": "متن بعد از نشانه",
+   "en": "Text after",
+   "sum": "هرچه بعد از یک نشانه (مثلاً @ یا -) آمده را برمی‌گرداند.",
+   "sum_en": "Returns the text after a delimiter.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "text",
+     "fa": "نشانه",
+     "en": "Delimiter",
+     "hint": "مثلاً @ یا -"
+    }
+   ],
+   "example": {
+    "formula": "=TEXTAFTER(\"ali@mail.com\",\"@\")",
+    "result": "mail.com"
+   },
+   "kw": [
+    "بعد از",
+    "جدا کردن"
+   ]
+  },
+  {
+   "id": "UPPER",
+   "cat": "text.edit",
+   "fa": "حروف بزرگ",
+   "en": "Upper case",
+   "sum": "حروف لاتین را بزرگ می‌کند.",
+   "sum_en": "Turns Latin letters into capitals.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    }
+   ],
+   "example": {
+    "formula": "=UPPER(\"gridora\")",
+    "result": "GRIDORA"
+   },
+   "kw": [
+    "بزرگ کردن"
+   ]
+  },
+  {
+   "id": "LOWER",
+   "cat": "text.edit",
+   "fa": "حروف کوچک",
+   "en": "Lower case",
+   "sum": "حروف لاتین را کوچک می‌کند.",
+   "sum_en": "Turns Latin letters into small letters.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    }
+   ],
+   "example": {
+    "formula": "=LOWER(\"GRIDORA\")",
+    "result": "gridora"
+   },
+   "kw": [
+    "کوچک کردن"
+   ]
+  },
+  {
+   "id": "PROPER",
+   "cat": "text.edit",
+   "fa": "حرف اول بزرگ",
+   "en": "Proper case",
+   "sum": "حرف اول هر کلمه‌ی لاتین را بزرگ می‌کند.",
+   "sum_en": "Capitalizes the first letter of each word.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    }
+   ],
+   "example": {
+    "formula": "=PROPER(\"hello big world\")",
+    "result": "Hello Big World"
+   },
+   "kw": [
+    "اول کلمه"
+   ]
+  },
+  {
+   "id": "TRIM",
+   "cat": "text.edit",
+   "fa": "حذف فاصله‌های اضافه",
+   "en": "Trim",
+   "sum": "فاصله‌های ابتدا و انتها و فاصله‌های تکراری وسط را پاک می‌کند.",
+   "sum_en": "Removes extra spaces.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    }
+   ],
+   "example": {
+    "formula": "=TRIM(\"  سیب   قرمز  \")",
+    "result": "سیب قرمز"
+   },
+   "kw": [
+    "فاصله اضافی",
+    "تمیز کردن",
+    "space"
+   ]
+  },
+  {
+   "id": "SUBSTITUTE",
+   "cat": "text.edit",
+   "fa": "جایگزینی متن",
+   "en": "Substitute",
+   "sum": "هر جای متن که عبارتی باشد را با عبارت دیگر عوض می‌کند.",
+   "sum_en": "Replaces a phrase everywhere in a text.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "text",
+     "fa": "عبارت قدیمی",
+     "en": "Old text"
+    },
+    {
+     "kind": "text",
+     "fa": "عبارت جدید",
+     "en": "New text"
+    },
+    {
+     "kind": "number",
+     "fa": "کدام مورد",
+     "en": "Which one",
+     "hint": "خالی = همه‌ی موارد",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SUBSTITUTE(\"۰۹-۱۲-۱۴\",\"-\",\"/\")",
+    "result": "۰۹/۱۲/۱۴"
+   },
+   "kw": [
+    "جایگزین",
+    "عوض کردن",
+    "تعویض",
+    "replace"
+   ]
+  },
+  {
+   "id": "REPLACE",
+   "cat": "text.edit",
+   "fa": "جایگزینی با محل",
+   "en": "Replace by position",
+   "sum": "تعدادی حرف از یک محل مشخص را با متن دیگری عوض می‌کند.",
+   "sum_en": "Replaces characters at a given position.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع از حرف شماره‌ی",
+     "en": "Start"
+    },
+    {
+     "kind": "number",
+     "fa": "چند حرف حذف شود",
+     "en": "Characters to remove"
+    },
+    {
+     "kind": "text",
+     "fa": "متن جدید",
+     "en": "New text"
+    }
+   ],
+   "example": {
+    "formula": "=REPLACE(\"abcdef\",2,3,\"XY\")",
+    "result": "aXYef"
+   },
+   "kw": [
+    "جایگزین"
+   ]
+  },
+  {
+   "id": "REPT",
+   "cat": "text.edit",
+   "fa": "تکرار متن",
+   "en": "Repeat",
+   "sum": "یک متن را چند بار پشت سر هم می‌نویسد.",
+   "sum_en": "Repeats a text several times.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد تکرار",
+     "en": "Times"
+    }
+   ],
+   "example": {
+    "formula": "=REPT(\"*\",5)",
+    "result": "*****"
+   },
+   "kw": [
+    "تکرار",
+    "ستاره"
+   ]
+  },
+  {
+   "id": "FIND",
+   "cat": "text.find",
+   "fa": "یافتن (حساس به حروف)",
+   "en": "Find",
+   "sum": "جای یک عبارت را در متن پیدا می‌کند؛ بزرگی و کوچکی حروف مهم است.",
+   "sum_en": "Finds where a phrase starts; case matters.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عبارت",
+     "en": "Find"
+    },
+    {
+     "kind": "text",
+     "fa": "در متن",
+     "en": "Within"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع جست‌وجو از",
+     "en": "Start",
+     "hint": "خالی = از اول",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FIND(\"ر\",\"شهر تهران\")",
+    "result": 3
+   },
+   "kw": [
+    "پیدا کردن",
+    "محل"
+   ]
+  },
+  {
+   "id": "SEARCH",
+   "cat": "text.find",
+   "fa": "جست‌وجو",
+   "en": "Search",
+   "sum": "جای یک عبارت را در متن پیدا می‌کند؛ به بزرگی و کوچکی حروف کاری ندارد.",
+   "sum_en": "Finds where a phrase starts, ignoring case.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عبارت",
+     "en": "Find"
+    },
+    {
+     "kind": "text",
+     "fa": "در متن",
+     "en": "Within"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع جست‌وجو از",
+     "en": "Start",
+     "hint": "خالی = از اول",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SEARCH(\"mail\",\"Ali Mail\")",
+    "result": 5
+   },
+   "kw": [
+    "پیدا کردن",
+    "محل"
+   ]
+  },
+  {
+   "id": "EXACT",
+   "cat": "text.find",
+   "fa": "مقایسه‌ی دقیق",
+   "en": "Exact",
+   "sum": "دو متن را دقیقاً (با بزرگی و کوچکی حروف) مقایسه می‌کند.",
+   "sum_en": "Checks whether two texts are exactly equal.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن اول",
+     "en": "Text 1"
+    },
+    {
+     "kind": "text",
+     "fa": "متن دوم",
+     "en": "Text 2"
+    }
+   ],
+   "example": {
+    "formula": "=EXACT(\"Ali\",\"ali\")",
+    "result": false
+   },
+   "kw": [
+    "برابر",
+    "مقایسه"
+   ]
+  },
+  {
+   "id": "CONCAT",
+   "cat": "text.join",
+   "fa": "چسباندن متن‌ها",
+   "en": "Join",
+   "sum": "چند متن یا خانه را پشت سر هم می‌چسباند.",
+   "sum_en": "Joins texts and cells end to end.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "متن‌ها",
+     "en": "Texts",
+     "hint": "خانه‌ها یا متن؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=CONCAT(\"سلام\",\" \",\"دنیا\")",
+    "result": "سلام دنیا"
+   },
+   "kw": [
+    "ترکیب",
+    "اتصال",
+    "concatenate"
+   ]
+  },
+  {
+   "id": "TEXTJOIN",
+   "cat": "text.join",
+   "fa": "چسباندن با جداکننده",
+   "en": "Join with separator",
+   "sum": "چند متن را با یک نشانه‌ی جداکننده (مثل «، ») به هم می‌چسباند.",
+   "sum_en": "Joins texts with a separator between them.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "جداکننده",
+     "en": "Separator",
+     "hint": "مثلاً ، یا -"
+    },
+    {
+     "kind": "choice",
+     "fa": "خانه‌های خالی",
+     "en": "Empty cells",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "نادیده گرفته شوند"
+      },
+      {
+       "v": "FALSE",
+       "fa": "حساب شوند"
+      }
+     ]
+    },
+    {
+     "kind": "range",
+     "fa": "متن‌ها",
+     "en": "Texts",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=TEXTJOIN(\"-\",TRUE,\"a\",\"b\",\"c\")",
+    "result": "a-b-c"
+   },
+   "kw": [
+    "ترکیب",
+    "جداکننده"
+   ]
+  },
+  {
+   "id": "TEXT",
+   "cat": "text.join",
+   "fa": "عدد با قالب مشخص",
+   "en": "Format as text",
+   "sum": "یک عدد را با قالب دلخواه (مثلاً دو رقم اعشار) به متن تبدیل می‌کند.",
+   "sum_en": "Formats a number as text.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "text",
+     "fa": "قالب",
+     "en": "Format",
+     "hint": "مثلاً 0.00 یا #,##0"
+    }
+   ],
+   "example": {
+    "formula": "=TEXT(1234.5,\"#,##0.00\")",
+    "result": "1,234.50"
+   },
+   "kw": [
+    "قالب",
+    "اعشار",
+    "فرمت"
+   ]
+  },
+  {
+   "id": "VALUE",
+   "cat": "text.join",
+   "fa": "متن به عدد",
+   "en": "Text to number",
+   "sum": "متنی که شکل عدد دارد را به عدد واقعی تبدیل می‌کند.",
+   "sum_en": "Converts number-like text into a number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "خانه‌ی متن یا خود متن"
+    }
+   ],
+   "example": {
+    "formula": "=VALUE(\"123\")",
+    "result": 123
+   },
+   "kw": [
+    "تبدیل به عدد"
+   ]
+  },
+  {
+   "id": "DATE",
+   "cat": "date.make",
+   "fa": "ساخت تاریخ",
+   "en": "Date",
+   "sum": "از سال و ماه و روز یک تاریخ می‌سازد (میلادی).",
+   "sum_en": "Builds a date from year, month and day.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سال",
+     "en": "Year"
+    },
+    {
+     "kind": "number",
+     "fa": "ماه",
+     "en": "Month"
+    },
+    {
+     "kind": "number",
+     "fa": "روز",
+     "en": "Day"
+    }
+   ],
+   "example": {
+    "formula": "=DATE(1405,9,23)",
+    "show": "۱۴۰۵/۰۹/۲۳",
+    "result": 46370
+   },
+   "kw": [
+    "ساخت تاریخ",
+    "روز ماه سال"
+   ]
+  },
+  {
+   "id": "TIME",
+   "cat": "date.make",
+   "fa": "ساخت ساعت",
+   "en": "Time",
+   "sum": "از ساعت و دقیقه و ثانیه یک زمان می‌سازد.",
+   "sum_en": "Builds a time from hour, minute and second.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "ساعت",
+     "en": "Hour"
+    },
+    {
+     "kind": "number",
+     "fa": "دقیقه",
+     "en": "Minute"
+    },
+    {
+     "kind": "number",
+     "fa": "ثانیه",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=TIME(14,30,0)",
+    "result": 0.6041666666666666
+   },
+   "kw": [
+    "زمان"
+   ]
+  },
+  {
+   "id": "TODAY",
+   "cat": "date.make",
+   "fa": "تاریخ امروز",
+   "en": "Today",
+   "sum": "تاریخ امروز را می‌دهد و هر روز خودش به‌روز می‌شود.",
+   "sum_en": "Today's date; updates every day.",
+   "args": [],
+   "example": {
+    "formula": "=TODAY()",
+    "volatile": true
+   },
+   "kw": [
+    "امروز",
+    "الان"
+   ]
+  },
+  {
+   "id": "NOW",
+   "cat": "date.make",
+   "fa": "تاریخ و ساعت اکنون",
+   "en": "Now",
+   "sum": "تاریخ و ساعت همین لحظه را می‌دهد.",
+   "sum_en": "The current date and time.",
+   "args": [],
+   "example": {
+    "formula": "=NOW()",
+    "volatile": true
+   },
+   "kw": [
+    "الان",
+    "اکنون",
+    "ساعت"
+   ]
+  },
+  {
+   "id": "DATEVALUE",
+   "cat": "date.make",
+   "fa": "متن به تاریخ",
+   "en": "Text to date",
+   "sum": "متنی مثل 1405/09/23 را به تاریخ واقعی تبدیل می‌کند.",
+   "sum_en": "Converts text such as 2026-12-14 into a date.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text",
+     "hint": "مثلاً 1405/09/23"
+    }
+   ],
+   "example": {
+    "formula": "=DATEVALUE(\"1405/09/23\")",
+    "show": "۱۴۰۵/۰۹/۲۳",
+    "result": 46370
+   },
+   "kw": [
+    "تبدیل به تاریخ"
+   ]
+  },
+  {
+   "id": "YEAR",
+   "cat": "date.parts",
+   "fa": "سال",
+   "en": "Year",
+   "sum": "سالِ یک تاریخ را می‌دهد (میلادی).",
+   "sum_en": "The year of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=YEAR(DATE(1405,9,23))",
+    "result": 1405
+   },
+   "kw": [
+    "سال"
+   ]
+  },
+  {
+   "id": "MONTH",
+   "cat": "date.parts",
+   "fa": "ماه",
+   "en": "Month",
+   "sum": "ماهِ یک تاریخ را می‌دهد (۱ تا ۱۲).",
+   "sum_en": "The month of a date.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=MONTH(DATE(1405,9,23))",
+    "result": 9
+   },
+   "kw": [
+    "ماه"
+   ]
+  },
+  {
+   "id": "DAY",
+   "cat": "date.parts",
+   "fa": "روز",
+   "en": "Day",
+   "sum": "روزِ ماه را از یک تاریخ می‌دهد.",
+   "sum_en": "The day of the month.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=DAY(DATE(1405,9,23))",
+    "result": 23
+   },
+   "kw": [
+    "روز"
+   ]
+  },
+  {
+   "id": "WEEKDAY",
+   "cat": "date.parts",
+   "fa": "روز هفته",
+   "en": "Weekday",
+   "sum": "شماره‌ی روز هفته را می‌دهد.",
+   "sum_en": "The day of the week as a number.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "choice",
+     "fa": "شروع هفته",
+     "en": "Week starts",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "یکشنبه = ۱"
+      },
+      {
+       "v": "2",
+       "fa": "دوشنبه = ۱"
+      },
+      {
+       "v": "3",
+       "fa": "دوشنبه = ۰"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=WEEKDAY(DATE(1405,9,23),2)",
+    "result": 1
+   },
+   "kw": [
+    "هفته",
+    "شنبه"
+   ]
+  },
+  {
+   "id": "WEEKNUM",
+   "cat": "date.parts",
+   "fa": "شماره‌ی هفته",
+   "en": "Week number",
+   "sum": "تاریخ در کدام هفته‌ی سال است.",
+   "sum_en": "Which week of the year a date is in.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=WEEKNUM(DATE(1405,9,23))",
+    "result": 51
+   },
+   "kw": [
+    "هفته"
+   ]
+  },
+  {
+   "id": "ISOWEEKNUM",
+   "cat": "date.parts",
+   "fa": "شماره‌ی هفته (ISO)",
+   "en": "ISO week number",
+   "sum": "شماره‌ی هفته به روش استاندارد ISO.",
+   "sum_en": "Week number by the ISO standard.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=ISOWEEKNUM(DATE(1405,9,23))",
+    "result": 51
+   },
+   "kw": [
+    "هفته"
+   ]
+  },
+  {
+   "id": "HOUR",
+   "cat": "date.parts",
+   "fa": "ساعت",
+   "en": "Hour",
+   "sum": "ساعتِ یک زمان را می‌دهد.",
+   "sum_en": "The hour of a time.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زمان",
+     "en": "Time",
+     "hint": "آدرس خانه‌ی زمان"
+    }
+   ],
+   "example": {
+    "formula": "=HOUR(TIME(14,30,0))",
+    "result": 14
+   },
+   "kw": [
+    "ساعت"
+   ]
+  },
+  {
+   "id": "MINUTE",
+   "cat": "date.parts",
+   "fa": "دقیقه",
+   "en": "Minute",
+   "sum": "دقیقه‌ی یک زمان را می‌دهد.",
+   "sum_en": "The minute of a time.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زمان",
+     "en": "Time",
+     "hint": "آدرس خانه‌ی زمان"
+    }
+   ],
+   "example": {
+    "formula": "=MINUTE(TIME(14,30,0))",
+    "result": 30
+   },
+   "kw": [
+    "دقیقه"
+   ]
+  },
+  {
+   "id": "SECOND",
+   "cat": "date.parts",
+   "fa": "ثانیه",
+   "en": "Second",
+   "sum": "ثانیه‌ی یک زمان را می‌دهد.",
+   "sum_en": "The second of a time.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زمان",
+     "en": "Time",
+     "hint": "آدرس خانه‌ی زمان"
+    }
+   ],
+   "example": {
+    "formula": "=SECOND(TIME(14,30,45))",
+    "result": 45
+   },
+   "kw": [
+    "ثانیه"
+   ]
+  },
+  {
+   "id": "DAYS",
+   "cat": "date.calc",
+   "fa": "تعداد روز بین دو تاریخ",
+   "en": "Days between",
+   "sum": "فاصله‌ی دو تاریخ را به روز حساب می‌کند.",
+   "sum_en": "Days between two dates.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ پایان",
+     "en": "End",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=DAYS(DATE(1405,10,4),DATE(1405,9,23))",
+    "result": 11
+   },
+   "kw": [
+    "فاصله",
+    "اختلاف",
+    "چند روز"
+   ]
+  },
+  {
+   "id": "DATEDIF",
+   "cat": "date.calc",
+   "fa": "فاصله به سال، ماه یا روز",
+   "en": "Date difference",
+   "sum": "فاصله‌ی دو تاریخ را به سال یا ماه یا روز کامل می‌دهد (مثلاً سن).",
+   "sum_en": "Complete years, months or days between dates.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تاریخ پایان",
+     "en": "End",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "choice",
+     "fa": "واحد",
+     "en": "Unit",
+     "choices": [
+      {
+       "v": "\"Y\"",
+       "fa": "سال کامل"
+      },
+      {
+       "v": "\"M\"",
+       "fa": "ماه کامل"
+      },
+      {
+       "v": "\"D\"",
+       "fa": "روز"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=DATEDIF(DATE(1379,3,1),DATE(1405,9,23),\"Y\")",
+    "result": 26
+   },
+   "kw": [
+    "سن",
+    "سال",
+    "اختلاف"
+   ]
+  },
+  {
+   "id": "EDATE",
+   "cat": "date.calc",
+   "fa": "چند ماه بعد یا قبل",
+   "en": "Add months",
+   "sum": "به تاریخ چند ماه اضافه یا کم می‌کند.",
+   "sum_en": "Moves a date by whole months.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد ماه",
+     "en": "Months",
+     "hint": "منفی = قبل"
+    }
+   ],
+   "example": {
+    "formula": "=EDATE(DATE(1405,9,23),2)",
+    "show": "۱۴۰۵/۱۱/۲۳",
+    "result": 46430
+   },
+   "kw": [
+    "ماه بعد",
+    "سررسید"
+   ]
+  },
+  {
+   "id": "EOMONTH",
+   "cat": "date.calc",
+   "fa": "آخر ماه",
+   "en": "End of month",
+   "sum": "آخرین روز ماه را می‌دهد (با امکان رفتن چند ماه جلو یا عقب).",
+   "sum_en": "Last day of a month.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ",
+     "en": "Date",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد ماه جابه‌جایی",
+     "en": "Months",
+     "hint": "۰ = همین ماه"
+    }
+   ],
+   "example": {
+    "formula": "=EOMONTH(DATE(1405,9,23),0)",
+    "show": "۱۴۰۵/۰۹/۳۰",
+    "result": 46377
+   },
+   "kw": [
+    "پایان ماه"
+   ]
+  },
+  {
+   "id": "WORKDAY",
+   "cat": "date.calc",
+   "fa": "چند روز کاری بعد",
+   "en": "Workday",
+   "sum": "بعد از چند روز کاری (بدون شنبه و یکشنبه‌ی هفته‌ی آخر) چه تاریخی می‌شود.",
+   "sum_en": "A date after a number of working days.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد روز کاری",
+     "en": "Working days"
+    }
+   ],
+   "example": {
+    "formula": "=WORKDAY(DATE(1405,9,23),5)",
+    "show": "۱۴۰۵/۰۹/۲۹",
+    "result": 46377
+   },
+   "kw": [
+    "روز کاری",
+    "سررسید"
+   ]
+  },
+  {
+   "id": "NETWORKDAYS",
+   "cat": "date.calc",
+   "fa": "تعداد روز کاری",
+   "en": "Working days",
+   "sum": "تعداد روزهای کاری بین دو تاریخ را می‌شمارد.",
+   "sum_en": "Working days between two dates.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تاریخ پایان",
+     "en": "End",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=NETWORKDAYS(DATE(1405,9,10),DATE(1405,9,30))",
+    "result": 15
+   },
+   "kw": [
+    "روز کاری"
+   ]
+  },
+  {
+   "id": "YEARFRAC",
+   "cat": "date.calc",
+   "fa": "فاصله به سال (اعشاری)",
+   "en": "Year fraction",
+   "sum": "فاصله‌ی دو تاریخ را به صورت سالِ اعشاری می‌دهد.",
+   "sum_en": "The gap between two dates in fractional years.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ شروع",
+     "en": "Start",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "تاریخ پایان",
+     "en": "End",
+     "hint": "آدرس خانه‌ی تاریخ، مثلاً A1"
+    }
+   ],
+   "example": {
+    "formula": "=YEARFRAC(DATE(1405,1,1),DATE(1405,7,1))",
+    "result": 0.5055555555555555
+   },
+   "kw": [
+    "سال اعشاری"
    ]
   }
  ]

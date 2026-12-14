@@ -26,7 +26,7 @@ export interface FnSpec {
   sum_en: string;
   kw?: string[];
   args: FnArg[];
-  example: { formula: string; result: number | string | null; sample?: boolean; volatile?: boolean };
+  example: { formula: string; result: number | string | null; show?: string; sample?: boolean; volatile?: boolean };
 }
 
 export interface FnCategory {

@@ -67,6 +67,8 @@ def test_examples_give_the_documented_result():
         assert v is not None and v.k != "err", f"{fn['id']}: {fn['example']['formula']} -> {v}"
         if fn["example"].get("volatile"):
             assert v.k == "num"
+        elif isinstance(want, bool):
+            assert v.k == "bool" and v.b is want, fn["id"]
         elif isinstance(want, (int, float)):
             assert v.k == "num" and v.n == pytest.approx(want, rel=1e-5, abs=1e-6), f"{fn['id']}: {v.n} != {want}"
         else:

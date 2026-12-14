@@ -165,3 +165,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 .fnlib-sample th, .fnlib-sample td { border: 1px solid var(--border, #ccc); padding-block: 2px; padding-inline: var(--s-2); text-align: center; }
 .fnlib-form, .fnlib-form p, .fnlib-form label { overflow-wrap: anywhere; min-inline-size: 0; }
 @media (max-width: 720px) { .fnlib-list { max-block-size: 30vh; } }
+.fnlib-pick, .fnlib-form, .fnlib-list { grid-template-columns: minmax(0, 1fr); }
+.fnlib-item > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.fnlib-code { overflow-wrap: anywhere; }
+.fnlib-example, .fnlib-example p { max-inline-size: 100%; min-inline-size: 0; }
