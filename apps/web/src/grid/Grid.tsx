@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useId,
   useMemo,
   useImperativeHandle,
   useRef,
@@ -20,6 +21,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import type { FormulaAssist } from "./assist";
 import { useT } from "@/i18n";
 import { usePrefs } from "@/state/prefs";
 import { BlockCache } from "./block-cache";
@@ -116,6 +118,8 @@ export interface GridProps {
   label?: string;
   /** Editing is on when this is given: the text a person typed into a cell (empty = clear). */
   onEdit?: (r: number, c: number, text: string) => void;
+  /** Suggests function names and argument names while a formula is typed (optional) */
+  assist?: FormulaAssist;
   onClear?: (b: RangeBounds) => void;
   onUndo?: () => void;
   onRedo?: () => void;
@@ -161,11 +165,16 @@ interface CellEditorProps {
   label: string;
   onKeyDown: (e: ReactKeyboardEvent<HTMLTextAreaElement>, draft: string) => void;
   onBlur: (draft: string) => void;
+  assist?: FormulaAssist;
 }
 
 /** The text box over the active cell. It owns the draft, so typing does not re-render the grid. */
 function CellEditor(p: CellEditorProps) {
   const [draft, setDraft] = useState(p.initial);
+  const [pos, setPos] = useState(p.initial.length); // where the caret is (drives the suggestions)
+  const [pick, setPick] = useState(0);
+  const [closed, setClosed] = useState(false); // Escape closes the suggestions first, and a second one cancels the edit
+  const listId = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -179,15 +188,38 @@ function CellEditor(p: CellEditorProps) {
     ref.current?.setSelectionRange(caret.current, caret.current);
     caret.current = null;
   }, [draft]);
+  const assist = p.assist;
+  const options = useMemo(() => (assist && !closed ? assist.suggest(draft, pos) : []), [assist, closed, draft, pos]);
+  const hint = useMemo(() => (assist && options.length === 0 ? assist.hint(draft, pos) : null), [assist, options.length, draft, pos]);
+  const at = Math.min(pick, Math.max(0, options.length - 1));
+  const accept = (id: string) => {
+    if (!assist) return;
+    const done = assist.complete(draft, pos, id);
+    caret.current = done.caret;
+    setPos(done.caret);
+    setPick(0);
+    setDraft(done.text);
+  };
   return (
     // The box is positioned in the grid's own direction. The input inside has dir="auto" (its text may be Latin
     // or Persian), and a logical offset on the input itself would flip with that and land on the wrong side.
     <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: Math.max(p.h ?? ROW_H, draft.split("\n").length * EDIT_LINE_H + 8) }}>
       <textarea ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label} rows={1} spellCheck={false}
-        onChange={(e) => setDraft(e.target.value)}
+        role={options.length ? "combobox" : undefined} aria-expanded={options.length ? true : undefined} aria-controls={options.length ? listId : undefined}
+        aria-activedescendant={options.length ? `${listId}-${at}` : undefined} aria-autocomplete={assist ? "list" : undefined}
+        onChange={(e) => { setDraft(e.target.value); setPos(e.target.selectionStart); setClosed(false); setPick(0); }}
+        onSelect={(e) => setPos(e.currentTarget.selectionStart)}
         onKeyDown={(e) => {
           e.stopPropagation(); // arrows, Home/End and letters belong to the text box, not the grid
           const el = e.currentTarget;
+          if (options.length && !e.nativeEvent.isComposing) {
+            const go = (k: number) => { e.preventDefault(); setPick((at + k + options.length) % options.length); };
+            if (e.key === "ArrowDown") return go(1);
+            if (e.key === "ArrowUp") return go(-1);
+            const chosen = options[at];
+            if ((e.key === "Enter" || e.key === "Tab") && chosen && !e.altKey) { e.preventDefault(); return accept(chosen.id); }
+            if (e.key === "Escape") { e.preventDefault(); return setClosed(true); }
+          }
           // a new line inside the cell: Alt+Enter (as in Excel) or the down arrow when the caret is on the last line
           // (the down arrow does nothing while editing otherwise; after editing it still moves to the cell below)
           const lastLine = !el.value.slice(el.selectionEnd).includes("\n");
@@ -202,6 +234,20 @@ function CellEditor(p: CellEditorProps) {
           p.onKeyDown(e, draft);
         }}
         onBlur={() => p.onBlur(draft)} />
+      {options.length ? (
+        <ul id={listId} role="listbox" className="gv-assist" aria-label={p.label}>
+          {options.map((o, i) => (
+            <li key={o.id} id={`${listId}-${i}`} role="option" aria-selected={i === at} className={"gv-assist-item" + (i === at ? " gv-assist-on" : "")}
+              onMouseDown={(e) => { e.preventDefault(); accept(o.id); }}>
+              <bdi dir="ltr" className="gv-assist-id">{o.id}</bdi>
+              {o.name ? <span className="gv-assist-name">{o.name}</span> : null}
+              {i === at && o.summary ? <span className="gv-assist-sum">{o.summary}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : hint ? (
+        <div className="gv-assist gv-assist-hint" role="status"><bdi dir="ltr">{hint.before}<b>{hint.active}</b>{hint.after}</bdi></div>
+      ) : null}
     </div>
   );
 }
@@ -245,7 +291,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 
 export function Grid({
   source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
-  onEdit, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight, onContextRequest,
+  onEdit, assist, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight, onContextRequest,
 }: GridProps) {
   const t = useT();
   const prefs = usePrefs();
@@ -862,7 +908,7 @@ export function Grid({
 
   const editorAt = (top: number, start: number) => editing ? (
     <CellEditor key={`${editing.r}:${editing.c}`} initial={initial} label={t("grid.cellEditor")} top={top} start={start}
-      w={cols.size(editing.c)} h={rows.size(editing.r)} onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} />
+      w={cols.size(editing.c)} h={rows.size(editing.r)} onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} assist={assist} />
   ) : null;
   const inFrozenCorner = editing && editing.r < fr && editing.c < fc;
   const inFrozenTop = editing && editing.r < fr && editing.c >= fc && editing.c >= cr.first && editing.c <= cr.last;

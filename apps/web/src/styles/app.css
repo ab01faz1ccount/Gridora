@@ -385,3 +385,10 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .gv-textbox-swatch { min-inline-size: 18px !important; }
 .gv-textbox-grip { position: absolute; inset-block-end: -5px; inset-inline-end: -5px; inline-size: 10px; block-size: 10px; background: var(--accent); cursor: nwse-resize; border-radius: 2px; }
 @media print { .gv-textbox-bar, .gv-textbox-grip { display: none; } }
+.gv-assist { position: absolute; inset-block-start: 100%; inset-inline-start: 0; min-inline-size: 220px; max-inline-size: 360px; z-index: 5; margin: 0; padding: 2px;
+  list-style: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.gv-assist-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-block: 4px; padding-inline: 8px; border-radius: 4px; cursor: pointer; font-size: 0.9em; }
+.gv-assist-on { background: var(--accent); color: var(--accent-contrast, #fff); }
+.gv-assist-id { font-family: var(--font-mono, monospace); font-weight: 700; }
+.gv-assist-sum { flex-basis: 100%; font-size: 0.85em; opacity: 0.85; }
+.gv-assist-hint { padding-block: 4px; padding-inline: 8px; font-size: 0.85em; pointer-events: none; }
