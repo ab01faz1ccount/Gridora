@@ -140,3 +140,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 .hub-desc { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-item .op-tag { flex: none; font-size: var(--fs-xs); color: var(--bad); }
 .hub-none { text-align: center; padding: var(--s-5); }
+
+/* ---- context menu ---- */
+.ctx-menu { position: fixed; max-block-size: calc(100vh - 16px); overflow: auto; z-index: var(--z-menu); }
+.menu-item-danger { color: var(--bad); }

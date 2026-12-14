@@ -8,7 +8,7 @@ import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { PanelModal } from "@/components/PanelModal";
-import { Grid, type GridHandle } from "@/grid/Grid";
+import { Grid, type GridContext, type GridHandle } from "@/grid/Grid";
 import { sheetDataSource } from "@/grid/datasource";
 import { WorkbookEditor } from "@/grid/editing";
 import { editFor } from "@/grid/parseInput";
@@ -17,6 +17,10 @@ import { allBounds, boundsOf, single, type FillPlan, type Selection } from "@/gr
 import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
+import type { MessageKey } from "@/i18n";
+import { ContextMenu, type MenuEntry } from "@/components/ContextMenu";
+import { useOpLabels } from "@/features/operations/useOpLabels";
+import { cellMenu, columnMenu, rowMenu, sheetMenu, textBoxMenu } from "./contextMenus";
 import { WorkHub } from "./WorkHub";
 import type { AreaTask, TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
@@ -26,7 +30,7 @@ import { RowHeightPanel } from "./RowHeightPanel";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
 import { TextBoxLayer } from "@/features/textbox/TextBoxLayer";
-import { newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
+import { fit, newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
 import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
 import { PricePanel } from "@/features/prices/PricePanel";
 import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
@@ -96,6 +100,7 @@ export function WorkbookPage({ id }: { id: string }) {
     };
   }, [calendar, workbookCalendar, id, editor, qc]);
   const [sheetId, setSheetId] = useState<string | null>(null);
+  const [pageMenu, setPageMenu] = useState<{ x: number; y: number; label: string; entries: MenuEntry[] } | null>(null);
 
   const visible: SheetMeta[] = useMemo(
     () => (wb.data?.sheets ?? []).filter((s) => s.visible === "visible"),
@@ -120,8 +125,21 @@ export function WorkbookPage({ id }: { id: string }) {
   if (!sheet || !source) return <p>{t("workbook.noSheets")}</p>;
 
   const report = wb.data.compat;
+  const onSectionContext = (e: React.MouseEvent<HTMLElement>) => {
+    const el = e.target as HTMLElement;
+    if (e.defaultPrevented || el.closest("input,textarea,select,[role=dialog],[role=menu]")) return; // the grid and its boxes handled it, or typing keeps its own menu
+    e.preventDefault();
+    const entries: MenuEntry[] = [
+      ...(["find", "history", "print", "export", "share"] as const).map((k): MenuEntry => ({
+        kind: "item", id: k, label: t(`shell.${k}` as MessageKey), onSelect: () => (k === "find" ? useUi.getState().setFind(true) : setPanel(k)),
+      })),
+      { kind: "sep", id: "sep" },
+      { kind: "item", id: "hub", label: t("ctx.hub"), hint: "Ctrl+K", onSelect: () => useUi.getState().setHub(true) },
+    ];
+    setPageMenu({ x: e.clientX, y: e.clientY, label: el.closest(".sheet-tab") ? t("ctx.tab") : t("ctx.empty"), entries });
+  };
   return (
-    <section className="wbs" aria-label={wb.data.name}>
+    <section className="wbs" aria-label={wb.data.name} onContextMenu={onSectionContext}>
       <WorkbookView key={`${id}:${sheet.id}`} name={wb.data.name} sheet={sheet} source={source} editor={editor}
         hasReport={Boolean(report)} workspaceId={wb.data.workspace_id} />
       {panel === "report" && report ? (
@@ -136,6 +154,7 @@ export function WorkbookPage({ id }: { id: string }) {
               .catch((e: unknown) => useUi.getState().pushToast("error", t(errorKey(e))))} />
         </PanelModal>
       ) : null}
+      {pageMenu ? <ContextMenu x={pageMenu.x} y={pageMenu.y} label={pageMenu.label} entries={pageMenu.entries} onClose={() => setPageMenu(null)} /> : null}
       <footer className="wbs-bottom">
         <div role="tablist" aria-label={t("grid.sheetTabs")} className="sheet-tabs">
           {visible.map((s) => (
@@ -191,9 +210,14 @@ function WorkbookView({
   const version = useSyncExternalStore(cache.subscribe, cache.getVersion);
   const [sel, setSel] = useState<Selection>(single({ r: 0, c: 0 }));
   const healthCount = useHealthCount(editor.workbookId, sheet);
-  const [finding, setFinding] = useState(false);
+  const finding = useUi((st) => st.find);
+  const setFinding = useUi((st) => st.setFind);
   const [choice, setChoice] = useState<"freeze" | "structure" | null>(null);
-  const [hub, setHub] = useState(false);
+  const hub = useUi((st) => st.hub);
+  const setHub = useUi((st) => st.setHub);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; label: string; entries: MenuEntry[] } | null>(null);
+  const [typingReq, setTypingReq] = useState<{ id: string; n: number } | null>(null);
+  const opCatalog = useOpLabels();
   const gridRef = useRef<GridHandle>(null);
   // Ctrl+F (by physical key, so also on a Persian layout) opens Find instead of the browser's own
   useEffect(() => {
@@ -208,7 +232,7 @@ function WorkbookView({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setHub, setFinding]);
   // Shortcuts work wherever the focus is on the page (a toolbar button, the empty page), not only inside the grid.
   // The grid handles the same keys itself and marks the event as handled, so nothing runs twice; text boxes keep
   // their own undo.
@@ -491,6 +515,45 @@ function WorkbookView({
     ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
   };
 
+  const openOp = (type: string) => {
+    useUi.getState().setOpSeed({ type, params: {} });
+    setPanel("operations");
+  };
+  const onGridContext = (g: GridContext) => {
+    const input = {
+      t, tasks, ops: opCatalog, activeIsError: activeCell?.v?.k === "err",
+      actions: {
+        copy: () => { void gridRef.current?.copy().then((ok) => { if (!ok) push("info", t("ctx.copyFailed")); }); },
+        cut: () => { void gridRef.current?.cut().then((ok) => { if (!ok) push("info", t("ctx.copyFailed")); }); },
+        paste: () => {
+          navigator.clipboard.readText().then((text) => gridRef.current?.paste(text)).catch(() => push("info", t("ctx.pasteFailed")));
+        },
+        clear: () => clear(b),
+        restructure,
+        freezeHere: () => freeze("here"),
+        runOp: openOp,
+        openHub: () => setHub(true),
+      },
+    };
+    const [label, entries] = g.kind === "col" ? [t("ctx.column"), columnMenu(input)]
+      : g.kind === "row" ? [t("ctx.row"), rowMenu(input)]
+      : g.kind === "corner" ? [t("ctx.corner"), sheetMenu(input)]
+      : [t("ctx.cell"), cellMenu(input)];
+    setCtxMenu({ x: g.x, y: g.y, label, entries });
+  };
+  const onBoxContext = (id: string, x: number, y: number) => {
+    const box = textBoxes.find((bx) => bx.id === id);
+    if (!box) return;
+    const save = (next: typeof box) => saveBoxes(textBoxes.map((bx) => (bx.id === id ? fit(next) : bx)));
+    setCtxMenu({ x, y, label: t("ctx.textbox"), entries: textBoxMenu(t, {
+      edit: () => setTypingReq({ id, n: Date.now() }),
+      larger: () => save({ ...box, size: box.size + 2 }),
+      smaller: () => save({ ...box, size: box.size - 2 }),
+      bold: () => save({ ...box, bold: !box.bold }),
+      remove: () => { saveBoxes(textBoxes.filter((bx) => bx.id !== id)); setBoxSel(null); },
+    }) });
+  };
+
   return (
     <>
       <header className="wbs-top">
@@ -635,12 +698,8 @@ function WorkbookView({
         </div>
       ) : null}
       <FormatBar look={look} onChange={format} onAuto={autoFunction} onMerge={() => mergeCells(false)} />
-      {hub ? (
-        <WorkHub tasks={tasks} onClose={() => setHub(false)} onOperation={(type) => {
-          useUi.getState().setOpSeed({ type, params: {} });
-          setPanel("operations");
-        }} />
-      ) : null}
+      {hub ? <WorkHub tasks={tasks} onClose={() => setHub(false)} onOperation={openOp} /> : null}
+      {ctxMenu ? <ContextMenu x={ctxMenu.x} y={ctxMenu.y} label={ctxMenu.label} entries={ctxMenu.entries} onClose={() => setCtxMenu(null)} /> : null}
       {mergeAsk ? (
         <div className="wbs-conflict" role="alertdialog" aria-label={t("merge.confirmTitle")}>
           <div>
@@ -669,7 +728,7 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-grid gv-host">
-        <Grid source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
+        <Grid onContextRequest={onGridContext} source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
           onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem}
@@ -678,7 +737,8 @@ function WorkbookView({
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
           onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
           renderOverlay={(place) => (
-            <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes} />
+            <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes}
+              onContext={onBoxContext} typingRequest={typingReq} />
           )}
           editText={(r, c, raw) => priceLinks.get(`${r}:${c}`)?.url ?? raw}
           cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}

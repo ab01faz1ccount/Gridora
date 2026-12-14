@@ -14,6 +14,12 @@ export interface OpSeed { type: string; params: Record<string, unknown> }
 
 interface UiState {
   panel: PanelKind;
+  /** The "Work with data" window (opened from the top bar, Ctrl+K or any menu). */
+  hub: boolean;
+  /** The Find bar. */
+  find: boolean;
+  setFind: (open: boolean) => void;
+  setHub: (open: boolean) => void;
   setPanel: (p: PanelKind) => void;
   opSeed: OpSeed | null;
   setOpSeed: (s: OpSeed | null) => void;
@@ -28,6 +34,10 @@ let nextId = 1;
 
 export const useUi = create<UiState>((set) => ({
   panel: null,
+  hub: false,
+  find: false,
+  setFind: (find) => set({ find }),
+  setHub: (hub) => set({ hub }),
   setPanel: (panel) => set({ panel }),
   opSeed: null,
   setOpSeed: (opSeed) => set({ opSeed }),

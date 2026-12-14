@@ -1231,5 +1231,22 @@
   "hub.desc.prices": "Fetch a price from a shop link",
   "hub.desc.textbox": "Add floating text on the sheet",
   "hub.desc.pivot": "Build a pivot table from the data",
-  "hub.desc.group": "Group rows and total them"
+  "hub.desc.group": "Group rows and total them",
+  "ctx.cell": "Cell menu",
+  "ctx.column": "Column menu",
+  "ctx.row": "Row menu",
+  "ctx.corner": "Sheet menu",
+  "ctx.tab": "Sheet tab menu",
+  "ctx.empty": "Page menu",
+  "ctx.textbox": "Text box menu",
+  "ctx.cut": "Cut",
+  "ctx.copy": "Copy",
+  "ctx.paste": "Paste",
+  "ctx.clear": "Clear contents",
+  "ctx.pasteFailed": "The browser did not allow pasting from the menu; use Ctrl+V.",
+  "ctx.freezeHere": "Freeze up to here",
+  "ctx.dataTools": "Data tools",
+  "ctx.editText": "Edit text",
+  "ctx.hub": "All tasks…",
+  "ctx.copyFailed": "The browser did not allow copying from the menu; use Ctrl+C."
 }
