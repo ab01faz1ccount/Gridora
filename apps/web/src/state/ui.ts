@@ -7,7 +7,7 @@ export interface Toast {
   text: string;
 }
 
-export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | null;
+export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | null;
 
 /** A suggested task: the operation panel opens on it with its parameters already filled in. */
 export interface OpSeed { type: string; params: Record<string, unknown> }
@@ -21,6 +21,9 @@ interface UiState {
   setFind: (open: boolean) => void;
   setHub: (open: boolean) => void;
   setPanel: (p: PanelKind) => void;
+  /** The function the library opens on (set from the hub's search) */
+  functionPick: string | null;
+  setFunctionPick: (id: string | null) => void;
   opSeed: OpSeed | null;
   setOpSeed: (s: OpSeed | null) => void;
   implementation: Implementation;
@@ -39,6 +42,8 @@ export const useUi = create<UiState>((set) => ({
   setFind: (find) => set({ find }),
   setHub: (hub) => set({ hub }),
   setPanel: (panel) => set({ panel }),
+  functionPick: null,
+  setFunctionPick: (functionPick) => set({ functionPick }),
   opSeed: null,
   setOpSeed: (opSeed) => set({ opSeed }),
   implementation: {},

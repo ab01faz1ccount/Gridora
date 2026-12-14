@@ -144,3 +144,24 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 /* ---- context menu ---- */
 .ctx-menu { position: fixed; max-block-size: calc(100vh - 16px); overflow: auto; z-index: var(--z-menu); }
 .menu-item-danger { color: var(--bad); }
+
+/* function library */
+.fnlib-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-4); }
+@media (max-width: 720px) { .fnlib-body { grid-template-columns: minmax(0, 1fr); } }
+.fnlib-pick { display: grid; gap: var(--s-2); align-content: start; min-inline-size: 0; }
+.fnlib-groups { display: flex; gap: var(--s-1); }
+.fnlib-list { max-block-size: 52vh; overflow: auto; display: grid; gap: 2px; align-content: start; }
+.fnlib-cat { margin: var(--s-3) 0 var(--s-1); font-size: var(--fs-sm); color: var(--muted, inherit); }
+.fnlib-item { display: flex; justify-content: space-between; gap: var(--s-2); inline-size: 100%; text-align: start; padding-block: var(--s-1); padding-inline: var(--s-2); border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.fnlib-item:hover { background: var(--surface-2, rgba(0, 0, 0, 0.05)); }
+.fnlib-item-on { border-color: var(--accent, currentColor); background: var(--surface-2, rgba(0, 0, 0, 0.05)); }
+.fnlib-id { font-family: var(--font-mono, monospace); font-size: var(--fs-xs); opacity: 0.7; }
+.fnlib-form { display: grid; gap: var(--s-3); align-content: start; min-inline-size: 0; }
+.fnlib-input { display: flex; gap: var(--s-2); align-items: center; }
+.fnlib-input input { flex: 1; min-inline-size: 0; }
+.fnlib-hint { margin: 0; font-size: var(--fs-xs); }
+.fnlib-code { font-family: var(--font-mono, monospace); }
+.fnlib-sample { border-collapse: collapse; font-size: var(--fs-sm); }
+.fnlib-sample th, .fnlib-sample td { border: 1px solid var(--border, #ccc); padding-block: 2px; padding-inline: var(--s-2); text-align: center; }
+.fnlib-form, .fnlib-form p, .fnlib-form label { overflow-wrap: anywhere; min-inline-size: 0; }
+@media (max-width: 720px) { .fnlib-list { max-block-size: 30vh; } }

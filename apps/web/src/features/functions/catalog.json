@@ -1,0 +1,2447 @@
+{
+ "categories": [
+  {
+   "id": "math.basic",
+   "group": "ریاضی",
+   "fa": "جمع و ضرب و کارهای پایه",
+   "en": "Math: sums and basics"
+  },
+  {
+   "id": "math.round",
+   "group": "ریاضی",
+   "fa": "گرد کردن",
+   "en": "Math: rounding"
+  },
+  {
+   "id": "math.power",
+   "group": "ریاضی",
+   "fa": "توان، ریشه و لگاریتم",
+   "en": "Math: powers and logs"
+  },
+  {
+   "id": "math.number",
+   "group": "ریاضی",
+   "fa": "اعداد و ترکیبیات",
+   "en": "Math: number theory"
+  },
+  {
+   "id": "math.trig",
+   "group": "ریاضی",
+   "fa": "مثلثات",
+   "en": "Math: trigonometry"
+  },
+  {
+   "id": "math.cond",
+   "group": "ریاضی",
+   "fa": "جمع با شرط",
+   "en": "Math: conditional sums"
+  },
+  {
+   "id": "stats.count",
+   "group": "آمار",
+   "fa": "شمارش",
+   "en": "Stats: counting"
+  },
+  {
+   "id": "stats.central",
+   "group": "آمار",
+   "fa": "میانگین و مقدار مرکزی",
+   "en": "Stats: averages"
+  },
+  {
+   "id": "stats.rank",
+   "group": "آمار",
+   "fa": "بیشترین، کمترین و رتبه",
+   "en": "Stats: extremes and rank"
+  },
+  {
+   "id": "stats.spread",
+   "group": "آمار",
+   "fa": "پراکندگی",
+   "en": "Stats: spread"
+  },
+  {
+   "id": "stats.relation",
+   "group": "آمار",
+   "fa": "رابطه و پیش‌بینی",
+   "en": "Stats: relations and forecasts"
+  },
+  {
+   "id": "stats.dist",
+   "group": "آمار",
+   "fa": "توزیع‌ها",
+   "en": "Stats: distributions"
+  }
+ ],
+ "functions": [
+  {
+   "id": "SUM",
+   "cat": "math.basic",
+   "fa": "جمع",
+   "en": "Sum",
+   "sum": "اعداد را با هم جمع می‌کند.",
+   "sum_en": "Adds numbers.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=SUM(2,4,9)",
+    "result": 15
+   },
+   "kw": [
+    "مجموع",
+    "total",
+    "جمع کردن",
+    "اضافه کردن"
+   ]
+  },
+  {
+   "id": "PRODUCT",
+   "cat": "math.basic",
+   "fa": "ضرب",
+   "en": "Product",
+   "sum": "اعداد را در هم ضرب می‌کند.",
+   "sum_en": "Multiplies numbers.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=PRODUCT(2,3,4)",
+    "result": 24
+   }
+  },
+  {
+   "id": "SUMPRODUCT",
+   "cat": "math.basic",
+   "fa": "مجموع حاصل‌ضرب",
+   "en": "Sum of products",
+   "sum": "خانه‌های دو ستون هم‌ردیف را در هم ضرب و همه را جمع می‌کند؛ مثلاً تعداد × قیمت.",
+   "sum_en": "Multiplies matching cells of columns, then adds.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=SUMPRODUCT(A1:A5,C1:C5)",
+    "result": 550,
+    "sample": true
+   },
+   "kw": [
+    "ضرب و جمع",
+    "تعداد در قیمت"
+   ]
+  },
+  {
+   "id": "SUMSQ",
+   "cat": "math.basic",
+   "fa": "جمع مربعات",
+   "en": "Sum of squares",
+   "sum": "هر عدد را به توان دو می‌رساند و جمع می‌کند.",
+   "sum_en": "Squares each number and adds.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=SUMSQ(1,2,3)",
+    "result": 14
+   }
+  },
+  {
+   "id": "ABS",
+   "cat": "math.basic",
+   "fa": "قدر مطلق",
+   "en": "Absolute value",
+   "sum": "علامت منفی عدد را برمی‌دارد.",
+   "sum_en": "Removes the minus sign.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ABS(-7.5)",
+    "result": 7.5
+   },
+   "kw": [
+    "مطلق"
+   ]
+  },
+  {
+   "id": "SIGN",
+   "cat": "math.basic",
+   "fa": "علامت عدد",
+   "en": "Sign",
+   "sum": "برای عدد مثبت ۱، منفی ۱- و صفر ۰ برمی‌گرداند.",
+   "sum_en": "Returns 1, -1 or 0.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=SIGN(-12)",
+    "result": -1
+   }
+  },
+  {
+   "id": "SUBTOTAL",
+   "cat": "math.basic",
+   "fa": "زیرجمع",
+   "en": "Subtotal",
+   "sum": "جمع، میانگین، تعداد و... را حساب می‌کند و سطرهای پنهان‌شده با فیلتر را نمی‌شمارد.",
+   "sum_en": "Totals a range and skips rows hidden by a filter.",
+   "args": [
+    {
+     "kind": "choice",
+     "fa": "عملیات",
+     "en": "Operation",
+     "choices": [
+      {
+       "v": "109",
+       "fa": "جمع"
+      },
+      {
+       "v": "101",
+       "fa": "میانگین"
+      },
+      {
+       "v": "102",
+       "fa": "تعداد اعداد"
+      },
+      {
+       "v": "103",
+       "fa": "تعداد پرها"
+      },
+      {
+       "v": "104",
+       "fa": "بیشترین"
+      },
+      {
+       "v": "105",
+       "fa": "کمترین"
+      }
+     ]
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=SUBTOTAL(109,A1:A5)",
+    "result": 150,
+    "sample": true
+   },
+   "kw": [
+    "زیر جمع",
+    "فیلتر"
+   ]
+  },
+  {
+   "id": "ROMAN",
+   "cat": "math.number",
+   "fa": "عدد رومی",
+   "en": "Roman numeral",
+   "sum": "عدد را به شکل رومی می‌نویسد.",
+   "sum_en": "Writes a number in Roman numerals.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ROMAN(1994)",
+    "result": "MCMXCIV"
+   },
+   "kw": [
+    "رومی"
+   ]
+  },
+  {
+   "id": "ROUND",
+   "cat": "math.round",
+   "fa": "گرد کردن",
+   "en": "Round",
+   "sum": "عدد را تا چند رقم اعشار گرد می‌کند (از ۵ به بالا بالا).",
+   "sum_en": "Rounds to a number of digits.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد رقم اعشار",
+     "en": "Digits",
+     "hint": "منفی یعنی گرد کردن به دهگان، صدگان…"
+    }
+   ],
+   "example": {
+    "formula": "=ROUND(2.567,2)",
+    "result": 2.57
+   },
+   "kw": [
+    "رند",
+    "گرد",
+    "تقریب"
+   ]
+  },
+  {
+   "id": "ROUNDUP",
+   "cat": "math.round",
+   "fa": "گرد به بالا",
+   "en": "Round up",
+   "sum": "همیشه از صفر دورتر گرد می‌کند.",
+   "sum_en": "Always rounds away from zero.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد رقم اعشار",
+     "en": "Digits"
+    }
+   ],
+   "example": {
+    "formula": "=ROUNDUP(2.111,1)",
+    "result": 2.2
+   },
+   "kw": [
+    "گرد",
+    "رند"
+   ]
+  },
+  {
+   "id": "ROUNDDOWN",
+   "cat": "math.round",
+   "fa": "گرد به پایین",
+   "en": "Round down",
+   "sum": "همیشه به سمت صفر گرد می‌کند.",
+   "sum_en": "Always rounds toward zero.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد رقم اعشار",
+     "en": "Digits"
+    }
+   ],
+   "example": {
+    "formula": "=ROUNDDOWN(2.999,1)",
+    "result": 2.9
+   },
+   "kw": [
+    "گرد",
+    "رند"
+   ]
+  },
+  {
+   "id": "MROUND",
+   "cat": "math.round",
+   "fa": "گرد به نزدیک‌ترین مضرب",
+   "en": "Round to multiple",
+   "sum": "عدد را به نزدیک‌ترین مضرب عدد دلخواه گرد می‌کند؛ مثلاً به نزدیک‌ترین ۵۰۰ تومان.",
+   "sum_en": "Rounds to the nearest multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple"
+    }
+   ],
+   "example": {
+    "formula": "=MROUND(1234,100)",
+    "result": 1200
+   }
+  },
+  {
+   "id": "CEILING",
+   "cat": "math.round",
+   "fa": "سقف تا مضرب",
+   "en": "Ceiling",
+   "sum": "عدد را به بالاترین مضرب بعدی می‌رساند.",
+   "sum_en": "Rounds up to a multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple"
+    }
+   ],
+   "example": {
+    "formula": "=CEILING(1201,500)",
+    "result": 1500
+   }
+  },
+  {
+   "id": "FLOOR",
+   "cat": "math.round",
+   "fa": "کف تا مضرب",
+   "en": "Floor",
+   "sum": "عدد را به پایین‌ترین مضرب قبلی می‌رساند.",
+   "sum_en": "Rounds down to a multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple"
+    }
+   ],
+   "example": {
+    "formula": "=FLOOR(1799,500)",
+    "result": 1500
+   }
+  },
+  {
+   "id": "INT",
+   "cat": "math.round",
+   "fa": "جزء صحیح",
+   "en": "Integer part",
+   "sum": "عدد را به نزدیک‌ترین عدد صحیح کوچک‌تر می‌رساند.",
+   "sum_en": "Rounds down to an integer.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=INT(-2.5)",
+    "result": -3
+   },
+   "kw": [
+    "صحیح",
+    "اعشار"
+   ]
+  },
+  {
+   "id": "TRUNC",
+   "cat": "math.round",
+   "fa": "حذف اعشار",
+   "en": "Truncate",
+   "sum": "اعشار را می‌بُرد، بدون گرد کردن.",
+   "sum_en": "Cuts the decimals off.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد رقم اعشار",
+     "en": "Digits",
+     "hint": "خالی یعنی صفر",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=TRUNC(8.97)",
+    "result": 8
+   },
+   "kw": [
+    "اعشار",
+    "صحیح"
+   ]
+  },
+  {
+   "id": "EVEN",
+   "cat": "math.round",
+   "fa": "زوج بعدی",
+   "en": "Next even",
+   "sum": "عدد را به نزدیک‌ترین زوج دورتر از صفر می‌رساند.",
+   "sum_en": "Next even number away from zero.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=EVEN(3)",
+    "result": 4
+   }
+  },
+  {
+   "id": "ODD",
+   "cat": "math.round",
+   "fa": "فرد بعدی",
+   "en": "Next odd",
+   "sum": "عدد را به نزدیک‌ترین فرد دورتر از صفر می‌رساند.",
+   "sum_en": "Next odd number away from zero.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ODD(4)",
+    "result": 5
+   }
+  },
+  {
+   "id": "SQRT",
+   "cat": "math.power",
+   "fa": "ریشه‌ی دوم",
+   "en": "Square root",
+   "sum": "ریشه‌ی دوم یک عدد نامنفی.",
+   "sum_en": "Square root.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=SQRT(144)",
+    "result": 12
+   },
+   "kw": [
+    "جذر",
+    "رادیکال",
+    "ریشه"
+   ]
+  },
+  {
+   "id": "POWER",
+   "cat": "math.power",
+   "fa": "توان",
+   "en": "Power",
+   "sum": "عدد را به توان دلخواه می‌رساند.",
+   "sum_en": "Raises a number to a power.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "پایه",
+     "en": "Base"
+    },
+    {
+     "kind": "number",
+     "fa": "توان",
+     "en": "Exponent"
+    }
+   ],
+   "example": {
+    "formula": "=POWER(2,10)",
+    "result": 1024
+   },
+   "kw": [
+    "توان",
+    "نمایی",
+    "مربع",
+    "مکعب"
+   ]
+  },
+  {
+   "id": "EXP",
+   "cat": "math.power",
+   "fa": "e به توان",
+   "en": "Exp",
+   "sum": "عدد e (حدود ۲٫۷۱۸) را به توان داده‌شده می‌رساند.",
+   "sum_en": "e raised to a power.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "توان",
+     "en": "Exponent"
+    }
+   ],
+   "example": {
+    "formula": "=EXP(1)",
+    "result": 2.718282
+   }
+  },
+  {
+   "id": "LN",
+   "cat": "math.power",
+   "fa": "لگاریتم طبیعی",
+   "en": "Natural log",
+   "sum": "لگاریتم در پایه‌ی e.",
+   "sum_en": "Logarithm to base e.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=LN(1)",
+    "result": 0
+   },
+   "kw": [
+    "لگاریتم",
+    "log"
+   ]
+  },
+  {
+   "id": "LOG",
+   "cat": "math.power",
+   "fa": "لگاریتم",
+   "en": "Logarithm",
+   "sum": "لگاریتم در پایه‌ی دلخواه (پیش‌فرض ۱۰).",
+   "sum_en": "Logarithm in a base.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "پایه",
+     "en": "Base",
+     "hint": "خالی یعنی ۱۰",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=LOG(8,2)",
+    "result": 3
+   },
+   "kw": [
+    "لگاریتم",
+    "log"
+   ]
+  },
+  {
+   "id": "LOG10",
+   "cat": "math.power",
+   "fa": "لگاریتم در پایه ۱۰",
+   "en": "Log base 10",
+   "sum": "لگاریتم در پایه‌ی ده.",
+   "sum_en": "Logarithm to base 10.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=LOG10(1000)",
+    "result": 3
+   },
+   "kw": [
+    "لگاریتم",
+    "log"
+   ]
+  },
+  {
+   "id": "MOD",
+   "cat": "math.number",
+   "fa": "باقی‌مانده‌ی تقسیم",
+   "en": "Remainder",
+   "sum": "باقی‌مانده‌ی تقسیم یک عدد بر عدد دیگر؛ برای تشخیص زوج و فرد یا چرخه‌ها مفید است.",
+   "sum_en": "Remainder after division.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مقسوم‌علیه",
+     "en": "Divisor"
+    }
+   ],
+   "example": {
+    "formula": "=MOD(17,5)",
+    "result": 2
+   },
+   "kw": [
+    "mod",
+    "باقیمانده",
+    "زوج فرد"
+   ]
+  },
+  {
+   "id": "QUOTIENT",
+   "cat": "math.number",
+   "fa": "خارج‌قسمت صحیح",
+   "en": "Integer quotient",
+   "sum": "نتیجه‌ی تقسیم بدون اعشار.",
+   "sum_en": "Division without the remainder.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "صورت",
+     "en": "Numerator"
+    },
+    {
+     "kind": "number",
+     "fa": "مخرج",
+     "en": "Denominator"
+    }
+   ],
+   "example": {
+    "formula": "=QUOTIENT(17,5)",
+    "result": 3
+   }
+  },
+  {
+   "id": "GCD",
+   "cat": "math.number",
+   "fa": "بزرگ‌ترین مقسوم‌علیه مشترک",
+   "en": "GCD",
+   "sum": "ب.م.م چند عدد صحیح.",
+   "sum_en": "Greatest common divisor.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "دو عدد یا بیشتر",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=GCD(24,36)",
+    "result": 12
+   }
+  },
+  {
+   "id": "LCM",
+   "cat": "math.number",
+   "fa": "کوچک‌ترین مضرب مشترک",
+   "en": "LCM",
+   "sum": "ک.م.م چند عدد صحیح.",
+   "sum_en": "Least common multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "دو عدد یا بیشتر",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=LCM(4,6)",
+    "result": 12
+   }
+  },
+  {
+   "id": "FACT",
+   "cat": "math.number",
+   "fa": "فاکتوریل",
+   "en": "Factorial",
+   "sum": "حاصل‌ضرب ۱ تا آن عدد.",
+   "sum_en": "Factorial.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=FACT(5)",
+    "result": 120
+   },
+   "kw": [
+    "!",
+    "فاکتور"
+   ]
+  },
+  {
+   "id": "COMBIN",
+   "cat": "math.number",
+   "fa": "ترکیب",
+   "en": "Combinations",
+   "sum": "از n چیز، به چند روش k تا را (بدون ترتیب) می‌توان انتخاب کرد.",
+   "sum_en": "Ways to choose k of n, order ignored.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد کل",
+     "en": "n"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد انتخاب",
+     "en": "k"
+    }
+   ],
+   "example": {
+    "formula": "=COMBIN(8,2)",
+    "result": 28
+   }
+  },
+  {
+   "id": "PERMUT",
+   "cat": "math.number",
+   "fa": "جایگشت",
+   "en": "Permutations",
+   "sum": "از n چیز، به چند روش k تا را با رعایت ترتیب می‌توان انتخاب کرد.",
+   "sum_en": "Ways to pick k of n, order matters.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد کل",
+     "en": "n"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد انتخاب",
+     "en": "k"
+    }
+   ],
+   "example": {
+    "formula": "=PERMUT(5,2)",
+    "result": 20
+   }
+  },
+  {
+   "id": "PI",
+   "cat": "math.number",
+   "fa": "عدد پی",
+   "en": "Pi",
+   "sum": "عدد π (حدود ۳٫۱۴۱۶).",
+   "sum_en": "The number pi.",
+   "args": [],
+   "example": {
+    "formula": "=PI()",
+    "result": 3.141593
+   },
+   "kw": [
+    "π",
+    "pi"
+   ]
+  },
+  {
+   "id": "RAND",
+   "cat": "math.number",
+   "fa": "عدد تصادفی",
+   "en": "Random",
+   "sum": "عددی تصادفی بین ۰ و ۱؛ با هر محاسبه عوض می‌شود.",
+   "sum_en": "Random number between 0 and 1.",
+   "args": [],
+   "example": {
+    "formula": "=RAND()",
+    "result": null,
+    "volatile": true
+   },
+   "kw": [
+    "رندوم",
+    "تصادفی",
+    "random"
+   ]
+  },
+  {
+   "id": "RANDBETWEEN",
+   "cat": "math.number",
+   "fa": "عدد تصادفی در بازه",
+   "en": "Random between",
+   "sum": "عدد صحیح تصادفی بین دو عدد؛ با هر محاسبه عوض می‌شود.",
+   "sum_en": "Random integer in a range.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "کمترین",
+     "en": "Bottom"
+    },
+    {
+     "kind": "number",
+     "fa": "بیشترین",
+     "en": "Top"
+    }
+   ],
+   "example": {
+    "formula": "=RANDBETWEEN(1,6)",
+    "result": null,
+    "volatile": true
+   },
+   "kw": [
+    "رندوم",
+    "تصادفی",
+    "random"
+   ]
+  },
+  {
+   "id": "SIN",
+   "cat": "math.trig",
+   "fa": "سینوس",
+   "en": "Sine",
+   "sum": "سینوس زاویه (به رادیان).",
+   "sum_en": "Sine of an angle in radians.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زاویه (رادیان)",
+     "en": "Angle"
+    }
+   ],
+   "example": {
+    "formula": "=SIN(0)",
+    "result": 0
+   }
+  },
+  {
+   "id": "COS",
+   "cat": "math.trig",
+   "fa": "کسینوس",
+   "en": "Cosine",
+   "sum": "کسینوس زاویه (به رادیان).",
+   "sum_en": "Cosine of an angle in radians.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زاویه (رادیان)",
+     "en": "Angle"
+    }
+   ],
+   "example": {
+    "formula": "=COS(0)",
+    "result": 1
+   }
+  },
+  {
+   "id": "TAN",
+   "cat": "math.trig",
+   "fa": "تانژانت",
+   "en": "Tangent",
+   "sum": "تانژانت زاویه (به رادیان).",
+   "sum_en": "Tangent of an angle in radians.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "زاویه (رادیان)",
+     "en": "Angle"
+    }
+   ],
+   "example": {
+    "formula": "=TAN(0)",
+    "result": 0
+   }
+  },
+  {
+   "id": "RADIANS",
+   "cat": "math.trig",
+   "fa": "درجه به رادیان",
+   "en": "Radians",
+   "sum": "زاویه را از درجه به رادیان برمی‌گرداند.",
+   "sum_en": "Degrees to radians.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "درجه",
+     "en": "Degrees"
+    }
+   ],
+   "example": {
+    "formula": "=RADIANS(180)",
+    "result": 3.141593
+   }
+  },
+  {
+   "id": "DEGREES",
+   "cat": "math.trig",
+   "fa": "رادیان به درجه",
+   "en": "Degrees",
+   "sum": "زاویه را از رادیان به درجه برمی‌گرداند.",
+   "sum_en": "Radians to degrees.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "رادیان",
+     "en": "Radians"
+    }
+   ],
+   "example": {
+    "formula": "=DEGREES(PI())",
+    "result": 180
+   }
+  },
+  {
+   "id": "SUMIF",
+   "cat": "math.cond",
+   "fa": "جمع شرطی",
+   "en": "Sum if",
+   "sum": "فقط خانه‌هایی را جمع می‌کند که شرط دارند؛ مثلاً جمع فروش «سیب».",
+   "sum_en": "Adds the cells that meet one condition.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط",
+     "en": "Condition",
+     "hint": "مثلاً سیب، ‎>20 یا ‎<>0"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی جمع",
+     "en": "Sum range",
+     "hint": "خالی یعنی خود محدوده‌ی شرط",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SUMIF(B1:B5,\"سیب\",A1:A5)",
+    "result": 90,
+    "sample": true
+   },
+   "kw": [
+    "جمع اگر",
+    "جمع شرطی",
+    "if"
+   ]
+  },
+  {
+   "id": "SUMIFS",
+   "cat": "math.cond",
+   "fa": "جمع با چند شرط",
+   "en": "Sum ifs",
+   "sum": "جمع خانه‌هایی که همه‌ی شرط‌ها را دارند.",
+   "sum_en": "Adds cells that meet all conditions.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی جمع",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط ۱",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط ۱",
+     "en": "Condition 1"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط ۲",
+     "en": "Range",
+     "optional": true
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط ۲",
+     "en": "Condition 2",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SUMIFS(A1:A5,B1:B5,\"سیب\",A1:A5,\">15\")",
+    "result": 80,
+    "sample": true
+   },
+   "kw": [
+    "جمع اگر",
+    "چند شرط"
+   ]
+  },
+  {
+   "id": "COUNT",
+   "cat": "stats.count",
+   "fa": "تعداد اعداد",
+   "en": "Count",
+   "sum": "فقط خانه‌های دارای عدد را می‌شمارد.",
+   "sum_en": "Counts cells that hold numbers.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=COUNT(A1:A5)",
+    "result": 5,
+    "sample": true
+   },
+   "kw": [
+    "تعداد",
+    "شمارش اعداد"
+   ]
+  },
+  {
+   "id": "COUNTA",
+   "cat": "stats.count",
+   "fa": "تعداد خانه‌های پر",
+   "en": "Count non-empty",
+   "sum": "هر خانه‌ی غیرخالی (عدد یا متن) را می‌شمارد.",
+   "sum_en": "Counts non-empty cells.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=COUNTA(A1:B5)",
+    "result": 10,
+    "sample": true
+   },
+   "kw": [
+    "شمارش",
+    "تعداد پر"
+   ]
+  },
+  {
+   "id": "COUNTBLANK",
+   "cat": "stats.count",
+   "fa": "تعداد خانه‌های خالی",
+   "en": "Count blanks",
+   "sum": "خانه‌های خالی را می‌شمارد.",
+   "sum_en": "Counts empty cells.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=COUNTBLANK(A1:A8)",
+    "result": 3,
+    "sample": true
+   }
+  },
+  {
+   "id": "COUNTIF",
+   "cat": "stats.count",
+   "fa": "شمارش شرطی",
+   "en": "Count if",
+   "sum": "خانه‌هایی را می‌شمارد که شرط دارند؛ مثلاً چند بار «سیب» آمده.",
+   "sum_en": "Counts cells that meet a condition.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط",
+     "en": "Condition",
+     "hint": "مثلاً سیب، ‎>20"
+    }
+   ],
+   "example": {
+    "formula": "=COUNTIF(B1:B5,\"سیب\")",
+    "result": 3,
+    "sample": true
+   },
+   "kw": [
+    "شمارش اگر",
+    "تعداد اگر",
+    "شرطی"
+   ]
+  },
+  {
+   "id": "COUNTIFS",
+   "cat": "stats.count",
+   "fa": "شمارش با چند شرط",
+   "en": "Count ifs",
+   "sum": "خانه‌هایی را می‌شمارد که همه‌ی شرط‌ها را دارند.",
+   "sum_en": "Counts rows meeting all conditions.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط ۱",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط ۱",
+     "en": "Condition 1"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط ۲",
+     "en": "Range",
+     "optional": true
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط ۲",
+     "en": "Condition 2",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=COUNTIFS(B1:B5,\"سیب\",A1:A5,\">15\")",
+    "result": 2,
+    "sample": true
+   },
+   "kw": [
+    "شمارش اگر",
+    "چند شرط"
+   ]
+  },
+  {
+   "id": "AVERAGE",
+   "cat": "stats.central",
+   "fa": "میانگین",
+   "en": "Average",
+   "sum": "جمع اعداد تقسیم بر تعدادشان.",
+   "sum_en": "Sum divided by count.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=AVERAGE(A1:A5)",
+    "result": 30,
+    "sample": true
+   },
+   "kw": [
+    "معدل",
+    "متوسط",
+    "mean",
+    "میانگین حسابی"
+   ]
+  },
+  {
+   "id": "MEDIAN",
+   "cat": "stats.central",
+   "fa": "میانه",
+   "en": "Median",
+   "sum": "عدد وسط وقتی اعداد مرتب شوند؛ به مقدارهای خیلی بزرگ یا کوچک حساس نیست.",
+   "sum_en": "The middle value.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MEDIAN(1,2,3,10,100)",
+    "result": 3
+   },
+   "kw": [
+    "میانه",
+    "وسط"
+   ]
+  },
+  {
+   "id": "MODE.SNGL",
+   "cat": "stats.central",
+   "fa": "نما (پرتکرارترین)",
+   "en": "Mode",
+   "sum": "عددی که بیشتر از همه تکرار شده.",
+   "sum_en": "The most frequent number.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MODE.SNGL(1,2,2,3,2,4)",
+    "result": 2
+   },
+   "kw": [
+    "نما",
+    "mode",
+    "پرتکرار"
+   ]
+  },
+  {
+   "id": "GEOMEAN",
+   "cat": "stats.central",
+   "fa": "میانگین هندسی",
+   "en": "Geometric mean",
+   "sum": "مناسب برای نرخ رشد و درصدهای پی‌درپی.",
+   "sum_en": "For growth rates.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=GEOMEAN(1,2,4)",
+    "result": 2
+   },
+   "kw": [
+    "هندسی"
+   ]
+  },
+  {
+   "id": "HARMEAN",
+   "cat": "stats.central",
+   "fa": "میانگین هماهنگ",
+   "en": "Harmonic mean",
+   "sum": "مناسب برای میانگین نرخ‌ها مثل سرعت.",
+   "sum_en": "For averaging rates such as speed.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=HARMEAN(1,2,4)",
+    "result": 1.714286
+   },
+   "kw": [
+    "هماهنگ"
+   ]
+  },
+  {
+   "id": "TRIMMEAN",
+   "cat": "stats.central",
+   "fa": "میانگین بدون دم‌ها",
+   "en": "Trimmed mean",
+   "sum": "میانگین بعد از کنار گذاشتن درصدی از کمترین و بیشترین مقدارها.",
+   "sum_en": "Average after trimming the extremes.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "کسر حذف",
+     "en": "Fraction",
+     "hint": "مثلاً 0.2 یعنی ۲۰٪ (۱۰٪ از هر سو)"
+    }
+   ],
+   "example": {
+    "formula": "=TRIMMEAN(A1:A5,0.4)",
+    "result": 30,
+    "sample": true
+   }
+  },
+  {
+   "id": "AVERAGEIF",
+   "cat": "stats.central",
+   "fa": "میانگین شرطی",
+   "en": "Average if",
+   "sum": "میانگین خانه‌هایی که شرط دارند.",
+   "sum_en": "Average of cells meeting a condition.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط",
+     "en": "Condition"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی میانگین",
+     "en": "Average range",
+     "hint": "خالی یعنی خود محدوده‌ی شرط",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=AVERAGEIF(B1:B5,\"سیب\",A1:A5)",
+    "result": 30,
+    "sample": true
+   },
+   "kw": [
+    "میانگین اگر",
+    "معدل شرطی"
+   ]
+  },
+  {
+   "id": "AVERAGEIFS",
+   "cat": "stats.central",
+   "fa": "میانگین با چند شرط",
+   "en": "Average ifs",
+   "sum": "میانگین خانه‌هایی که همه‌ی شرط‌ها را دارند.",
+   "sum_en": "Average of cells meeting all conditions.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی میانگین",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط ۱",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط ۱",
+     "en": "Condition 1"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط ۲",
+     "en": "Range",
+     "optional": true
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط ۲",
+     "en": "Condition 2",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=AVERAGEIFS(A1:A5,B1:B5,\"سیب\",A1:A5,\">15\")",
+    "result": 40,
+    "sample": true
+   }
+  },
+  {
+   "id": "MAX",
+   "cat": "stats.rank",
+   "fa": "بیشترین",
+   "en": "Max",
+   "sum": "بزرگ‌ترین عدد.",
+   "sum_en": "Largest number.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MAX(A1:A5)",
+    "result": 50,
+    "sample": true
+   },
+   "kw": [
+    "ماکزیمم",
+    "بزرگترین",
+    "حداکثر",
+    "بیشینه"
+   ]
+  },
+  {
+   "id": "MIN",
+   "cat": "stats.rank",
+   "fa": "کمترین",
+   "en": "Min",
+   "sum": "کوچک‌ترین عدد.",
+   "sum_en": "Smallest number.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MIN(A1:A5)",
+    "result": 10,
+    "sample": true
+   },
+   "kw": [
+    "مینیمم",
+    "کوچکترین",
+    "حداقل",
+    "کمینه"
+   ]
+  },
+  {
+   "id": "MAXIFS",
+   "cat": "stats.rank",
+   "fa": "بیشترین با شرط",
+   "en": "Max ifs",
+   "sum": "بزرگ‌ترین عدد میان خانه‌هایی که شرط دارند.",
+   "sum_en": "Largest among matching cells.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی اعداد",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط",
+     "en": "Condition"
+    }
+   ],
+   "example": {
+    "formula": "=MAXIFS(A1:A5,B1:B5,\"گلابی\")",
+    "result": 40,
+    "sample": true
+   },
+   "kw": [
+    "ماکزیمم",
+    "شرطی"
+   ]
+  },
+  {
+   "id": "MINIFS",
+   "cat": "stats.rank",
+   "fa": "کمترین با شرط",
+   "en": "Min ifs",
+   "sum": "کوچک‌ترین عدد میان خانه‌هایی که شرط دارند.",
+   "sum_en": "Smallest among matching cells.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی اعداد",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Range"
+    },
+    {
+     "kind": "criteria",
+     "fa": "شرط",
+     "en": "Condition"
+    }
+   ],
+   "example": {
+    "formula": "=MINIFS(A1:A5,B1:B5,\"سیب\")",
+    "result": 10,
+    "sample": true
+   },
+   "kw": [
+    "مینیمم",
+    "شرطی"
+   ]
+  },
+  {
+   "id": "LARGE",
+   "cat": "stats.rank",
+   "fa": "k‌امین بزرگ‌ترین",
+   "en": "Large",
+   "sum": "دومین، سومین، … عدد بزرگ.",
+   "sum_en": "The k-th largest number.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "k",
+     "en": "k",
+     "hint": "۱ یعنی بزرگ‌ترین، ۲ یعنی دومی…"
+    }
+   ],
+   "example": {
+    "formula": "=LARGE(A1:A5,2)",
+    "result": 40,
+    "sample": true
+   },
+   "kw": [
+    "بزرگترین دوم",
+    "بیشترین",
+    "top"
+   ]
+  },
+  {
+   "id": "SMALL",
+   "cat": "stats.rank",
+   "fa": "k‌امین کوچک‌ترین",
+   "en": "Small",
+   "sum": "دومین، سومین، … عدد کوچک.",
+   "sum_en": "The k-th smallest number.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "k",
+     "en": "k",
+     "hint": "۱ یعنی کوچک‌ترین، ۲ یعنی دومی…"
+    }
+   ],
+   "example": {
+    "formula": "=SMALL(A1:A5,2)",
+    "result": 20,
+    "sample": true
+   },
+   "kw": [
+    "کوچکترین دوم",
+    "کمترین",
+    "bottom"
+   ]
+  },
+  {
+   "id": "RANK.EQ",
+   "cat": "stats.rank",
+   "fa": "رتبه",
+   "en": "Rank",
+   "sum": "رتبه‌ی یک عدد در میان اعداد.",
+   "sum_en": "Rank of a number in a list.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست اعداد",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "ترتیب",
+     "en": "Order",
+     "optional": true,
+     "choices": [
+      {
+       "v": "0",
+       "fa": "بزرگ‌ترین رتبه‌ی ۱"
+      },
+      {
+       "v": "1",
+       "fa": "کوچک‌ترین رتبه‌ی ۱"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=RANK.EQ(30,A1:A5)",
+    "result": 3,
+    "sample": true
+   },
+   "kw": [
+    "رتبه بندی",
+    "ranking",
+    "رده"
+   ]
+  },
+  {
+   "id": "PERCENTILE.INC",
+   "cat": "stats.rank",
+   "fa": "صدک",
+   "en": "Percentile",
+   "sum": "مقداری که درصد داده‌شده از داده‌ها زیر آن است.",
+   "sum_en": "The value below which a share of data falls.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "درصد (۰ تا ۱)",
+     "en": "k",
+     "hint": "مثلاً 0.9 یعنی ۹۰٪"
+    }
+   ],
+   "example": {
+    "formula": "=PERCENTILE.INC(A1:A5,0.9)",
+    "result": 46,
+    "sample": true
+   },
+   "kw": [
+    "درصدی",
+    "percentile",
+    "صدک"
+   ]
+  },
+  {
+   "id": "QUARTILE.INC",
+   "cat": "stats.rank",
+   "fa": "چارک",
+   "en": "Quartile",
+   "sum": "چارک‌های داده‌ها (کمترین، ربع اول، میانه، ربع سوم، بیشترین).",
+   "sum_en": "Quartiles of the data.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "کدام چارک",
+     "en": "Quartile",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "کمترین"
+      },
+      {
+       "v": "1",
+       "fa": "ربع اول"
+      },
+      {
+       "v": "2",
+       "fa": "میانه"
+      },
+      {
+       "v": "3",
+       "fa": "ربع سوم"
+      },
+      {
+       "v": "4",
+       "fa": "بیشترین"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=QUARTILE.INC(A1:A5,1)",
+    "result": 20,
+    "sample": true
+   },
+   "kw": [
+    "چارک",
+    "quartile"
+   ]
+  },
+  {
+   "id": "PERCENTRANK.INC",
+   "cat": "stats.rank",
+   "fa": "رتبه‌ی درصدی",
+   "en": "Percent rank",
+   "sum": "جایگاه یک عدد را به صورت درصد (۰ تا ۱) نشان می‌دهد.",
+   "sum_en": "Position of a value as a share (0 to 1).",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Value"
+    }
+   ],
+   "example": {
+    "formula": "=PERCENTRANK.INC(A1:A5,30)",
+    "result": 0.5,
+    "sample": true
+   }
+  },
+  {
+   "id": "STDEV.S",
+   "cat": "stats.spread",
+   "fa": "انحراف معیار (نمونه)",
+   "en": "Std dev (sample)",
+   "sum": "نشان می‌دهد داده‌ها چقدر از میانگین پراکنده‌اند؛ وقتی فقط بخشی از داده‌ها را دارید.",
+   "sum_en": "Spread when data is a sample.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=STDEV.S(A1:A5)",
+    "result": 15.811388,
+    "sample": true
+   },
+   "kw": [
+    "انحراف استاندارد",
+    "sd",
+    "stdev"
+   ]
+  },
+  {
+   "id": "STDEV.P",
+   "cat": "stats.spread",
+   "fa": "انحراف معیار (جامعه)",
+   "en": "Std dev (population)",
+   "sum": "پراکندگی وقتی همه‌ی داده‌ها را دارید.",
+   "sum_en": "Spread when data is the whole population.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=STDEV.P(A1:A5)",
+    "result": 14.142136,
+    "sample": true
+   },
+   "kw": [
+    "انحراف استاندارد",
+    "sd",
+    "stdev"
+   ]
+  },
+  {
+   "id": "VAR.S",
+   "cat": "stats.spread",
+   "fa": "واریانس (نمونه)",
+   "en": "Variance (sample)",
+   "sum": "مربع انحراف معیار؛ برای داده‌ی نمونه.",
+   "sum_en": "Variance of a sample.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=VAR.S(A1:A5)",
+    "result": 250,
+    "sample": true
+   },
+   "kw": [
+    "variance",
+    "پراکندگی"
+   ]
+  },
+  {
+   "id": "VAR.P",
+   "cat": "stats.spread",
+   "fa": "واریانس (جامعه)",
+   "en": "Variance (population)",
+   "sum": "واریانس وقتی همه‌ی داده‌ها را دارید.",
+   "sum_en": "Variance of a population.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=VAR.P(A1:A5)",
+    "result": 200,
+    "sample": true
+   },
+   "kw": [
+    "variance",
+    "پراکندگی"
+   ]
+  },
+  {
+   "id": "AVEDEV",
+   "cat": "stats.spread",
+   "fa": "میانگین قدر مطلق انحراف",
+   "en": "Average deviation",
+   "sum": "میانگین فاصله‌ی داده‌ها از میانگینشان.",
+   "sum_en": "Mean absolute deviation.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=AVEDEV(A1:A5)",
+    "result": 12,
+    "sample": true
+   }
+  },
+  {
+   "id": "DEVSQ",
+   "cat": "stats.spread",
+   "fa": "مجموع مربعات انحراف",
+   "en": "Sum of squared deviations",
+   "sum": "جمع مربع فاصله‌ی هر داده از میانگین.",
+   "sum_en": "Sum of squared deviations.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=DEVSQ(A1:A5)",
+    "result": 1000,
+    "sample": true
+   }
+  },
+  {
+   "id": "SKEW",
+   "cat": "stats.spread",
+   "fa": "چولگی",
+   "en": "Skewness",
+   "sum": "نشان می‌دهد توزیع به کدام سو کشیده شده است.",
+   "sum_en": "How lopsided the data is.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=SKEW(2,4,5,4,10)",
+    "result": 1.481481
+   }
+  },
+  {
+   "id": "KURT",
+   "cat": "stats.spread",
+   "fa": "کشیدگی",
+   "en": "Kurtosis",
+   "sum": "نشان می‌دهد داده‌ها چقدر دم‌های سنگین دارند.",
+   "sum_en": "How heavy the tails are.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "اعداد",
+     "en": "Numbers",
+     "hint": "محدوده یا عدد؛ می‌توانید چند مورد بدهید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=KURT(2,4,5,4,10,3)",
+    "result": 3.565786
+   }
+  },
+  {
+   "id": "STANDARDIZE",
+   "cat": "stats.spread",
+   "fa": "استانداردسازی (z)",
+   "en": "Standardize",
+   "sum": "یک مقدار را بر حسب فاصله از میانگین و انحراف معیار می‌سنجد.",
+   "sum_en": "Converts a value to a z-score.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "Value"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Std dev"
+    }
+   ],
+   "example": {
+    "formula": "=STANDARDIZE(70,60,5)",
+    "result": 2
+   }
+  },
+  {
+   "id": "CORREL",
+   "cat": "stats.relation",
+   "fa": "همبستگی",
+   "en": "Correlation",
+   "sum": "رابطه‌ی خطی دو ستون را بین ۱- و ۱ نشان می‌دهد.",
+   "sum_en": "Linear relation between two columns.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=CORREL(C1:C5,D1:D5)",
+    "result": 0.774597,
+    "sample": true
+   },
+   "kw": [
+    "همبستگی",
+    "correlation",
+    "ارتباط"
+   ]
+  },
+  {
+   "id": "RSQ",
+   "cat": "stats.relation",
+   "fa": "ضریب تعیین (R²)",
+   "en": "R squared",
+   "sum": "چه کسری از تغییرات یک ستون با ستون دیگر توضیح داده می‌شود.",
+   "sum_en": "Share of variation explained.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدارهای y",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارهای x",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=RSQ(D1:D5,C1:C5)",
+    "result": 0.6,
+    "sample": true
+   }
+  },
+  {
+   "id": "SLOPE",
+   "cat": "stats.relation",
+   "fa": "شیب خط روند",
+   "en": "Slope",
+   "sum": "شیب بهترین خط از میان نقطه‌ها.",
+   "sum_en": "Slope of the best-fit line.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدارهای y",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارهای x",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=SLOPE(D1:D5,C1:C5)",
+    "result": 0.6,
+    "sample": true
+   },
+   "kw": [
+    "شیب",
+    "روند"
+   ]
+  },
+  {
+   "id": "INTERCEPT",
+   "cat": "stats.relation",
+   "fa": "عرض از مبدأ",
+   "en": "Intercept",
+   "sum": "جایی که خط روند محور y را قطع می‌کند.",
+   "sum_en": "Where the trend line crosses y.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدارهای y",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارهای x",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=INTERCEPT(D1:D5,C1:C5)",
+    "result": 2.2,
+    "sample": true
+   },
+   "kw": [
+    "روند"
+   ]
+  },
+  {
+   "id": "FORECAST.LINEAR",
+   "cat": "stats.relation",
+   "fa": "پیش‌بینی خطی",
+   "en": "Forecast",
+   "sum": "با خط روند، مقدار y را برای یک x تازه پیش‌بینی می‌کند.",
+   "sum_en": "Predicts y for a new x.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x",
+     "hint": "مقدار تازه"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارهای y",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارهای x",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=FORECAST.LINEAR(6,D1:D5,C1:C5)",
+    "result": 5.8,
+    "sample": true
+   },
+   "kw": [
+    "پیش بینی",
+    "forecast",
+    "روند"
+   ]
+  },
+  {
+   "id": "COVARIANCE.S",
+   "cat": "stats.relation",
+   "fa": "کوواریانس (نمونه)",
+   "en": "Covariance",
+   "sum": "نشان می‌دهد دو ستون با هم بالا و پایین می‌روند یا خلاف هم.",
+   "sum_en": "How two columns move together.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "Range"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=COVARIANCE.S(C1:C5,D1:D5)",
+    "result": 1.5,
+    "sample": true
+   }
+  },
+  {
+   "id": "NORM.DIST",
+   "cat": "stats.dist",
+   "fa": "توزیع نرمال",
+   "en": "Normal distribution",
+   "sum": "احتمال (تجمعی) یا چگالی توزیع نرمال برای یک مقدار.",
+   "sum_en": "Normal distribution probability or density.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Std dev"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (کمتر یا مساوی)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=NORM.DIST(60,50,10,TRUE)",
+    "result": 0.841345
+   },
+   "kw": [
+    "نرمال",
+    "گوسی",
+    "zنمره"
+   ]
+  },
+  {
+   "id": "NORM.S.DIST",
+   "cat": "stats.dist",
+   "fa": "توزیع نرمال استاندارد",
+   "en": "Standard normal",
+   "sum": "احتمال تجمعی برای نمره‌ی z.",
+   "sum_en": "Cumulative probability for a z-score.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نمره‌ی z",
+     "en": "z"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=NORM.S.DIST(0,TRUE)",
+    "result": 0.5
+   }
+  },
+  {
+   "id": "NORM.INV",
+   "cat": "stats.dist",
+   "fa": "معکوس توزیع نرمال",
+   "en": "Normal inverse",
+   "sum": "مقداری که احتمال تجمعی داده‌شده را دارد.",
+   "sum_en": "Value for a cumulative probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال (۰ تا ۱)",
+     "en": "p"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Std dev"
+    }
+   ],
+   "example": {
+    "formula": "=NORM.INV(0.5,50,10)",
+    "result": 50
+   },
+   "kw": [
+    "نرمال",
+    "گوسی"
+   ]
+  },
+  {
+   "id": "CONFIDENCE.NORM",
+   "cat": "stats.dist",
+   "fa": "حاشیه‌ی اطمینان",
+   "en": "Confidence margin",
+   "sum": "نصف پهنای بازه‌ی اطمینان برای میانگین.",
+   "sum_en": "Half-width of a confidence interval.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha",
+     "hint": "مثلاً 0.05 برای ۹۵٪ اطمینان"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "Std dev"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد نمونه",
+     "en": "Size"
+    }
+   ],
+   "example": {
+    "formula": "=CONFIDENCE.NORM(0.05,2.5,50)",
+    "result": 0.692952
+   }
+  },
+  {
+   "id": "BINOM.DIST",
+   "cat": "stats.dist",
+   "fa": "توزیع دوجمله‌ای",
+   "en": "Binomial",
+   "sum": "احتمال تعداد موفقیت در چند بار آزمایش مستقل.",
+   "sum_en": "Probability of a number of successes.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد موفقیت",
+     "en": "Successes"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد آزمایش",
+     "en": "Trials"
+    },
+    {
+     "kind": "number",
+     "fa": "احتمال موفقیت",
+     "en": "Probability"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "FALSE",
+       "fa": "دقیقاً همین تعداد"
+      },
+      {
+       "v": "TRUE",
+       "fa": "حداکثر همین تعداد"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=BINOM.DIST(3,10,0.5,FALSE)",
+    "result": 0.117187
+   },
+   "kw": [
+    "دوجمله ای",
+    "binomial"
+   ]
+  },
+  {
+   "id": "POISSON.DIST",
+   "cat": "stats.dist",
+   "fa": "توزیع پواسون",
+   "en": "Poisson",
+   "sum": "احتمال رخداد تعداد معینی پیشامد در یک بازه.",
+   "sum_en": "Probability of a number of events.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد رخداد",
+     "en": "Events"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین رخداد",
+     "en": "Mean"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "FALSE",
+       "fa": "دقیقاً همین تعداد"
+      },
+      {
+       "v": "TRUE",
+       "fa": "حداکثر همین تعداد"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=POISSON.DIST(2,3,FALSE)",
+    "result": 0.224042
+   },
+   "kw": [
+    "پواسون"
+   ]
+  }
+ ]
+}

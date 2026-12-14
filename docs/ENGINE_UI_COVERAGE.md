@@ -6,18 +6,18 @@
 
 | بخش | تعداد | رابط دارد | درصد |
 |---|---|---|---|
-| توابع فرمول | 419 | 5 | 1.2٪ |
+| توابع فرمول | 419 | 85 | 20.3٪ |
 | عملیات dataops | 17 | 17 (فقط از نوار کار، نه وابسته به محل) | 100.0٪ |
-| قابلیت‌های xlsx/موتور | 21 | 9 کامل + 3 ناقص | 50.0٪ |
+| قابلیت‌های xlsx/موتور | 21 | 9 کامل + 4 ناقص | 52.4٪ |
 
 ## ۱. توابع فرمول (بدون تایپ دستی فرمول در رابط)
 
 | دسته | تعداد | رابط دارد | نمونه‌ها |
 |---|---|---|---|
-| آمار و توزیع‌ها | 79 | 0 | BETA.DIST BETA.INV BETADIST BETAINV BINOM.DIST BINOM.INV BINOMDIST CHIDIST … |
-| آمار | 64 | 4 | AVEDEV AVERAGE AVERAGEA AVERAGEIF AVERAGEIFS CORREL COUNT COUNTA … |
-| ریاضی | 63 | 1 | ABS ACOS ACOSH ASIN ASINH ATAN ATAN2 ATANH … |
-| ریاضی پیشرفته و مبنا | 37 | 0 | ACOT ACOTH AGGREGATE ARABIC BASE BIN2DEC BIN2HEX BIN2OCT … |
+| آمار و توزیع‌ها | 79 | 5 | BETA.DIST BETA.INV BETADIST BETAINV BINOM.DIST BINOM.INV BINOMDIST CHIDIST … |
+| آمار | 64 | 41 | AVEDEV AVERAGE AVERAGEA AVERAGEIF AVERAGEIFS CORREL COUNT COUNTA … |
+| ریاضی | 63 | 38 | ABS ACOS ACOSH ASIN ASINH ATAN ATAN2 ATANH … |
+| ریاضی پیشرفته و مبنا | 37 | 1 | ACOT ACOTH AGGREGATE ARABIC BASE BIN2DEC BIN2HEX BIN2OCT … |
 | متن | 37 | 0 | CHAR CLEAN CODE CONCAT CONCATENATE DOLLAR EXACT FIND … |
 | تاریخ (میلادی، شمسی، قمری) | 34 | 0 | DATE DATEDIF DATEVALUE DAY DAYS DAYS360 EDATE EOMONTH … |
 | آرایه و پایگاه‌داده | 26 | 0 | ARRAYTOTEXT CHOOSECOLS CHOOSEROWS DAVERAGE DCOUNT DCOUNTA DGET DMAX … |
@@ -76,7 +76,7 @@
 | ممیزی فرمول و توضیح خطا | ✓ کامل | پنل سلامت داده / توضیح سلول |
 | لینک اشتراک فقط‌خواندنی | ✓ کامل | ناحیه‌ی اشتراک |
 | منوی راست‌کلیک | ✓ کامل | سلول، ستون، ردیف، برگه و جعبه‌متن؛ با کیبورد و لمس |
-| کتابخانه/انتخابگر تابع، تکمیل خودکار، راهنمای آرگومان | ✗ ندارد | وجود ندارد |
+| کتابخانه/انتخابگر تابع، تکمیل خودکار، راهنمای آرگومان | ◐ ناقص | کتابخانه‌ی توابع (ریاضی و آمار) هست؛ تکمیل خودکار هنوز نه |
 
 ## ۴. شکاف‌های API
 

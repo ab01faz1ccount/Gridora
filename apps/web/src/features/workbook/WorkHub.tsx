@@ -6,6 +6,7 @@ import { PanelModal } from "@/components/PanelModal";
 import { useT, type MessageKey } from "@/i18n";
 import { normalizeText, opEntries, searchOps, type OpEntry } from "@/features/operations/searchOps";
 import { usePrefs } from "@/state/prefs";
+import { searchFunctions } from "@/features/functions/catalog";
 import { AREAS, AREA_KEYS, OPERATION_TASKS, TASK_ICONS, type AreaTask, type TaskKey } from "./areas";
 
 interface Item {
@@ -24,9 +25,10 @@ interface Item {
  * (from the operation catalog) and the other tasks, grouped under plain headings. Typing filters both lists.
  * Arrow keys move through the rows, Enter runs the highlighted one, Esc closes.
  */
-export function WorkHub({ tasks, onOperation, onClose }: {
+export function WorkHub({ tasks, onOperation, onFunction, onClose }: {
   tasks: Partial<Record<TaskKey, AreaTask>>;
   onOperation: (type: string) => void;
+  onFunction: (id: string) => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -66,7 +68,8 @@ export function WorkHub({ tasks, onOperation, onClose }: {
     return [...m.entries()];
   }, [shownOps]);
 
-  const total = shownOps.length + groups.reduce((n, g) => n + g.items.length, 0);
+  const fns = q ? searchFunctions(query, 6) : [];
+  const total = fns.length + shownOps.length + groups.reduce((n, g) => n + g.items.length, 0);
 
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -105,6 +108,12 @@ export function WorkHub({ tasks, onOperation, onClose }: {
             placeholder={t("hub.search")} aria-label={t("hub.search")} />
         </div>
         <div ref={list} className="hub-list" aria-live="polite">
+          {fns.length > 0 ? (
+            <section className="hub-group" aria-label={t("hub.functions")}>
+              <h3 className="hub-heading">{t("hub.functions")}</h3>
+              {fns.map((f) => row({ id: `fn-${f.id}`, label: locale === "fa" ? f.fa : f.en, description: locale === "fa" ? f.sum : f.sum_en, icon: "fx", run: () => onFunction(f.id) }))}
+            </section>
+          ) : null}
           {opGroups.map(([category, entries]) => (
             <section key={category} className="hub-group" aria-label={category}>
               <h3 className="hub-heading">{category}</h3>

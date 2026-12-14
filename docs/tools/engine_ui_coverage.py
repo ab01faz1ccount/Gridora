@@ -13,6 +13,8 @@ from gridora_engine.formula.functions import REGISTRY  # noqa: E402
 
 # Functions a person can reach WITHOUT typing a formula. Add names here when a picker/menu lands.
 UI_FUNCS = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"}  # auto-sum menu (features/workbook/autoSum.ts)
+# function library (features/functions/catalog.json)
+UI_FUNCS |= {f["id"] for f in __import__("json").load(open(__file__.replace("docs/tools/engine_ui_coverage.py", "apps/web/src/features/functions/catalog.json")))["functions"]}
 
 CATS = {  # module -> Persian category
     "mathfn": "ریاضی", "mathx": "ریاضی پیشرفته و مبنا", "stats": "آمار", "stats2": "آمار و توزیع‌ها",
@@ -52,7 +54,7 @@ FEATURES = [
     ("ممیزی فرمول و توضیح خطا", "yes", "پنل سلامت داده / توضیح سلول"),
     ("لینک اشتراک فقط‌خواندنی", "yes", "ناحیه‌ی اشتراک"),
     ("منوی راست‌کلیک", "yes", "سلول، ستون، ردیف، برگه و جعبه‌متن؛ با کیبورد و لمس"),
-    ("کتابخانه/انتخابگر تابع، تکمیل خودکار، راهنمای آرگومان", "no", "وجود ندارد"),
+    ("کتابخانه/انتخابگر تابع، تکمیل خودکار، راهنمای آرگومان", "partial", "کتابخانه‌ی توابع (ریاضی و آمار) هست؛ تکمیل خودکار هنوز نه"),
 ]
 
 def pct(n, d):
