@@ -41,7 +41,7 @@ def test_every_function_exists_and_its_arguments_fit_the_engine():
         assert required >= spec.min_args or unlimited, f"{fn['id']}: asks for fewer arguments than the engine needs"
         assert spec.max_args == -1 or unlimited or top <= spec.max_args, f"{fn['id']}: asks for too many"
         for a in fn["args"]:
-            assert a["kind"] in ("range", "number", "text", "criteria", "choice", "bool")
+            assert a["kind"] in ("range", "number", "text", "criteria", "choice", "value", "condition")
             assert a["kind"] != "choice" or a["choices"]
 
 

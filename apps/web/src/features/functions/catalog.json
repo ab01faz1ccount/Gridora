@@ -113,6 +113,48 @@
    "group": "تاریخ",
    "fa": "محاسبه با تاریخ",
    "en": "Date: calculations"
+  },
+  {
+   "id": "logic.test",
+   "group": "منطق",
+   "fa": "شرط و منطق",
+   "en": "Logic: conditions"
+  },
+  {
+   "id": "logic.check",
+   "group": "منطق",
+   "fa": "بررسی نوع و خالی بودن",
+   "en": "Logic: checks"
+  },
+  {
+   "id": "lookup.find",
+   "group": "جست‌وجو",
+   "fa": "جست‌وجو در جدول",
+   "en": "Lookup: find in a table"
+  },
+  {
+   "id": "lookup.pos",
+   "group": "جست‌وجو",
+   "fa": "ردیف، ستون و انتخاب",
+   "en": "Lookup: position and choose"
+  },
+  {
+   "id": "fin.loan",
+   "group": "مالی",
+   "fa": "وام و اقساط",
+   "en": "Finance: loans"
+  },
+  {
+   "id": "fin.invest",
+   "group": "مالی",
+   "fa": "سرمایه‌گذاری و بازده",
+   "en": "Finance: investments"
+  },
+  {
+   "id": "fin.depr",
+   "group": "مالی",
+   "fa": "استهلاک",
+   "en": "Finance: depreciation"
   }
  ],
  "functions": [
@@ -3677,6 +3719,1479 @@
    },
    "kw": [
     "سال اعشاری"
+   ]
+  },
+  {
+   "id": "IF",
+   "cat": "logic.test",
+   "fa": "اگر",
+   "en": "If",
+   "sum": "اگر شرط درست بود یک مقدار و اگر نادرست بود مقدار دیگری را می‌دهد.",
+   "sum_en": "Returns one value if a condition holds, another if not.",
+   "args": [
+    {
+     "kind": "condition",
+     "fa": "شرط",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر درست بود",
+     "en": "If true",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر نادرست بود",
+     "en": "If false",
+     "hint": "عدد، متن یا آدرس خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=IF(A3>25,\"بالا\",\"پایین\")",
+    "sample": true,
+    "result": "بالا"
+   },
+   "kw": [
+    "شرط",
+    "اگر",
+    "if",
+    "در غیر این صورت"
+   ]
+  },
+  {
+   "id": "IFS",
+   "cat": "logic.test",
+   "fa": "اگر (چند شرط)",
+   "en": "If (several)",
+   "sum": "شرط‌ها را به ترتیب بررسی می‌کند و جواب اولین شرطِ درست را می‌دهد.",
+   "sum_en": "Checks conditions in order and returns the first match.",
+   "args": [
+    {
+     "kind": "condition",
+     "fa": "شرط اول",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    },
+    {
+     "kind": "value",
+     "fa": "جواب شرط اول",
+     "en": "Result 1",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "condition",
+     "fa": "شرط دوم",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    },
+    {
+     "kind": "value",
+     "fa": "جواب شرط دوم",
+     "en": "Result 2",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "condition",
+     "fa": "شرط سوم",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب",
+     "optional": true
+    },
+    {
+     "kind": "value",
+     "fa": "جواب شرط سوم",
+     "en": "Result 3",
+     "hint": "عدد، متن یا آدرس خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=IFS(A1>40,\"عالی\",A1>20,\"خوب\",A1>=0,\"ضعیف\")",
+    "sample": true,
+    "result": "ضعیف"
+   },
+   "kw": [
+    "چند شرط",
+    "طبقه‌بندی",
+    "نمره"
+   ]
+  },
+  {
+   "id": "AND",
+   "cat": "logic.test",
+   "fa": "و (همه‌ی شرط‌ها)",
+   "en": "And",
+   "sum": "فقط وقتی درست است که همه‌ی شرط‌ها درست باشند.",
+   "sum_en": "True only when every condition is true.",
+   "args": [
+    {
+     "kind": "condition",
+     "fa": "شرط اول",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    },
+    {
+     "kind": "condition",
+     "fa": "شرط دوم",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    }
+   ],
+   "example": {
+    "formula": "=AND(A3>20,C3<5)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "و",
+    "همزمان",
+    "همه"
+   ]
+  },
+  {
+   "id": "OR",
+   "cat": "logic.test",
+   "fa": "یا (یکی از شرط‌ها)",
+   "en": "Or",
+   "sum": "اگر دست‌کم یکی از شرط‌ها درست باشد، درست است.",
+   "sum_en": "True when at least one condition is true.",
+   "args": [
+    {
+     "kind": "condition",
+     "fa": "شرط اول",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    },
+    {
+     "kind": "condition",
+     "fa": "شرط دوم",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    }
+   ],
+   "example": {
+    "formula": "=OR(A1>100,C1=1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "یا",
+    "هرکدام"
+   ]
+  },
+  {
+   "id": "NOT",
+   "cat": "logic.test",
+   "fa": "نقیض",
+   "en": "Not",
+   "sum": "درست را نادرست و نادرست را درست می‌کند.",
+   "sum_en": "Flips true and false.",
+   "args": [
+    {
+     "kind": "condition",
+     "fa": "شرط",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    }
+   ],
+   "example": {
+    "formula": "=NOT(A1>100)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "نه",
+    "برعکس"
+   ]
+  },
+  {
+   "id": "XOR",
+   "cat": "logic.test",
+   "fa": "یا (فقط یکی)",
+   "en": "Exclusive or",
+   "sum": "درست است اگر دقیقاً یکی از دو شرط درست باشد.",
+   "sum_en": "True when exactly one condition is true.",
+   "args": [
+    {
+     "kind": "condition",
+     "fa": "شرط اول",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    },
+    {
+     "kind": "condition",
+     "fa": "شرط دوم",
+     "en": "Condition",
+     "hint": "مثلاً A1>10 یا B1=سیب"
+    }
+   ],
+   "example": {
+    "formula": "=XOR(A1>100,C1=1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "یای انحصاری"
+   ]
+  },
+  {
+   "id": "IFERROR",
+   "cat": "logic.test",
+   "fa": "اگر خطا بود",
+   "en": "If error",
+   "sum": "اگر فرمول خطا بدهد به‌جای خطا مقدار دلخواه شما را نشان می‌دهد.",
+   "sum_en": "Shows your value instead of an error.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "فرمول یا خانه",
+     "en": "Value",
+     "hint": "آدرس خانه‌ای که ممکن است خطا بدهد"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر خطا بود",
+     "en": "If error",
+     "hint": "مثلاً ۰ یا یک متن"
+    }
+   ],
+   "example": {
+    "formula": "=IFERROR(A1/0,\"نامعلوم\")",
+    "sample": true,
+    "result": "نامعلوم"
+   },
+   "kw": [
+    "خطا",
+    "جلوگیری از خطا",
+    "DIV/0"
+   ]
+  },
+  {
+   "id": "IFNA",
+   "cat": "logic.test",
+   "fa": "اگر «پیدا نشد» بود",
+   "en": "If not found",
+   "sum": "فقط خطای «پیدا نشد» (#N/A) را با مقدار دلخواه عوض می‌کند.",
+   "sum_en": "Replaces only the #N/A error.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "فرمول یا خانه",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر پیدا نشد",
+     "en": "If not found",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=IFNA(MATCH(\"موز\",B1:B5,0),\"نیست\")",
+    "sample": true,
+    "result": "نیست"
+   },
+   "kw": [
+    "N/A",
+    "پیدا نشد"
+   ]
+  },
+  {
+   "id": "ISBLANK",
+   "cat": "logic.check",
+   "fa": "خالی است؟",
+   "en": "Is blank",
+   "sum": "درست است اگر خانه کاملاً خالی باشد.",
+   "sum_en": "True if the cell is empty.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "خانه",
+     "en": "Cell",
+     "hint": "آدرس یک خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISBLANK(F1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "خالی"
+   ]
+  },
+  {
+   "id": "ISNUMBER",
+   "cat": "logic.check",
+   "fa": "عدد است؟",
+   "en": "Is number",
+   "sum": "درست است اگر محتوای خانه عدد باشد.",
+   "sum_en": "True if the value is a number.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISNUMBER(A1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "عدد"
+   ]
+  },
+  {
+   "id": "ISTEXT",
+   "cat": "logic.check",
+   "fa": "متن است؟",
+   "en": "Is text",
+   "sum": "درست است اگر محتوای خانه متن باشد.",
+   "sum_en": "True if the value is text.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISTEXT(B1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "متن"
+   ]
+  },
+  {
+   "id": "ISNONTEXT",
+   "cat": "logic.check",
+   "fa": "متن نیست؟",
+   "en": "Is not text",
+   "sum": "درست است اگر محتوای خانه متن نباشد.",
+   "sum_en": "True if the value is not text.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISNONTEXT(A1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "غیر متن"
+   ]
+  },
+  {
+   "id": "ISERROR",
+   "cat": "logic.check",
+   "fa": "خطا دارد؟",
+   "en": "Is error",
+   "sum": "درست است اگر خانه هر نوع خطایی داشته باشد.",
+   "sum_en": "True if the value is any error.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISERROR(A1/0)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "خطا"
+   ]
+  },
+  {
+   "id": "ISNA",
+   "cat": "logic.check",
+   "fa": "«پیدا نشد» است؟",
+   "en": "Is #N/A",
+   "sum": "درست است اگر خانه خطای #N/A داشته باشد.",
+   "sum_en": "True if the value is #N/A.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISNA(MATCH(\"موز\",B1:B5,0))",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "N/A"
+   ]
+  },
+  {
+   "id": "ISLOGICAL",
+   "cat": "logic.check",
+   "fa": "درست/نادرست است؟",
+   "en": "Is logical",
+   "sum": "درست است اگر محتوای خانه از نوع درست/نادرست باشد.",
+   "sum_en": "True if the value is TRUE or FALSE.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISLOGICAL(A1>5)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "منطقی"
+   ]
+  },
+  {
+   "id": "ISEVEN",
+   "cat": "logic.check",
+   "fa": "زوج است؟",
+   "en": "Is even",
+   "sum": "درست است اگر عدد زوج باشد.",
+   "sum_en": "True if the number is even.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ISEVEN(C2)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "زوج"
+   ]
+  },
+  {
+   "id": "ISODD",
+   "cat": "logic.check",
+   "fa": "فرد است؟",
+   "en": "Is odd",
+   "sum": "درست است اگر عدد فرد باشد.",
+   "sum_en": "True if the number is odd.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ISODD(C2)",
+    "sample": true,
+    "result": false
+   },
+   "kw": [
+    "فرد"
+   ]
+  },
+  {
+   "id": "VLOOKUP",
+   "cat": "lookup.find",
+   "fa": "جست‌وجوی عمودی",
+   "en": "Vertical lookup",
+   "sum": "مقداری را در ستون اول یک جدول پیدا می‌کند و از همان سطر، ستونِ دلخواه را برمی‌گرداند.",
+   "sum_en": "Finds a value in a table's first column and returns another column of that row.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار مورد جست‌وجو",
+     "en": "Look for",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول، مثلاً A1:D5"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی ستون نتیجه",
+     "en": "Column number",
+     "hint": "ستون اول جدول = ۱"
+    },
+    {
+     "kind": "choice",
+     "fa": "روش تطابق",
+     "en": "Match",
+     "choices": [
+      {
+       "v": "FALSE",
+       "fa": "دقیقاً همین مقدار"
+      },
+      {
+       "v": "TRUE",
+       "fa": "نزدیک‌ترین مقدار کمتر (مرتب‌شده)"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=VLOOKUP(30,A1:D5,3,FALSE)",
+    "sample": true,
+    "result": 3
+   },
+   "kw": [
+    "ویلوکاپ",
+    "vlookup",
+    "پیدا کردن",
+    "قیمت"
+   ]
+  },
+  {
+   "id": "HLOOKUP",
+   "cat": "lookup.find",
+   "fa": "جست‌وجوی افقی",
+   "en": "Horizontal lookup",
+   "sum": "مقداری را در سطر اول جدول پیدا می‌کند و از همان ستون، سطرِ دلخواه را برمی‌گرداند.",
+   "sum_en": "Finds a value in a table's first row and returns another row of that column.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار مورد جست‌وجو",
+     "en": "Look for",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی سطر نتیجه",
+     "en": "Row number"
+    },
+    {
+     "kind": "choice",
+     "fa": "روش تطابق",
+     "en": "Match",
+     "choices": [
+      {
+       "v": "FALSE",
+       "fa": "دقیقاً همین مقدار"
+      },
+      {
+       "v": "TRUE",
+       "fa": "نزدیک‌ترین مقدار کمتر (مرتب‌شده)"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=HLOOKUP(10,A1:D5,2,FALSE)",
+    "sample": true,
+    "result": 20
+   },
+   "kw": [
+    "افقی"
+   ]
+  },
+  {
+   "id": "XLOOKUP",
+   "cat": "lookup.find",
+   "fa": "جست‌وجوی پیشرفته",
+   "en": "XLOOKUP",
+   "sum": "مقداری را در یک ستون (یا سطر) پیدا می‌کند و از ستون دیگر نتیجه می‌دهد؛ ساده‌تر و انعطاف‌پذیرتر از VLOOKUP.",
+   "sum_en": "Finds a value in one column and returns the matching item from another.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار مورد جست‌وجو",
+     "en": "Look for",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "range",
+     "fa": "جایی که جست‌وجو شود",
+     "en": "Look in",
+     "hint": "یک ستون یا یک سطر"
+    },
+    {
+     "kind": "range",
+     "fa": "جایی که نتیجه آید",
+     "en": "Return from",
+     "hint": "هم‌اندازه‌ی بالایی"
+    },
+    {
+     "kind": "value",
+     "fa": "اگر پیدا نشد",
+     "en": "If not found",
+     "hint": "مثلاً «نیست»",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=XLOOKUP(\"گلابی\",B1:B5,A1:A5,\"نیست\")",
+    "sample": true,
+    "result": 20
+   },
+   "kw": [
+    "xlookup",
+    "پیدا کردن",
+    "جست‌وجو"
+   ]
+  },
+  {
+   "id": "MATCH",
+   "cat": "lookup.find",
+   "fa": "شماره‌ی جایگاه",
+   "en": "Match",
+   "sum": "جای یک مقدار را در فهرست می‌گوید (اولین مورد شماره‌ی ۱ است).",
+   "sum_en": "Tells where a value sits in a list.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Look for",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست",
+     "en": "List",
+     "hint": "یک ستون یا یک سطر"
+    },
+    {
+     "kind": "choice",
+     "fa": "روش تطابق",
+     "en": "Match",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "دقیقاً همین مقدار"
+      },
+      {
+       "v": "1",
+       "fa": "نزدیک‌ترین مقدار کمتر (صعودی)"
+      },
+      {
+       "v": "-1",
+       "fa": "نزدیک‌ترین مقدار بیشتر (نزولی)"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=MATCH(\"گلابی\",B1:B5,0)",
+    "sample": true,
+    "result": 2
+   },
+   "kw": [
+    "جایگاه",
+    "موقعیت"
+   ]
+  },
+  {
+   "id": "XMATCH",
+   "cat": "lookup.find",
+   "fa": "شماره‌ی جایگاه (پیشرفته)",
+   "en": "XMATCH",
+   "sum": "جای یک مقدار را در فهرست می‌گوید.",
+   "sum_en": "Position of a value in a list.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Look for",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست",
+     "en": "List"
+    }
+   ],
+   "example": {
+    "formula": "=XMATCH(\"گلابی\",B1:B5)",
+    "sample": true,
+    "result": 2
+   },
+   "kw": [
+    "جایگاه"
+   ]
+  },
+  {
+   "id": "INDEX",
+   "cat": "lookup.find",
+   "fa": "مقدار از جایگاه",
+   "en": "Index",
+   "sum": "مقدار خانه‌ای را از روی شماره‌ی سطر و ستون در یک محدوده برمی‌گرداند.",
+   "sum_en": "Returns the value at a row and column of a range.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی سطر",
+     "en": "Row"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی ستون",
+     "en": "Column",
+     "hint": "برای یک ستون لازم نیست",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=INDEX(A1:D5,3,2)",
+    "sample": true,
+    "result": "سیب"
+   },
+   "kw": [
+    "ایندکس",
+    "خانه‌ی شماره"
+   ]
+  },
+  {
+   "id": "LOOKUP",
+   "cat": "lookup.find",
+   "fa": "جست‌وجوی ساده",
+   "en": "Lookup",
+   "sum": "مقداری را در یک فهرست مرتب‌شده پیدا می‌کند و معادلش را از فهرست دیگر می‌دهد.",
+   "sum_en": "Finds a value in a sorted list and returns its partner.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Look for",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست مرتب‌شده",
+     "en": "Sorted list"
+    },
+    {
+     "kind": "range",
+     "fa": "فهرست نتیجه",
+     "en": "Result list"
+    }
+   ],
+   "example": {
+    "formula": "=LOOKUP(35,A1:A5,C1:C5)",
+    "sample": true,
+    "result": 3
+   },
+   "kw": [
+    "پله",
+    "نرخ پله‌ای"
+   ]
+  },
+  {
+   "id": "CHOOSE",
+   "cat": "lookup.pos",
+   "fa": "انتخاب با شماره",
+   "en": "Choose",
+   "sum": "با یک شماره، یکی از مقدارها را برمی‌گرداند.",
+   "sum_en": "Picks one of several values by number.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "شماره",
+     "en": "Number",
+     "hint": "اولین مورد شماره‌ی ۱ است"
+    },
+    {
+     "kind": "value",
+     "fa": "مقدارها",
+     "en": "Values",
+     "hint": "به ترتیب، با ویرگول جدا کنید",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=CHOOSE(2,\"الف\",\"ب\",\"ج\")",
+    "sample": true,
+    "result": "ب"
+   },
+   "kw": [
+    "انتخاب",
+    "شماره"
+   ]
+  },
+  {
+   "id": "ROW",
+   "cat": "lookup.pos",
+   "fa": "شماره‌ی سطر",
+   "en": "Row",
+   "sum": "شماره‌ی سطرِ یک خانه را می‌دهد.",
+   "sum_en": "The row number of a cell.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "خانه",
+     "en": "Cell",
+     "hint": "آدرس خانه؛ اگر خالی بماند همین خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=ROW(C4)",
+    "sample": true,
+    "result": 4
+   },
+   "kw": [
+    "ردیف"
+   ]
+  },
+  {
+   "id": "COLUMN",
+   "cat": "lookup.pos",
+   "fa": "شماره‌ی ستون",
+   "en": "Column",
+   "sum": "شماره‌ی ستونِ یک خانه را می‌دهد.",
+   "sum_en": "The column number of a cell.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "خانه",
+     "en": "Cell",
+     "hint": "آدرس خانه؛ اگر خالی بماند همین خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=COLUMN(C4)",
+    "sample": true,
+    "result": 3
+   },
+   "kw": [
+    "ستون"
+   ]
+  },
+  {
+   "id": "ROWS",
+   "cat": "lookup.pos",
+   "fa": "تعداد سطرها",
+   "en": "Rows",
+   "sum": "تعداد سطرهای یک محدوده.",
+   "sum_en": "How many rows a range has.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=ROWS(A1:D5)",
+    "sample": true,
+    "result": 5
+   },
+   "kw": [
+    "تعداد ردیف"
+   ]
+  },
+  {
+   "id": "COLUMNS",
+   "cat": "lookup.pos",
+   "fa": "تعداد ستون‌ها",
+   "en": "Columns",
+   "sum": "تعداد ستون‌های یک محدوده.",
+   "sum_en": "How many columns a range has.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=COLUMNS(A1:D5)",
+    "sample": true,
+    "result": 4
+   },
+   "kw": [
+    "تعداد ستون"
+   ]
+  },
+  {
+   "id": "PMT",
+   "cat": "fin.loan",
+   "fa": "قسط وام",
+   "en": "Payment",
+   "sum": "قسطِ ثابتِ هر دوره‌ی یک وام را حساب می‌کند.",
+   "sum_en": "The fixed payment per period of a loan.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate per period",
+     "hint": "مثلاً ۱٪ برای ماهانه یا ۰.۰۱"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods",
+     "hint": "مثلاً ۱۲ برای یک سال ماهانه"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan amount"
+    },
+    {
+     "kind": "number",
+     "fa": "مانده در پایان",
+     "en": "Future value",
+     "hint": "معمولاً خالی",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=PMT(1%,12,1000000)",
+    "result": -88848.788678
+   },
+   "kw": [
+    "قسط",
+    "اقساط",
+    "وام",
+    "pmt"
+   ]
+  },
+  {
+   "id": "IPMT",
+   "cat": "fin.loan",
+   "fa": "سودِ قسط",
+   "en": "Interest part",
+   "sum": "سهم سود از قسطِ یک دوره‌ی مشخص.",
+   "sum_en": "Interest portion of a given payment.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate per period",
+     "hint": "مثلاً ۱٪ برای ماهانه یا ۰.۰۱"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی دوره",
+     "en": "Period"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan amount"
+    }
+   ],
+   "example": {
+    "formula": "=IPMT(1%,1,12,1000000)",
+    "result": -10000
+   },
+   "kw": [
+    "بهره",
+    "سود قسط"
+   ]
+  },
+  {
+   "id": "PPMT",
+   "cat": "fin.loan",
+   "fa": "اصلِ قسط",
+   "en": "Principal part",
+   "sum": "سهم اصل پول از قسطِ یک دوره‌ی مشخص.",
+   "sum_en": "Principal portion of a given payment.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate per period",
+     "hint": "مثلاً ۱٪ برای ماهانه یا ۰.۰۱"
+    },
+    {
+     "kind": "number",
+     "fa": "شماره‌ی دوره",
+     "en": "Period"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan amount"
+    }
+   ],
+   "example": {
+    "formula": "=PPMT(1%,1,12,1000000)",
+    "result": -78848.788678
+   },
+   "kw": [
+    "اصل پول"
+   ]
+  },
+  {
+   "id": "NPER",
+   "cat": "fin.loan",
+   "fa": "تعداد قسط‌ها",
+   "en": "Number of periods",
+   "sum": "با قسط و سود مشخص، چند دوره طول می‌کشد تا وام تمام شود.",
+   "sum_en": "How many periods until a loan is paid.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate per period",
+     "hint": "مثلاً ۱٪ برای ماهانه یا ۰.۰۱"
+    },
+    {
+     "kind": "number",
+     "fa": "قسط هر دوره",
+     "en": "Payment",
+     "hint": "منفی بنویسید، مثلاً ‎-100000"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan amount"
+    }
+   ],
+   "example": {
+    "formula": "=NPER(1%,-100000,1000000)",
+    "result": 10.588644
+   },
+   "kw": [
+    "چند ماه"
+   ]
+  },
+  {
+   "id": "RATE",
+   "cat": "fin.loan",
+   "fa": "نرخ سود",
+   "en": "Rate",
+   "sum": "نرخ سود هر دوره‌ی یک وام یا پس‌انداز را از روی قسط‌ها پیدا می‌کند.",
+   "sum_en": "The rate per period.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "قسط هر دوره",
+     "en": "Payment",
+     "hint": "منفی بنویسید"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan amount"
+    }
+   ],
+   "example": {
+    "formula": "=RATE(12,-88849,1000000)",
+    "result": 0.01
+   },
+   "kw": [
+    "بهره",
+    "نرخ"
+   ]
+  },
+  {
+   "id": "FV",
+   "cat": "fin.invest",
+   "fa": "ارزش آینده",
+   "en": "Future value",
+   "sum": "پول پس‌انداز یا سرمایه‌گذاری بعد از چند دوره به چه مبلغی می‌رسد.",
+   "sum_en": "What savings grow to.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate per period",
+     "hint": "مثلاً ۱٪ برای ماهانه یا ۰.۰۱"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "واریز هر دوره",
+     "en": "Payment",
+     "hint": "منفی بنویسید، مثلاً ‎-100000"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ اولیه",
+     "en": "Starting amount",
+     "hint": "خالی = بدون مبلغ اولیه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FV(1%,12,-100000)",
+    "result": 1268250.30132
+   },
+   "kw": [
+    "پس‌انداز",
+    "آینده"
+   ]
+  },
+  {
+   "id": "PV",
+   "cat": "fin.invest",
+   "fa": "ارزش امروز",
+   "en": "Present value",
+   "sum": "مبلغی که در آینده می‌رسد یا اقساطی که می‌پردازید، امروز چقدر می‌ارزد.",
+   "sum_en": "What future money is worth today.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate per period",
+     "hint": "مثلاً ۱٪ برای ماهانه یا ۰.۰۱"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ هر دوره",
+     "en": "Payment",
+     "hint": "منفی بنویسید"
+    }
+   ],
+   "example": {
+    "formula": "=PV(1%,12,-100000)",
+    "result": 1125507.747348
+   },
+   "kw": [
+    "ارزش فعلی",
+    "امروز"
+   ]
+  },
+  {
+   "id": "NPV",
+   "cat": "fin.invest",
+   "fa": "ارزش خالص فعلی",
+   "en": "Net present value",
+   "sum": "جریان‌های نقدی آینده را با یک نرخ تنزیل به امروز می‌آورد و جمع می‌کند.",
+   "sum_en": "Discounts future cash flows to today.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ تنزیل",
+     "en": "Discount rate",
+     "hint": "مثلاً ۱۰٪"
+    },
+    {
+     "kind": "range",
+     "fa": "جریان‌های نقدی",
+     "en": "Cash flows",
+     "hint": "محدوده‌ی پرداخت‌ها و دریافت‌ها",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=NPV(10%,A1:A5)",
+    "sample": true,
+    "result": 106.525883
+   },
+   "kw": [
+    "تنزیل",
+    "npv"
+   ]
+  },
+  {
+   "id": "IRR",
+   "cat": "fin.invest",
+   "fa": "نرخ بازده داخلی",
+   "en": "Internal rate of return",
+   "sum": "نرخ بازدهِ یک سرمایه‌گذاری را از روی جریان‌های نقدی حساب می‌کند (اولی معمولاً منفی است).",
+   "sum_en": "The return rate of a series of cash flows.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جریان‌های نقدی",
+     "en": "Cash flows",
+     "hint": "محدوده؛ دست‌کم یک منفی و یک مثبت"
+    }
+   ],
+   "example": {
+    "formula": "=IRR({-100,30,40,50})",
+    "result": 0.088963
+   },
+   "kw": [
+    "بازده",
+    "irr"
+   ]
+  },
+  {
+   "id": "RRI",
+   "cat": "fin.invest",
+   "fa": "نرخ رشد سالانه",
+   "en": "Growth rate",
+   "sum": "نرخ رشد ثابت از یک مبلغ به مبلغ دیگر در چند دوره.",
+   "sum_en": "The steady growth rate between two amounts.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ اول",
+     "en": "Start"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ آخر",
+     "en": "End"
+    }
+   ],
+   "example": {
+    "formula": "=RRI(5,1000,1500)",
+    "result": 0.084472
+   },
+   "kw": [
+    "رشد",
+    "cagr"
+   ]
+  },
+  {
+   "id": "EFFECT",
+   "cat": "fin.invest",
+   "fa": "سود مؤثر سالانه",
+   "en": "Effective rate",
+   "sum": "سود اسمی را به سود واقعی سالانه تبدیل می‌کند.",
+   "sum_en": "Turns a nominal rate into the effective one.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سود اسمی سالانه",
+     "en": "Nominal rate",
+     "hint": "مثلاً ۱۲٪"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دفعات در سال",
+     "en": "Times per year",
+     "hint": "مثلاً ۱۲"
+    }
+   ],
+   "example": {
+    "formula": "=EFFECT(12%,12)",
+    "result": 0.126825
+   },
+   "kw": [
+    "سود مرکب"
+   ]
+  },
+  {
+   "id": "NOMINAL",
+   "cat": "fin.invest",
+   "fa": "سود اسمی سالانه",
+   "en": "Nominal rate",
+   "sum": "سود مؤثر سالانه را به سود اسمی تبدیل می‌کند.",
+   "sum_en": "Turns an effective rate into the nominal one.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سود مؤثر",
+     "en": "Effective rate"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دفعات در سال",
+     "en": "Times per year"
+    }
+   ],
+   "example": {
+    "formula": "=NOMINAL(12.68%,12)",
+    "result": 0.119978
+   }
+  },
+  {
+   "id": "SLN",
+   "cat": "fin.depr",
+   "fa": "استهلاک خطی",
+   "en": "Straight-line",
+   "sum": "هر سال به‌اندازه‌ی ثابتی از ارزش دارایی کم می‌شود.",
+   "sum_en": "Equal depreciation every period.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "قیمت خرید",
+     "en": "Cost"
+    },
+    {
+     "kind": "number",
+     "fa": "ارزش در پایان عمر",
+     "en": "Salvage"
+    },
+    {
+     "kind": "number",
+     "fa": "عمر مفید (سال)",
+     "en": "Life"
+    }
+   ],
+   "example": {
+    "formula": "=SLN(10000,1000,5)",
+    "result": 1800
+   },
+   "kw": [
+    "استهلاک"
+   ]
+  },
+  {
+   "id": "SYD",
+   "cat": "fin.depr",
+   "fa": "استهلاک مجموع سال‌ها",
+   "en": "Sum-of-years",
+   "sum": "استهلاکی که اول بیشتر و بعد کمتر است (روش مجموع ارقام سنوات).",
+   "sum_en": "Front-loaded depreciation.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "قیمت خرید",
+     "en": "Cost"
+    },
+    {
+     "kind": "number",
+     "fa": "ارزش در پایان عمر",
+     "en": "Salvage"
+    },
+    {
+     "kind": "number",
+     "fa": "عمر مفید (سال)",
+     "en": "Life"
+    },
+    {
+     "kind": "number",
+     "fa": "سالِ مورد نظر",
+     "en": "Period"
+    }
+   ],
+   "example": {
+    "formula": "=SYD(10000,1000,5,1)",
+    "result": 3000
+   },
+   "kw": [
+    "استهلاک"
+   ]
+  },
+  {
+   "id": "DB",
+   "cat": "fin.depr",
+   "fa": "استهلاک نزولی ثابت",
+   "en": "Fixed declining",
+   "sum": "استهلاک با نرخ ثابتِ نزولی.",
+   "sum_en": "Fixed-declining depreciation.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "قیمت خرید",
+     "en": "Cost"
+    },
+    {
+     "kind": "number",
+     "fa": "ارزش در پایان عمر",
+     "en": "Salvage"
+    },
+    {
+     "kind": "number",
+     "fa": "عمر مفید (سال)",
+     "en": "Life"
+    },
+    {
+     "kind": "number",
+     "fa": "سالِ مورد نظر",
+     "en": "Period"
+    }
+   ],
+   "example": {
+    "formula": "=DB(10000,1000,5,1)",
+    "result": 3690
+   },
+   "kw": [
+    "استهلاک"
+   ]
+  },
+  {
+   "id": "DDB",
+   "cat": "fin.depr",
+   "fa": "استهلاک نزولی مضاعف",
+   "en": "Double declining",
+   "sum": "استهلاک با نرخ نزولی دو برابر.",
+   "sum_en": "Double-declining depreciation.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "قیمت خرید",
+     "en": "Cost"
+    },
+    {
+     "kind": "number",
+     "fa": "ارزش در پایان عمر",
+     "en": "Salvage"
+    },
+    {
+     "kind": "number",
+     "fa": "عمر مفید (سال)",
+     "en": "Life"
+    },
+    {
+     "kind": "number",
+     "fa": "سالِ مورد نظر",
+     "en": "Period"
+    }
+   ],
+   "example": {
+    "formula": "=DDB(10000,1000,5,1)",
+    "result": 4000
+   },
+   "kw": [
+    "استهلاک"
    ]
   }
  ]

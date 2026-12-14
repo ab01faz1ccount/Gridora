@@ -149,7 +149,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 .fnlib-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-4); }
 @media (max-width: 720px) { .fnlib-body { grid-template-columns: minmax(0, 1fr); } }
 .fnlib-pick { display: grid; gap: var(--s-2); align-content: start; min-inline-size: 0; }
-.fnlib-groups { display: flex; gap: var(--s-1); }
+.fnlib-groups { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .fnlib-list { max-block-size: 52vh; overflow: auto; display: grid; gap: 2px; align-content: start; }
 .fnlib-cat { margin: var(--s-3) 0 var(--s-1); font-size: var(--fs-sm); color: var(--muted, inherit); }
 .fnlib-item { display: flex; justify-content: space-between; gap: var(--s-2); inline-size: 100%; text-align: start; padding-block: var(--s-1); padding-inline: var(--s-2); border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; }
