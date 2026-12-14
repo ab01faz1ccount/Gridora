@@ -212,7 +212,7 @@ Not built until the maintainer answers (Review 4).
 **Non-goals for the first implementation PRs**
 - Pivot tables, charts, drawings, VBA, external links, slicers, threaded comments: *preserved*, not edited, not evaluated.
 - Dynamic arrays / spill, LAMBDA, LET, Power Query, data model: preserved cached values only.
-- Structure editing (insert/delete rows or columns, sheet add/rename/delete) — the contract has no method for it yet (see §17, CC-5).
+- Structure editing: insert/delete rows or columns (`structure.py`) and sheet add/rename/hide/move/delete (`sheetops.py`, contract 0.21.0) go through `apply_structure_change`; the unsafe cases are refused with a reason.
 - Any claim of "full Excel compatibility".
 
 ---

@@ -147,3 +147,62 @@ def shift_formula(text: str, own_sheet: str, target: str, axis: str, op: str, at
         return text, lossy
     out.append(text[last:])
     return "".join(out), lossy
+
+
+_PLAIN_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def quote_sheet(name: str) -> str:
+    """The text that qualifies a reference with this sheet, including the '!'."""
+    if _PLAIN_NAME.match(name) and not CELL_RE.match(name) and not re.match(r"^[Rr]\d*[Cc]\d*$", name):
+        return name + "!"
+    return "'" + name.replace("'", "''") + "'!"
+
+
+def rename_sheet_refs(text: str, own_sheet: str, old: str, new: str) -> str:
+    """Point every reference into sheet `old` at `new`. References without a sheet stay as they are."""
+    want = old.casefold()
+    try:
+        toks = tokenize(text)
+    except ValueError:
+        return text
+    out: list[str] = []
+    last = 0
+    for t in toks:
+        if t.kind != "ref":
+            continue
+        sheet_text, area = t.value
+        if sheet_text is None or (_unquote_sheet(sheet_text) or "").casefold() != want:
+            continue
+        out.append(text[last : t.pos])
+        out.append(quote_sheet(new) + area)
+        last = t.end
+    if not out:
+        return text
+    out.append(text[last:])
+    return "".join(out)
+
+
+def drop_sheet_refs(text: str, own_sheet: str, target: str) -> str:
+    """Every reference into the deleted sheet `target` becomes #REF! (references without a sheet stay: they are in
+    the deleted sheet itself, or in a sheet that does not point at it)."""
+    want = target.casefold()
+    try:
+        toks = tokenize(text)
+    except ValueError:
+        return text
+    out: list[str] = []
+    last = 0
+    for t in toks:
+        if t.kind != "ref":
+            continue
+        sheet_text, _area = t.value
+        if sheet_text is None or (_unquote_sheet(sheet_text) or "").casefold() != want:
+            continue
+        out.append(text[last : t.pos])
+        out.append("#REF!")
+        last = t.end
+    if not out:
+        return text
+    out.append(text[last:])
+    return "".join(out)

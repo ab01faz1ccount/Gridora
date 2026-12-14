@@ -128,7 +128,7 @@ Columnar access (`ColumnarEngine`, contract 0.4.1; `isinstance(engine, ColumnarE
   (undo never half-applies). A failing blob store on write: `snapshot.store_failed`, nothing changed.
 - Export regenerates every cell inside bulk-written rectangles (rows/cells outside stay byte-equal to the file).
 
-Not provided by the engine: `FormattingEngine` (styles are preserved on a round trip but not exposed to the interface) and `StructureEngine` (inserting and deleting rows or columns).
+Not provided by the engine: `FormattingEngine` (styles are preserved on a round trip but not exposed to the interface).
 
 Known limitations:
 - CSV dates and booleans stay text (no inference). Leading `+` numbers stay text on purpose.
@@ -597,3 +597,12 @@ Also run natively (no Docker) with the real engine: restart durability, a full b
 - **File contents** (the import report, "Review" area): every part the engine found in the file is explained in plain words with its count, and where there is something to do it has a button: merged cells (format bar / Data health), colour rules, drop-down lists, formulas (Explain), a new pivot table or chart in place of an Excel one that is only kept. The engine's own English line stays under it. Merges, colour rules and drop-down lists are no longer reported as "kept but not shown".
 - **History details**: each step opens to the cells it changed with the value or formula before and after (12 at most, then a count), merges made or removed, rows or columns inserted or deleted, drop-down and colour rules before and after, row heights, and table versions. It is built from the step's delta; nothing new is stored.
 - Still only kept, never shown: macros (never run), Excel pivot tables and charts, shapes and pictures, comments, external links, defined names (read, not editable).
+
+
+#### Sheet list changes (2026-12, contract 0.21.0)
+- `gridora_engine/sheetops.py`: add, rename, show/hide, move and delete a sheet, through `apply_structure_change({"type": "sheet_op", "op": ...})`; the delta is a `sheet_structure` with `change.type == "sheet_op"`, undo/redo and replay use `apply_delta`. API: `POST /workbooks/{id}/sheet-ops` (`services/sheet_list.py` keeps names, order and visibility in the workbook metadata).
+- Rename rewrites every formula that points at the sheet; delete turns references into `#REF!` and keeps the old text so undo restores it (a deleted sheet is also kept in memory, `WorkbookState.graveyard`, so undo brings back widths and heights; after a rebuild it comes back from the recorded cells).
+- Export patches `<sheets>` of workbook.xml, the worksheet relationships and content types, drops the parts of deleted sheets and writes a new part for added ones; `activeTab` / `firstSheet` are removed; the calc chain is dropped and full calculation on load is requested. A CSV-origin workbook is simply written with its new list.
+- Refused (409, with a reason): a defined name, chart, pivot table, external link, or a drop-down / colour rule of another sheet points at the sheet by name (rename, delete); names bound to a sheet position (`localSheetId`: print areas, filters) or chart sheets (move, delete, add in the middle); array formulas that point at the sheet; a sheet that has drawings, comments, tables or links (delete); the last (visible) sheet (hide, delete).
+- A stored file's sheet order is kept as `file_sheets` in the metadata (set at save): a rebuilt working copy pairs the file's sheets with public ids by that order and replays the history since the save.
+- Not covered yet: the web interface (next PR), copying a sheet, and moving a sheet whose file has position-bound names.

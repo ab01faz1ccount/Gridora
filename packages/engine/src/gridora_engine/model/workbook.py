@@ -130,6 +130,8 @@ class SheetState:
     # Custom row heights in points (None = not read from the file yet); same idea as the two above.
     row_heights: dict[int, float] | None = None
     row_heights_dirty: bool = False
+    # A sheet made in the app: it has no part in the original package, the exporter writes one from the cells.
+    added: bool = False
 
     def ensure(self, row_lo: int, row_hi: int) -> None:
         if self.lazy is not None:
@@ -161,6 +163,9 @@ class WorkbookState:
     package: Any = None  # PackageModel for XLSX workbooks (kept open: parts stream from it)
     findings: list[Any] = field(default_factory=list)  # lazily discovered anomalies (E6 report)
     calc: Any = None  # gridora_engine.calc.Calculator, created on first need (E7)
+    # Sheet-level changes since import (added, deleted, renamed, hidden, moved): the exporter rewrites the sheet list.
+    sheets_dirty: bool = False
+    graveyard: dict[str, SheetState] = field(default_factory=dict)  # deleted sheets, kept so undo restores them exactly
 
     def sheet(self, sheet_id: str) -> SheetState | None:
         for s in self.sheets:
