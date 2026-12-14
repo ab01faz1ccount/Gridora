@@ -27,6 +27,7 @@ import { FindBar } from "./FindBar";
 import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
 import { RowHeightPanel } from "./RowHeightPanel";
+import { SheetTabs } from "./SheetTabs";
 import { useMerges } from "./useMerges";
 import { pxToPt, useRowHeights } from "./useRowHeights";
 import { TextBoxLayer } from "@/features/textbox/TextBoxLayer";
@@ -125,17 +126,18 @@ export function WorkbookPage({ id }: { id: string }) {
   if (!sheet || !source) return <p>{t("workbook.noSheets")}</p>;
 
   const report = wb.data.compat;
+  const wholeSheetEntries = (): MenuEntry[] => [
+    ...(["find", "history", "print", "export", "share"] as const).map((k): MenuEntry => ({
+      kind: "item", id: k, label: t(`shell.${k}` as MessageKey), onSelect: () => (k === "find" ? useUi.getState().setFind(true) : setPanel(k)),
+    })),
+    { kind: "sep", id: "sep" },
+    { kind: "item", id: "hub", label: t("ctx.hub"), hint: "Ctrl+K", onSelect: () => useUi.getState().setHub(true) },
+  ];
   const onSectionContext = (e: React.MouseEvent<HTMLElement>) => {
     const el = e.target as HTMLElement;
     if (e.defaultPrevented || el.closest("input,textarea,select,[role=dialog],[role=menu]")) return; // the grid and its boxes handled it, or typing keeps its own menu
     e.preventDefault();
-    const entries: MenuEntry[] = [
-      ...(["find", "history", "print", "export", "share"] as const).map((k): MenuEntry => ({
-        kind: "item", id: k, label: t(`shell.${k}` as MessageKey), onSelect: () => (k === "find" ? useUi.getState().setFind(true) : setPanel(k)),
-      })),
-      { kind: "sep", id: "sep" },
-      { kind: "item", id: "hub", label: t("ctx.hub"), hint: "Ctrl+K", onSelect: () => useUi.getState().setHub(true) },
-    ];
+    const entries = wholeSheetEntries();
     setPageMenu({ x: e.clientX, y: e.clientY, label: el.closest(".sheet-tab") ? t("ctx.tab") : t("ctx.empty"), entries });
   };
   return (
@@ -156,15 +158,7 @@ export function WorkbookPage({ id }: { id: string }) {
       ) : null}
       {pageMenu ? <ContextMenu x={pageMenu.x} y={pageMenu.y} label={pageMenu.label} entries={pageMenu.entries} onClose={() => setPageMenu(null)} /> : null}
       <footer className="wbs-bottom">
-        <div role="tablist" aria-label={t("grid.sheetTabs")} className="sheet-tabs">
-          {visible.map((s) => (
-            <button key={s.id} type="button" role="tab" aria-selected={s.id === sheet.id}
-              className={"sheet-tab" + (s.id === sheet.id ? " sheet-tab-active" : "")}
-              onClick={() => setSheetId(s.id)}>
-              <bdi>{s.name}</bdi>
-            </button>
-          ))}
-        </div>
+        <SheetTabs sheets={wb.data.sheets} activeId={sheet.id} editor={editor} onSelect={setSheetId} extraEntries={wholeSheetEntries} />
         <span className="muted">
           {t("workbook.dimensions", {
             rows: formatNumber(sheet.row_count, digits, 0),
