@@ -28,6 +28,19 @@ describe("buildFormula", () => {
   });
 });
 
+describe("text and date functions", () => {
+  it("passes a choice value through unchanged", () => {
+    expect(buildFormula(fn("DATEDIF"), ["A1", "B1", '"Y"']).formula).toBe('=DATEDIF(A1,B1,"Y")');
+  });
+  it("quotes text arguments", () => {
+    expect(buildFormula(fn("SUBSTITUTE"), ["A1", "-", "/"]).formula).toBe('=SUBSTITUTE(A1,"-","/")');
+  });
+  it("is found by Persian words", () => {
+    expect(searchFunctions("سن").some((f) => f.id === "DATEDIF")).toBe(true);
+    expect(searchFunctions("پیدا کردن").some((f) => f.id === "FIND")).toBe(true);
+  });
+});
+
 describe("searchFunctions", () => {
   it("finds by Persian name and by English id", () => {
     expect(searchFunctions("میانگین").some((f) => f.id === "AVERAGE")).toBe(true);
