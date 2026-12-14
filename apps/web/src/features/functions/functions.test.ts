@@ -50,3 +50,18 @@ describe("searchFunctions", () => {
     expect(new Set(FUNCTIONS.map((f) => f.id)).size).toBe(FUNCTIONS.length);
   });
 });
+
+describe("conditions and values", () => {
+  it("builds a condition from plain words", () => {
+    expect(buildFormula(fn("IF"), ["a3>25", "بالا", "پایین"]).formula).toBe('=IF(A3>25,"بالا","پایین")');
+    expect(buildFormula(fn("IF"), ["B1=سیب", "1", ""]).formula).toBe('=IF(B1="سیب",1)');
+    expect(buildFormula(fn("IF"), ["A1≥۱۰", "A2", "0"]).formula).toBe("=IF(A1>=10,A2,0)");
+  });
+  it("refuses something that is not a comparison", () => {
+    expect(buildFormula(fn("IF"), ["سلام", "1", "2"]).errors[0]).toBe("bad");
+  });
+  it("takes percentages and several values", () => {
+    expect(buildFormula(fn("PMT"), ["۱٪", "12", "1000000"]).formula).toBe("=PMT(1%,12,1000000)");
+    expect(buildFormula(fn("CHOOSE"), ["2", "الف, ب, ج"]).formula).toBe('=CHOOSE(2,"الف","ب","ج")');
+  });
+});

@@ -6,7 +6,7 @@
 
 | بخش | تعداد | رابط دارد | درصد |
 |---|---|---|---|
-| توابع فرمول | 419 | 126 | 30.1٪ |
+| توابع فرمول | 419 | 171 | 40.8٪ |
 | عملیات dataops | 17 | 17 (فقط از نوار کار، نه وابسته به محل) | 100.0٪ |
 | قابلیت‌های xlsx/موتور | 21 | 10 کامل + 3 ناقص | 54.8٪ |
 
@@ -21,11 +21,11 @@
 | متن | 37 | 20 | CHAR CLEAN CODE CONCAT CONCATENATE DOLLAR EXACT FIND … |
 | تاریخ (میلادی، شمسی، قمری) | 34 | 21 | DATE DATEDIF DATEVALUE DAY DAYS DAYS360 EDATE EOMONTH … |
 | آرایه و پایگاه‌داده | 26 | 0 | ARRAYTOTEXT CHOOSECOLS CHOOSEROWS DAVERAGE DCOUNT DCOUNTA DGET DMAX … |
-| اطلاعات و بررسی | 21 | 0 | COLUMN COLUMNS ERROR.TYPE ISBLANK ISERR ISERROR ISEVEN ISLOGICAL … |
-| جست‌وجو و مرجع | 16 | 0 | ADDRESS FILTER HLOOKUP HSTACK INDEX INDIRECT LOOKUP MATCH … |
-| مالی پیشرفته | 12 | 0 | CUMIPMT CUMPRINC DB DDB EFFECT MIRR NOMINAL RRI … |
-| منطق | 12 | 0 | AND CHOOSE FALSE IF IFERROR IFNA IFS NOT … |
-| مالی | 10 | 0 | FV IPMT IRR NPER NPV PMT PPMT PV … |
+| اطلاعات و بررسی | 21 | 13 | COLUMN COLUMNS ERROR.TYPE ISBLANK ISERR ISERROR ISEVEN ISLOGICAL … |
+| جست‌وجو و مرجع | 16 | 7 | ADDRESS FILTER HLOOKUP HSTACK INDEX INDIRECT LOOKUP MATCH … |
+| مالی پیشرفته | 12 | 6 | CUMIPMT CUMPRINC DB DDB EFFECT MIRR NOMINAL RRI … |
+| منطق | 12 | 9 | AND CHOOSE FALSE IF IFERROR IFNA IFS NOT … |
+| مالی | 10 | 10 | FV IPMT IRR NPER NPV PMT PPMT PV … |
 | LET / LAMBDA | 8 | 0 | BYCOL BYROW LAMBDA LET MAKEARRAY MAP REDUCE SCAN … |
 
 در حال حاضر فقط جمع خودکار (SUM, AVERAGE, COUNT, MAX, MIN) رابط دارد. هیچ انتخابگر تابع، راهنما یا تکمیل خودکار وجود ندارد.

@@ -13,7 +13,7 @@ export interface LibraryTarget {
   hasContent: boolean;
 }
 
-const GROUPS = ["math", "stats", "text", "date"] as const;
+const GROUPS = ["math", "stats", "text", "date", "logic", "lookup", "fin"] as const;
 
 export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, target, onInsert, onClose }: {
   initialId?: string;
@@ -61,7 +61,7 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
   const fieldError = (e: FieldError | undefined, a: FnArg): string | null =>
     !shown || !e ? null : e === "required" ? t("fnlib.required")
       : e === "gap" ? t("fnlib.gap")
-        : a.kind === "choice" ? t("fnlib.badChoice") : a.kind === "number" ? t("fnlib.badNumber") : t("fnlib.badRange");
+        : a.kind === "choice" ? t("fnlib.badChoice") : a.kind === "number" ? t("fnlib.badNumber") : a.kind === "condition" ? t("fnlib.badCondition") : t("fnlib.badRange");
 
   return (
     <section className="panel fnlib" aria-labelledby="fnlib-title">
@@ -160,6 +160,8 @@ function hintFor(a: FnArg, t: ReturnType<typeof useT>): string {
     case "range": return a.more ? t("fnlib.hint.rangeMore") : t("fnlib.hint.range");
     case "number": return t("fnlib.hint.number");
     case "criteria": return t("fnlib.hint.criteria");
+    case "condition": return t("fnlib.hint.condition");
+    case "value": return t("fnlib.hint.value");
     default: return "";
   }
 }

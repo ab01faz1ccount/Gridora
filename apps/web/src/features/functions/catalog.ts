@@ -4,7 +4,7 @@
 import { normalizeText } from "@/features/operations/searchOps";
 import raw from "./catalog.json";
 
-export type ArgKind = "range" | "number" | "text" | "criteria" | "choice";
+export type ArgKind = "range" | "number" | "text" | "criteria" | "choice" | "value" | "condition";
 
 export interface FnArg {
   kind: ArgKind;
