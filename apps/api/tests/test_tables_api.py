@@ -150,7 +150,8 @@ def test_a_chart_keeps_its_place_on_the_sheet(tuser: Session) -> None:
     assert listed[0]["placement"] == spot
     moved = {**_sheet_chart(d), "placement": {**spot, "r": 9}}
     assert tuser.put(f"/api/v1/charts/{cid}", json=moved).json()["data"]["placement"]["r"] == 9
-    assert tuser.put(f"/api/v1/charts/{cid}", json=_sheet_chart(d)).json()["data"]["placement"] is None
+    plain = tuser.put(f"/api/v1/charts/{cid}", json=_sheet_chart(d))
+    assert plain.json()["data"]["placement"] is None
     tiny = {**_sheet_chart(d), "placement": {**spot, "w": 5}}
     assert tuser.put(f"/api/v1/charts/{cid}", json=tiny).status_code in (400, 422)
 
@@ -546,7 +547,6 @@ def test_the_change_log_of_one_cell(tuser: Session) -> None:
 # --------------------------------------------------------------------------------- merged cells
 def _merged_xlsx() -> bytes:
     """A sheet whose A1:A2 ("North") and A3:A4 ("South") are merged, as raw XML (no library)."""
-    import io
     import io
     import zipfile
 
@@ -1736,8 +1736,10 @@ def _chart_xlsx() -> bytes:
         "<xdr:twoCellAnchor><xdr:from><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row>"
         "<xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>9</xdr:col><xdr:colOff>0</xdr:colOff>"
         "<xdr:row>12</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr>"
-        '<xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><a:graphic>'
-        f'<a:graphicData uri="{c_ns}"><c:chart xmlns:c="{c_ns}" xmlns:r="{rel}" r:id="rId1"/></a:graphicData>'
+        '<xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/>'
+        "</xdr:nvGraphicFramePr><a:graphic>"
+        f'<a:graphicData uri="{c_ns}"><c:chart xmlns:c="{c_ns}" xmlns:r="{rel}" '
+        'r:id="rId1"/></a:graphicData>'
         "</a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>"
     ).encode()
     parts["xl/drawings/_rels/drawing1.xml.rels"] = (
@@ -1745,7 +1747,8 @@ def _chart_xlsx() -> bytes:
         'Target="../charts/chart1.xml"/></Relationships>'
     ).encode()
     parts["xl/charts/chart1.xml"] = (
-        f'{hdr}<c:chartSpace xmlns:c="{c_ns}"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/>'
+        f'{hdr}<c:chartSpace xmlns:c="{c_ns}"><c:chart><c:plotArea><c:barChart>'
+        '<c:barDir val="col"/>'
         '<c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:val><c:numRef>'
         "<c:f>Sheet1!$B$2:$B$4</c:f></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"
     ).encode()

@@ -7,6 +7,7 @@ from gridora_contracts.models import CellEdit, NumValue
 from support import HDR, NS, PKG_REL, R, make_xlsx, read_parts, sheet_doc, write_zip, xlsx_parts
 
 from gridora_engine import create_engine
+from gridora_engine.errors import GridoraEngineError
 
 XDR = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
 C = "http://schemas.openxmlformats.org/drawingml/2006/chart"
@@ -39,7 +40,7 @@ def chart_xml(plot: str, series: str, extra: str = "", title: str = "Sales by mo
 
 BAR = '<c:barChart><c:barDir val="col"/><c:grouping val="{extra}"/>{series}<c:axId val="1"/><c:axId val="2"/></c:barChart>'
 PIVOT = HDR + (
-    f'<pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="PivotSales" cacheId="1">'
+    '<pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="PivotSales" cacheId="1">'
     '<location ref="H3:I6" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="3"><pivotField axis="axisRow"/>'
     '<pivotField dataField="1"/><pivotField/></pivotFields><rowFields count="1"><field x="0"/></rowFields>'
     '<dataFields count="1"><dataField name="Sum of Sales" fld="1" baseField="0" baseItem="0"/></dataFields></pivotTableDefinition>')
@@ -177,5 +178,5 @@ def test_a_workbook_without_a_package_or_drawing_has_no_objects(tmp_path):
     h, wb, _ = eng.import_xlsx(make_xlsx(tmp_path / "p.xlsx"))
     o = eng.get_sheet_objects(h, wb.sheets[0].id)
     assert o.charts == [] and o.pivots == []
-    with pytest.raises(Exception):
+    with pytest.raises(GridoraEngineError):
         eng.get_sheet_objects(h, "nope")

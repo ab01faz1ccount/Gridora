@@ -39,9 +39,9 @@ from gridora_contracts.models import (
     SetConditionalFormatRequest,
     SetRowHeightsRequest,
     SetValidationRequest,
-    SheetObjects,
     SheetLayout,
     SheetMeta,
+    SheetObjects,
     SheetOpRequest,
     StructureRequest,
     StyleInfo,
@@ -529,7 +529,7 @@ async def sheet_objects(
     ctx: Ctx,
     db: Db,
 ) -> Envelope[SheetObjects]:
-    """The charts and pivot tables the opened file has on a sheet, with the values the cells hold now. Read-only."""
+    """The charts and pivot tables the opened file has on a sheet (values read now). Read-only."""
     st = request.app.state
     row = await get_owned(db, WorkbookRow, ctx.user.id, id)
     if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:

@@ -48,7 +48,7 @@ def _targets(model: PackageModel, part: str, kind: str) -> dict[str, str]:
             continue
         try:
             actual = model.actual_name(resolve_target(part, rel.target))
-        except Exception:  # noqa: BLE001 - an escaping relationship is ignored here (the importer has reported it)
+        except Exception:  # noqa: BLE001, S112 - an escaping relationship is ignored here (the importer has reported it)
             continue
         if actual:
             out[rel.id] = actual
@@ -156,7 +156,7 @@ def _parse_chart(data: bytes, depth: int, deadline: Any) -> dict[str, Any]:
     stack: list[str] = []
     text: list[str] = []
     ser: _Ser | None = None
-    holder = {"kind": "", "pt": -1}
+    holder: dict[str, Any] = {"kind": "", "pt": -1}
     axis_order: list[str] = []
 
     def start(name: str, a: dict[str, str]) -> None:
@@ -299,9 +299,9 @@ def _source(series: list[_Ser], read: CellReader) -> tuple[dict[str, Any] | None
     first_cols = [c[1] for c in cols]
     allc = first_cols + ([cat[1]] if cat else [])
     top = r0 - 1
-    for s, c in zip(series, first_cols):
+    for s, col in zip(series, first_cols):
         n = parse_range(s.name_ref) if s.name_ref else None
-        if n is None or (n[1], n[2]) != (top, c):
+        if n is None or (n[1], n[2]) != (top, col):
             return None, "no_header"
     c0, c1 = min(allc), max(allc)
     return {
@@ -434,7 +434,7 @@ def _pivot(model: PackageModel, part: str, sheet_id: str, depth: int, deadline: 
 
         try:
             xmlsafe.parse(cdata, start=cstart, max_depth=depth, deadline=deadline)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110
             pass
     d["names"], d["src"] = names, src
     return d
@@ -447,7 +447,9 @@ def _pivot_out(d: dict[str, Any], part: str, sheet_id: str, id_for: Callable[[st
         return None
     names: list[str] = d["names"]
     src: dict[str, str] = d["src"]
-    label = lambda i: names[i] if 0 <= i < len(names) and names[i] else None  # noqa: E731
+    def label(i: int) -> str | None:
+        return names[i] if 0 <= i < len(names) and names[i] else None
+
     warnings: list[str] = []
     values_on = "cols"
     rows = [x for i in d["rows"] if (x := label(i))]
@@ -462,9 +464,7 @@ def _pivot_out(d: dict[str, Any], part: str, sheet_id: str, id_for: Callable[[st
            "values": values, "values_on": values_on, "warnings": warnings}
     if src.get("name") and not src.get("ref"):
         warnings.append("named_source")
-    elif not (src.get("sheet") and src.get("ref")):
-        warnings.append("no_source")
-    elif id_for(src["sheet"]) is None:
+    elif not (src.get("sheet") and src.get("ref")) or id_for(src["sheet"]) is None:
         warnings.append("no_source")
     if not values or not (rows or cols):
         warnings.append("no_rows_or_values")
@@ -486,7 +486,7 @@ def sheet_objects(model: PackageModel, sheet_part: str, sheet_id: str, read: Cel
             continue
         try:
             frames = _anchors(data, depth, deadline)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S112
             continue
         chart_parts = {**_targets(model, dpart, "chart"), **_targets(model, dpart, "chartEx")}
         for fr in frames:
