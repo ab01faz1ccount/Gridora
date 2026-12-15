@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.21.0";
+export const CONTRACT_VERSION = "0.22.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -194,7 +194,11 @@ export interface ChartSpec {
   series_by?: ChartColumn | null; // one series per value (heatmap: the columns; treemap: the second level)
   series_sort?: ChartSort | null; series_limit?: ChartLimit | null; // order / Top N of those series (v0.7.0)
   filters?: ChartFilter[]; sort?: ChartSort | null; limit?: ChartLimit | null; time?: ChartTime | null;
+  /** v0.22.0: where the chart is drawn on a sheet (px); absent = only in the chart list. */
+  placement?: ChartPlacement | null;
 }
+/** v0.22.0 */
+export interface ChartPlacement { sheet_id: string; r: number; c: number; dx: number; dy: number; w: number; h: number }
 /** v0.7.0: something to tell the person about what the chart shows. Codes: rows_excluded, empty_values,
  *  negative_values, categories_limited, other_merged, sampled, dates_unreadable, extra_series_ignored,
  *  small_sample, outliers_limited, zero_values, totals_unmatched. */
@@ -306,3 +310,22 @@ export interface CellsChangedResult { history_entry: HistoryEntry; sheet_id: str
 export type ColumnKind = "empty" | "num" | "str" | "bool" | "date" | "mixed";
 export interface ColumnarColumn { kind: ColumnKind; values: unknown[] }
 export interface ColumnarRange { range: Range; columns: ColumnarColumn[]; has_formulas: boolean }
+
+/** v0.22.0: charts and pivot tables inside an opened xlsx file (shown, never changed in the file). */
+export interface ObjectAnchor { r0: number; c0: number; dx0: number; dy0: number; r1?: number | null; c1?: number | null; dx1: number; dy1: number; w?: number | null; h?: number | null }
+export interface ExcelChartSeries { name?: string | null; categories: (string | number | null)[]; values: (number | null)[]; x_values?: (number | null)[] | null; refs: string[] }
+export interface ExcelChartSource { range: Range; category_col?: number | null; value_cols: number[] }
+export interface ExcelChart {
+  id: string; sheet_id: string; name?: string | null; title?: string | null;
+  type: "bar" | "line" | "pie" | "scatter" | "area" | "other";
+  horizontal: boolean; stack: "none" | "stacked" | "percent"; donut: boolean; legend: boolean;
+  axis_titles: Record<string, string>; anchor: ObjectAnchor; series: ExcelChartSeries[];
+  source?: ExcelChartSource | null; warnings: string[];
+}
+export interface ExcelPivotValue { field: string; func: string; name?: string | null }
+export interface ExcelPivot {
+  id: string; sheet_id: string; name: string; location: Range;
+  source_sheet?: string | null; source_ref?: string | null; source_name?: string | null;
+  rows: string[]; cols: string[]; filters: string[]; values: ExcelPivotValue[]; values_on: "cols" | "rows"; warnings: string[];
+}
+export interface SheetObjects { sheet_id: string; charts: ExcelChart[]; pivots: ExcelPivot[] }

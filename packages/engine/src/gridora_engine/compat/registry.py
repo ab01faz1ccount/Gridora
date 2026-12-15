@@ -63,8 +63,8 @@ def _pres(code: str, message: str, tests: tuple[str, ...] = _PRESERVED_T) -> Fea
 _XLSX = (
     _pres("xlsx.vba_project", "Macros (VBA) are kept in the file but never run, shown or edited.",
           ("test_xlsm_macro_workbook_preserved_not_run",)),
-    _pres("xlsx.pivot_table", "{count} pivot table part(s) are kept but not shown or edited; they may become stale if their source cells change."),
-    _pres("xlsx.chart", "{count} chart(s) are kept but not shown or edited; they may become stale if their source cells change."),
+    _pres("xlsx.pivot_table", "{count} pivot table part(s) are kept in the file and described on the sheet, but never edited; they may become stale if their source cells change."),
+    _pres("xlsx.chart", "{count} chart(s) are kept in the file and drawn on the sheet from the cells, but never edited; they may become stale if their source cells change."),
     _pres("xlsx.drawing", "{count} drawing part(s) (shapes, images, chart anchors) are kept but not shown or edited."),
     _pres("xlsx.image", "{count} embedded image file(s) are kept but not shown."),
     _pres("xlsx.external_link", "{count} link(s) to other workbooks are kept, never followed; cached values are shown."),

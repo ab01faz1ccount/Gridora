@@ -23,9 +23,12 @@ from gridora_contracts.models import (
     ConditionalFormat,
     ConditionalLook,
     Delta,
+    NumValue,
     Range,
     SheetMetaDelta,
+    SheetObjects,
     SheetPatch,
+    StrValue,
     UnmergePlan,
     Validation,
     Window,
@@ -265,6 +268,41 @@ class GridoraEngine:
         sheet = self._merge_sheet(wb, sheet_id)
         rules = self._cond_formats(wb, sheet, sheet_id)
         return look_for_window(self, wb, sheet_id, rules, row0, col0, rows, cols)
+
+    # ---------------------------------------------------------------- charts and pivots in the file (v0.22.0)
+    def get_sheet_objects(self, wb: WorkbookHandle, sheet_id: str) -> SheetObjects:
+        """The charts and pivot tables the opened file has on a sheet, as the file draws them with the cell values now."""
+        from .xlsx.drawings import sheet_objects
+
+        state = self._state(wb)
+        sheet = state.sheet(sheet_id)
+        if sheet is None:
+            raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
+        if state.package is None or not sheet.part_name:
+            return SheetObjects(sheet_id=sheet_id)
+        by_name = {s.name.casefold(): s for s in state.sheets}
+
+        def read(name: str, r0: int, c0: int, r1: int, c1: int, display: bool = False) -> list[list[Any]] | None:
+            target = by_name.get(name.casefold())
+            if target is None:
+                return None
+            got = self.get_cells(wb, target.id, Window(row0=r0, col0=c0, rows=r1 - r0 + 1, cols=c1 - c0 + 1))
+            grid: list[list[Any]] = [[None] * (c1 - c0 + 1) for _ in range(r1 - r0 + 1)]
+            for cell in got.cells:
+                if r0 <= cell.r <= r1 and c0 <= cell.c <= c1:
+                    v = cell.v
+                    if isinstance(v, NumValue):
+                        grid[cell.r - r0][cell.c - c0] = cell.d if display and cell.d else v.n
+                    elif isinstance(v, StrValue):
+                        grid[cell.r - r0][cell.c - c0] = v.s
+            return grid
+
+        def id_for(name: str) -> str | None:
+            target = by_name.get(name.casefold())
+            return target.id if target is not None else None
+
+        found = sheet_objects(state.package, sheet.part_name, sheet_id, read, id_for)
+        return SheetObjects.model_validate(found)
 
     # ------------------------------------------------------------------------------------ merged cells (v0.11.0)
     def get_merges(self, wb: WorkbookHandle, sheet_id: str) -> list[Range]:
