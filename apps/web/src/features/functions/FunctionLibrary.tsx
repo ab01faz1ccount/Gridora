@@ -5,7 +5,7 @@ import { useT, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { buildFormula, type FieldError } from "./build";
-import { CATEGORIES, FUNCTIONS, SAMPLE, functionById, searchFunctions, type FnArg, type FnSpec } from "./catalog";
+import { CATEGORIES, FUNCTIONS, SAMPLE, SAMPLE_DB, functionById, searchFunctions, type FnArg, type FnSpec } from "./catalog";
 
 export interface LibraryTarget {
   /** the cell the formula goes into, as the person reads it (B7) */
@@ -13,7 +13,7 @@ export interface LibraryTarget {
   hasContent: boolean;
 }
 
-const GROUPS = ["math", "stats", "text", "date", "logic", "lookup", "fin", "arr", "eng"] as const;
+const GROUPS = ["math", "stats", "text", "date", "logic", "lookup", "fin", "arr", "eng", "db"] as const;
 
 export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, target, onInsert, onClose }: {
   initialId?: string;
@@ -39,7 +39,7 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
   const [busy, setBusy] = useState(false);
 
   const list: FnSpec[] = useMemo(
-    () => (query.trim() ? searchFunctions(query) : FUNCTIONS.filter((f) => f.cat.startsWith(`${group}.`))),
+    () => (query.trim() ? searchFunctions(query) : FUNCTIONS.filter((f) => !f.legacy && f.cat.startsWith(`${group}.`))),
     [query, group],
   );
   const built = picked ? buildFormula(picked, values) : null;
@@ -104,7 +104,9 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
             <>
               <h3>{fa ? picked.fa : picked.en} <bdi className="fnlib-id" dir="ltr">{picked.id}</bdi></h3>
               <p>{fa ? picked.sum : picked.sum_en}</p>
-              {picked.args.map((a, i) => (
+              {picked.legacy ? <p className="fnlib-hint" role="note">{t("fnlib.legacy", { name: functionById(picked.legacy)?.[fa ? "fa" : "en"] ?? picked.legacy, id: picked.legacy })}</p> : null}
+              {picked.manual ? <p className="fnlib-hint" role="note">{t("fnlib.manual")}</p> : null}
+              {(picked.manual ? [] : picked.args).map((a, i) => (
                 <div className="field" key={`${picked.id}-${i}`}>
                   <label htmlFor={`fnarg-${i}`}>{fa ? a.fa : a.en}{a.optional ? <span className="muted"> ({t("fnlib.optional")})</span> : null}</label>
                   {a.kind === "choice" ? (
@@ -133,7 +135,20 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
                   {picked.example.volatile ? t("fnlib.random") : <bdi>{picked.example.show ? picked.example.show : typeof picked.example.result === "number" ? formatNumber(picked.example.result, digits, 6) : picked.example.result}</bdi>}</p>
                 {picked.spill ? <p className="fnlib-hint" role="note">{t("fnlib.spill")}</p> : null}
               {picked.cat.startsWith("date.") ? <p className="fnlib-hint">{t("fnlib.calendarNote")}</p> : null}
-              {picked.example.sample ? (
+              {picked.example.sample === "db" ? (
+                  <>
+                    <table className="fnlib-sample" aria-label={t("fnlib.sampleDb")}>
+                      <caption className="muted">{t("fnlib.sampleDb")}</caption>
+                      <thead><tr>{["J", "K", "L"].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+                      <tbody>{SAMPLE_DB.table.map((row, r) => <tr key={r}>{row.map((v, c) => <td key={c}>{typeof v === "number" ? formatNumber(v, digits, 6) : v}</td>)}</tr>)}</tbody>
+                    </table>
+                    <table className="fnlib-sample" aria-label={t("fnlib.sampleCond")}>
+                      <caption className="muted">{t("fnlib.sampleCond")}</caption>
+                      <thead><tr>{["N"].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+                      <tbody>{SAMPLE_DB.condition.map((row, r) => <tr key={r}>{row.map((v, c) => <td key={c}>{v}</td>)}</tr>)}</tbody>
+                    </table>
+                  </>
+                ) : picked.example.sample ? (
                   <table className="fnlib-sample" aria-label={t("fnlib.sample")}>
                     <caption className="muted">{t("fnlib.sample")}</caption>
                     <thead><tr>{["A", "B", "C", "D"].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
@@ -141,12 +156,14 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
                   </table>
                 ) : null}
               </div>
+              {picked.manual ? <div className="op-row"><Button onClick={onClose}>{t("fnlib.close")}</Button></div> : <>
               <p className="muted">{t("fnlib.preview")} <bdi dir="ltr" className="fnlib-code">{built.formula ?? "…"}</bdi></p>
               {target.hasContent ? <p className="muted">{t("fnlib.replaces", { ref: target.ref })}</p> : null}
               <div className="op-row">
                 <Button variant="primary" onClick={run} disabled={busy}>{t("fnlib.insert", { ref: target.ref })}</Button>
                 <Button onClick={onClose}>{t("common.cancel")}</Button>
               </div>
+              </>}
             </>
           )}
         </div>

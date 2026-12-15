@@ -169,3 +169,6 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 .fnlib-item > span { min-inline-size: 0; overflow-wrap: anywhere; }
 .fnlib-code { overflow-wrap: anywhere; }
 .fnlib-example, .fnlib-example p { max-inline-size: 100%; min-inline-size: 0; }
+.fnlib-form .field { grid-template-columns: minmax(0, 1fr); }
+.fnlib-input { flex-wrap: wrap; }
+.fnlib-input input { flex: 1 1 9rem; }

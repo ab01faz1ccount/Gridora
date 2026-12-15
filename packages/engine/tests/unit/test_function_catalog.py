@@ -18,6 +18,9 @@ pytestmark = pytest.mark.skipif(not CATALOG.exists(), reason="web catalog not in
 
 # the sample table the examples that say "sample" refer to (shown next to them in the app)
 A, B, C, D = [10, 20, 30, 40, 50], ["سیب", "گلابی", "سیب", "گلابی", "سیب"], [1, 2, 3, 4, 5], [2, 4, 5, 4, 5]
+# the database table the examples that say "db" refer to (J1:L6) and their condition area (N1:N2)
+DB = [("محصول", "قیمت", "تعداد"), ("سیب", 100, 5), ("گلابی", 80, 3), ("سیب", 120, 2), ("موز", 60, 10), ("گلابی", 90, 4)]
+DBCOND = {1: "محصول", 2: "سیب", 4: "محصول", 5: "موز"}  # row -> text in column N
 BASE = 20
 
 
@@ -57,11 +60,16 @@ def test_every_function_exists_and_its_arguments_fit_the_engine():
 def test_examples_give_the_documented_result():
     cat = load()
     rows = []
-    for i in range(5):
-        rows.append(
-            f'<row r="{i + 1}"><c r="A{i + 1}"><v>{A[i]}</v></c><c r="B{i + 1}" t="inlineStr"><is><t>{B[i]}</t></is></c>'
-            f'<c r="C{i + 1}"><v>{C[i]}</v></c><c r="D{i + 1}"><v>{D[i]}</v></c></row>'
-        )
+    for i in range(6):
+        n = i + 1
+        cells = ""
+        if i < 5:
+            cells = f'<c r="A{n}"><v>{A[i]}</v></c><c r="B{n}" t="inlineStr"><is><t>{B[i]}</t></is></c><c r="C{n}"><v>{C[i]}</v></c><c r="D{n}"><v>{D[i]}</v></c>'
+        db = DB[i]
+        cells += f'<c r="J{n}" t="inlineStr"><is><t>{db[0]}</t></is></c>' + "".join(f'<c r="{col}{n}"><v>{v}</v></c>' if i else f'<c r="{col}{n}" t="inlineStr"><is><t>{v}</t></is></c>' for col, v in zip("KL", db[1:], strict=True))
+        if n in DBCOND:
+            cells += f'<c r="N{n}" t="inlineStr"><is><t>{DBCOND[n]}</t></is></c>'
+        rows.append(f'<row r="{n}">{cells}</row>')
     where = places(cat["functions"])
     for fn in cat["functions"]:
         r = where[fn["id"]]
@@ -90,3 +98,18 @@ def test_examples_give_the_documented_result():
 def test_autocomplete_names_match_the_engine():
     names = CATALOG.with_name("names.json")
     assert json.loads(names.read_text(encoding="utf-8")) == sorted(REGISTRY), "regenerate apps/web/src/features/functions/names.json"
+
+
+def test_every_engine_function_has_an_entry():
+    ids = {f["id"] for f in load()["functions"]}
+    assert sorted(set(REGISTRY) - ids) == [], "a function the engine has but the library does not explain"
+
+
+def test_old_names_point_to_a_real_function():
+    fns = {f["id"]: f for f in load()["functions"]}
+    for fn in fns.values():
+        if fn.get("legacy"):
+            target = fns.get(fn["legacy"])
+            assert target and not target.get("legacy"), f"{fn['id']} points to {fn['legacy']}"
+        if fn.get("manual"):
+            assert fn["example"].get("result") is not None, fn["id"]
