@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.21.0"
+CONTRACT_VERSION = "0.22.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -733,6 +733,18 @@ class ChartOptions(_Base):
     column_types: Optional[dict[str, Literal["nominal", "ordinal", "discrete", "continuous", "temporal", "identifier", "boolean"]]] = None
 
 
+class ChartPlacement(_Base):
+    """v0.22.0: a chart drawn on a sheet: the cell of its top-left corner, the distance from that corner and its size, in pixels."""
+
+    sheet_id: str
+    r: int = Field(ge=0)
+    c: int = Field(ge=0)
+    dx: float = Field(default=0, ge=-4000, le=4000)
+    dy: float = Field(default=0, ge=-4000, le=4000)
+    w: float = Field(default=480, ge=120, le=2000)
+    h: float = Field(default=300, ge=80, le=2000)
+
+
 class ChartSpec(_Base):
     schema_version: int = SCHEMA_VERSION
     id: Optional[str] = None
@@ -750,6 +762,7 @@ class ChartSpec(_Base):
     sort: Optional[ChartSort] = None  # v0.7.0
     limit: Optional[ChartLimit] = None  # v0.7.0
     time: Optional[ChartTime] = None  # v0.7.0
+    placement: Optional[ChartPlacement] = None  # v0.22.0: where the chart is drawn on a sheet (None: only in the chart list)
 
 
 class ChartNote(_Base):
@@ -1181,3 +1194,91 @@ ERROR_CODES = (
     "unsupported_workbook", "import_failed", "rate_limited", "internal_error",
 )
 CellsChangedResult.model_rebuild()
+
+
+# ------------------------------------------- charts and pivots in the file (v0.22.0) ----
+class ObjectAnchor(_Base):
+    """v0.22.0: where an object of the file sits on its sheet. `r0/c0` is the cell of the top-left corner and `dx0/dy0` the
+    distance from that cell's corner in pixels. A two-cell anchor also gives the bottom-right cell (`r1/c1/dx1/dy1`); a
+    one-cell or absolute anchor gives `w/h` in pixels instead."""
+
+    r0: int = Field(ge=0)
+    c0: int = Field(ge=0)
+    dx0: float = 0
+    dy0: float = 0
+    r1: Optional[int] = Field(default=None, ge=0)
+    c1: Optional[int] = Field(default=None, ge=0)
+    dx1: float = 0
+    dy1: float = 0
+    w: Optional[float] = None
+    h: Optional[float] = None
+
+
+class ExcelChartSeries(_Base):
+    name: Optional[str] = None
+    categories: list[Union[str, float, None]] = Field(default_factory=list)
+    values: list[Optional[float]] = Field(default_factory=list)
+    x_values: Optional[list[Optional[float]]] = None  # scatter
+    refs: list[str] = Field(default_factory=list)  # the ranges the series reads, as the file writes them
+
+
+class ExcelChartSource(_Base):
+    """How the chart maps onto a table of the sheet: `range` has the header in its first row; the numbers are column
+    offsets inside it."""
+
+    range: Range
+    category_col: Optional[int] = None
+    value_cols: list[int] = Field(default_factory=list)
+
+
+class ExcelChart(_Base):
+    """v0.22.0: a chart that lives inside the opened xlsx file. It is shown as the file draws it (values read from the
+    cells now) and never changed in the file; `source` (when set) lets the app make an editable chart of its own."""
+
+    id: str  # the part name of the chart, e.g. "xl/charts/chart1.xml"
+    sheet_id: str
+    name: Optional[str] = None
+    title: Optional[str] = None
+    type: Literal["bar", "line", "pie", "scatter", "area", "other"]
+    horizontal: bool = False  # bar charts laid sideways
+    stack: Literal["none", "stacked", "percent"] = "none"
+    donut: bool = False
+    legend: bool = True
+    axis_titles: dict[str, str] = Field(default_factory=dict)
+    anchor: ObjectAnchor
+    series: list[ExcelChartSeries] = Field(default_factory=list)
+    source: Optional[ExcelChartSource] = None
+    warnings: list[str] = Field(default_factory=list)  # stable keys: combo, secondary_axis, three_d, unsupported_type, cached_values, no_header, rows_orientation, several_sheets
+
+
+class ExcelPivotValue(_Base):
+    field: str
+    func: str = "sum"
+    name: Optional[str] = None
+
+
+class ExcelPivot(_Base):
+    """v0.22.0: a pivot table of the opened xlsx file. Its cells already read as ordinary cells; this says where it is, what
+    it summarises and how it is laid out. The file's own definition is kept and never edited."""
+
+    id: str  # the part name of the pivot table
+    sheet_id: str
+    name: str
+    location: Range
+    source_sheet: Optional[str] = None
+    source_ref: Optional[str] = None
+    source_name: Optional[str] = None  # a named range or table instead of a range
+    rows: list[str] = Field(default_factory=list)
+    cols: list[str] = Field(default_factory=list)
+    filters: list[str] = Field(default_factory=list)
+    values: list[ExcelPivotValue] = Field(default_factory=list)
+    values_on: Literal["cols", "rows"] = "cols"
+    warnings: list[str] = Field(default_factory=list)  # stable keys: named_source, no_source, no_rows_or_values
+
+
+class SheetObjects(_Base):
+    """v0.22.0: the charts and pivot tables the file has on one sheet."""
+
+    sheet_id: str
+    charts: list[ExcelChart] = Field(default_factory=list)
+    pivots: list[ExcelPivot] = Field(default_factory=list)

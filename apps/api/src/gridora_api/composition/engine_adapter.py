@@ -37,6 +37,7 @@ OPTIONAL_METHODS = (
     "set_conditional_formats",
     "conditional_look",
     "get_merges",
+    "get_sheet_objects",
     "unmerge_plan",
     "unmerge",
     "merge_cells",

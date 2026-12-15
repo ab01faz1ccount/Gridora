@@ -10,6 +10,7 @@ from gridora_contracts import (
     MergeEngine,
     MergeMakerEngine,
     RowHeightEngine,
+    SheetObjectEngine,
     ValidationEngine,
 )
 from gridora_contracts.models import (
@@ -40,6 +41,7 @@ from gridora_contracts.models import (
     SetValidationRequest,
     SheetLayout,
     SheetMeta,
+    SheetObjects,
     SheetOpRequest,
     StructureRequest,
     StyleInfo,
@@ -517,6 +519,30 @@ async def list_merges(
     )
     public = [m.model_copy(update={"sheet_id": sheet_id}) for m in found[:limit]]
     return ok(request, MergeList(total=len(found), ranges=public))
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/objects", response_model=Envelope[SheetObjects])
+async def sheet_objects(
+    id: str,
+    sheet_id: str,
+    request: Request,
+    ctx: Ctx,
+    db: Db,
+) -> Envelope[SheetObjects]:
+    """The charts and pivot tables the opened file has on a sheet (values read now). Read-only."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    if not isinstance(st.services.engine, SheetObjectEngine):
+        return ok(request, SheetObjects(sheet_id=sheet_id))
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    found = await st.copies.call(
+        entry, st.services.engine.get_sheet_objects, entry.handle, entry.to_engine(sheet_id)
+    )
+    return ok(request, found.model_copy(update={"sheet_id": sheet_id}))
 
 
 @router.post("/workbooks/{id}/sheets/{sheet_id}/merge", response_model=Envelope[CellsChangedResult])

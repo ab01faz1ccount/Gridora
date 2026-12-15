@@ -140,6 +140,22 @@ def _sheet_chart(d: Doc) -> dict[str, Any]:
     }
 
 
+def test_a_chart_keeps_its_place_on_the_sheet(tuser: Session) -> None:
+    d = Doc(tuser, "real")
+    spot = {"sheet_id": d.sheet, "r": 4, "c": 5, "dx": 6, "dy": 7, "w": 400, "h": 250}
+    r = tuser.post(f"/api/v1/documents/{d.wb}/charts", json={**_sheet_chart(d), "placement": spot})
+    assert r.status_code == 201, r.text
+    cid = r.json()["data"]["id"]
+    listed = tuser.get(f"/api/v1/documents/{d.wb}/charts").json()["data"]
+    assert listed[0]["placement"] == spot
+    moved = {**_sheet_chart(d), "placement": {**spot, "r": 9}}
+    assert tuser.put(f"/api/v1/charts/{cid}", json=moved).json()["data"]["placement"]["r"] == 9
+    plain = tuser.put(f"/api/v1/charts/{cid}", json=_sheet_chart(d))
+    assert plain.json()["data"]["placement"] is None
+    tiny = {**_sheet_chart(d), "placement": {**spot, "w": 5}}
+    assert tuser.put(f"/api/v1/charts/{cid}", json=tiny).status_code in (400, 422)
+
+
 def test_chart_crud_and_data_from_a_sheet_range(tuser: Session) -> None:
     d = Doc(tuser, "real")
     r = tuser.post(f"/api/v1/documents/{d.wb}/charts", json=_sheet_chart(d))
@@ -1692,3 +1708,74 @@ def test_a_bad_colour_rule_is_refused_with_a_reason(tuser: Session) -> None:
     assert put(**ok_rule).status_code == 200
     assert put(1, **ok_rule).status_code == 409  # nothing would change
     assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/conditional-formats").status_code == 404
+
+
+def _chart_xlsx() -> bytes:
+    """A workbook whose Sheet1 has a column chart (and nothing else) in a drawing."""
+    import io
+    import zipfile
+
+    base = _merged_xlsx()
+    src = zipfile.ZipFile(io.BytesIO(base))
+    parts = {n: src.read(n) for n in src.namelist()}
+    hdr = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    pkg = "http://schemas.openxmlformats.org/package/2006/relationships"
+    c_ns = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+    xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+    sheet = parts["xl/worksheets/sheet1.xml"].decode().replace(
+        "</worksheet>", '<drawing xmlns:r="' + rel + '" r:id="rId1"/></worksheet>'
+    )
+    parts["xl/worksheets/sheet1.xml"] = sheet.encode()
+    parts["xl/worksheets/_rels/sheet1.xml.rels"] = (
+        f'{hdr}<Relationships xmlns="{pkg}"><Relationship Id="rId1" Type="{rel}/drawing" '
+        'Target="../drawings/drawing1.xml"/></Relationships>'
+    ).encode()
+    parts["xl/drawings/drawing1.xml"] = (
+        f'{hdr}<xdr:wsDr xmlns:xdr="{xdr}" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        "<xdr:twoCellAnchor><xdr:from><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row>"
+        "<xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>9</xdr:col><xdr:colOff>0</xdr:colOff>"
+        "<xdr:row>12</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr>"
+        '<xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/>'
+        "</xdr:nvGraphicFramePr><a:graphic>"
+        f'<a:graphicData uri="{c_ns}"><c:chart xmlns:c="{c_ns}" xmlns:r="{rel}" '
+        'r:id="rId1"/></a:graphicData>'
+        "</a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>"
+    ).encode()
+    parts["xl/drawings/_rels/drawing1.xml.rels"] = (
+        f'{hdr}<Relationships xmlns="{pkg}"><Relationship Id="rId1" Type="{rel}/chart" '
+        'Target="../charts/chart1.xml"/></Relationships>'
+    ).encode()
+    parts["xl/charts/chart1.xml"] = (
+        f'{hdr}<c:chartSpace xmlns:c="{c_ns}"><c:chart><c:plotArea><c:barChart>'
+        '<c:barDir val="col"/>'
+        '<c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:val><c:numRef>'
+        "<c:f>Sheet1!$B$2:$B$4</c:f></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"
+    ).encode()
+    ct = parts["[Content_Types].xml"].decode().replace(
+        "</Types>",
+        '<Override PartName="/xl/drawings/drawing1.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+        '<Override PartName="/xl/charts/chart1.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/></Types>',
+    )
+    parts["[Content_Types].xml"] = ct.encode()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def test_the_charts_of_the_file_are_listed_with_live_values(tuser: Session) -> None:
+    d = Doc(tuser, "real", _chart_xlsx(), "c.xlsx")
+    base = f"/api/v1/workbooks/{d.wb}/sheets/{d.sheet}"
+    got = tuser.get(f"{base}/objects").json()["data"]
+    assert got["pivots"] == [] and len(got["charts"]) == 1
+    chart = got["charts"][0]
+    assert chart["type"] == "bar" and chart["anchor"]["c0"] == 3 and chart["anchor"]["r1"] == 12
+    assert chart["series"][0]["values"] == [2.0, 3.0, 4.0]
+    plain = Doc(tuser, "real", _merged_xlsx(), "m.xlsx")
+    none = tuser.get(f"/api/v1/workbooks/{plain.wb}/sheets/{plain.sheet}/objects").json()["data"]
+    assert none["charts"] == [] and none["pivots"] == []
+    assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/objects").status_code == 404
