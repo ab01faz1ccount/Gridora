@@ -240,7 +240,7 @@ def f_binom_inv(ctx: Any, n: Any, p: Any, a: Any) -> float:
     return float(nn)
 
 
-@fn("NEGBINOM.DIST", 4, 4, aliases=("NEGBINOMDIST",))
+@fn("NEGBINOM.DIST", 4, 4)
 def f_negbinom(ctx: Any, f: Any, s: Any, p: Any, cum: Any = None) -> float:
     ff, ss, pp = math.floor(num(ctx, f)), math.floor(num(ctx, s)), num(ctx, p)
     _need(ff >= 0 and ss >= 1 and 0 < pp <= 1)
@@ -251,6 +251,12 @@ def f_negbinom(ctx: Any, f: Any, s: Any, p: Any, cum: Any = None) -> float:
     if cum is not None and _cum(ctx, cum):
         return min(1.0, math.fsum(pmf(i) for i in range(ff + 1)))
     return pmf(ff)
+
+
+@fn("NEGBINOMDIST", 3, 3)
+def f_negbinom_old(ctx: Any, f: Any, s: Any, p: Any) -> float:
+    """The old name takes no cumulative flag: always the exact probability."""
+    return f_negbinom(ctx, f, s, p, None)
 
 
 @fn("POISSON.DIST", 3, 3, aliases=("POISSON",))
@@ -264,7 +270,7 @@ def f_poisson(ctx: Any, x: Any, mean: Any, cum: Any) -> float:
     return math.exp(-m + k * math.log(m) - math.lgamma(k + 1))
 
 
-@fn("HYPGEOM.DIST", 5, 5, aliases=("HYPGEOMDIST",))
+@fn("HYPGEOM.DIST", 5, 5)
 def f_hypgeom(ctx: Any, s: Any, n: Any, ps: Any, pn: Any, cum: Any = None) -> float:
     k, n_, K, N = (math.floor(num(ctx, v)) for v in (s, n, ps, pn))
     _need(0 <= n_ <= N and 0 <= K <= N and max(0, n_ - N + K) <= k <= min(n_, K))
@@ -275,6 +281,12 @@ def f_hypgeom(ctx: Any, s: Any, n: Any, ps: Any, pn: Any, cum: Any = None) -> fl
     if cum is not None and _cum(ctx, cum):
         return min(1.0, math.fsum(pmf(i) for i in range(max(0, n_ - N + K), k + 1)))
     return pmf(k)
+
+
+@fn("HYPGEOMDIST", 4, 4)
+def f_hypgeom_old(ctx: Any, s: Any, n: Any, ps: Any, pn: Any) -> float:
+    """The old name takes no cumulative flag: always the exact probability."""
+    return f_hypgeom(ctx, s, n, ps, pn, None)
 
 
 @fn("EXPON.DIST", 3, 3, aliases=("EXPONDIST",))

@@ -28,7 +28,11 @@ export interface FnSpec {
   args: FnArg[];
   /** The result fills several cells next to and below the one it is typed in */
   spill?: boolean;
-  example: { formula: string; result: number | string | null; show?: string; sample?: boolean; volatile?: boolean };
+  /** An old name kept for old workbooks: found by search, not listed; says which function does the same today */
+  legacy?: string;
+  /** Needs an expression of its own, so no form can build it; the library explains it and shows the example only */
+  manual?: boolean;
+  example: { formula: string; result: number | string | null; show?: string; sample?: boolean | "db"; volatile?: boolean };
 }
 
 export interface FnCategory {
@@ -49,6 +53,12 @@ export const SAMPLE: (string | number)[][] = [
   [40, "گلابی", 4, 4],
   [50, "سیب", 5, 5],
 ];
+
+/** The table the database functions' examples refer to (J1:L6) and their condition area (N1:N2). */
+export const SAMPLE_DB = {
+  table: [["محصول", "قیمت", "تعداد"], ["سیب", 100, 5], ["گلابی", 80, 3], ["سیب", 120, 2], ["موز", 60, 10], ["گلابی", 90, 4]] as (string | number)[][],
+  condition: [["محصول"], ["سیب"], [""], ["محصول"], ["موز"]] as string[][],
+};
 
 const byId = new Map(FUNCTIONS.map((f) => [f.id, f]));
 export const functionById = (id: string): FnSpec | undefined => byId.get(id);
@@ -84,7 +94,8 @@ export function searchFunctions(query: string, limit = 30): FnSpec[] {
   const words = normalizeText(query).toLowerCase().split(" ").filter(Boolean);
   if (words.length === 0) return [];
   const catName = new Map(CATEGORIES.map((c) => [c.id, `${c.fa} ${c.en}`]));
-  return FUNCTIONS.map((f) => ({ f, s: score(f, words, normalizeText(catName.get(f.cat) ?? "")) }))
+  // an old name ranks below the function that replaces it
+  return FUNCTIONS.map((f) => ({ f, s: score(f, words, normalizeText(catName.get(f.cat) ?? "")) * (f.legacy ? 0.6 : 1) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.f.fa.localeCompare(b.f.fa, "fa"))
     .slice(0, limit)

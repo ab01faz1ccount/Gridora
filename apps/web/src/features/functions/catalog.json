@@ -221,6 +221,126 @@
    "group": "مهندسی",
    "fa": "تبدیل واحد",
    "en": "Engineering: units"
+  },
+  {
+   "id": "stats.t",
+   "group": "آمار",
+   "fa": "آزمون t و z",
+   "en": "Stats: t and z tests"
+  },
+  {
+   "id": "stats.chif",
+   "group": "آمار",
+   "fa": "کای‌دو و F",
+   "en": "Stats: chi-square and F"
+  },
+  {
+   "id": "stats.cont",
+   "group": "آمار",
+   "fa": "توزیع‌های پیوسته (گاما، بتا، لگ‌نرمال، وایبول)",
+   "en": "Stats: continuous distributions"
+  },
+  {
+   "id": "stats.disc",
+   "group": "آمار",
+   "fa": "توزیع‌های گسسته و احتمال",
+   "en": "Stats: discrete distributions"
+  },
+  {
+   "id": "stats.rel2",
+   "group": "آمار",
+   "fa": "همبستگی، روند و رگرسیون",
+   "en": "Stats: relation and trend"
+  },
+  {
+   "id": "stats.rank2",
+   "group": "آمار",
+   "fa": "چارک و صدک (بدون کران)، تکرار",
+   "en": "Stats: percentiles (exclusive), frequency"
+  },
+  {
+   "id": "stats.cnt",
+   "group": "آمار",
+   "fa": "آمار با احتساب متن و درست/نادرست",
+   "en": "Stats: including text and logicals"
+  },
+  {
+   "id": "math.agg2",
+   "group": "ریاضی",
+   "fa": "جمع‌بندی ویژه و مجموع حاصل‌ضرب‌ها",
+   "en": "Math: special sums"
+  },
+  {
+   "id": "math.hyp",
+   "group": "ریاضی",
+   "fa": "هیپربولیک و کتانژانت وارون",
+   "en": "Math: hyperbolic and inverse"
+  },
+  {
+   "id": "math.spec",
+   "group": "ریاضی",
+   "fa": "خطای گاوسی، گاما و ویژه",
+   "en": "Math: error function and gamma"
+  },
+  {
+   "id": "fin.more",
+   "group": "مالی",
+   "fa": "سود تجمعی، بازده با تاریخ و استهلاک پیشرفته",
+   "en": "Finance: cumulative and dated"
+  },
+  {
+   "id": "text.more",
+   "group": "متن",
+   "fa": "چسباندن، متن آرایه و نسخه‌های بایتی",
+   "en": "Text: join, arrays, byte versions"
+  },
+  {
+   "id": "eng.more",
+   "group": "مهندسی",
+   "fa": "تبدیل مبنا (بقیه) و شیفت",
+   "en": "Engineering: more bases"
+  },
+  {
+   "id": "logic.more",
+   "group": "منطق",
+   "fa": "نوع خطا، ارجاع و مقدارهای ثابت",
+   "en": "Logic: info and constants"
+  },
+  {
+   "id": "lookup.ref",
+   "group": "جست‌وجو",
+   "fa": "ارجاع با جابه‌جایی",
+   "en": "Lookup: offset"
+  },
+  {
+   "id": "db.agg",
+   "group": "پایگاه داده",
+   "fa": "محاسبه روی ردیف‌های دارای شرط",
+   "en": "Database: conditional aggregates"
+  },
+  {
+   "id": "arr.lambda",
+   "group": "آرایه",
+   "fa": "عملیات آماده روی ردیف‌ها و ستون‌ها",
+   "en": "Arrays: row/column recipes"
+  },
+  {
+   "id": "arr.wrap",
+   "group": "آرایه",
+   "fa": "بازچیدن آرایه",
+   "en": "Arrays: reshape"
+  },
+  {
+   "id": "arr.manual",
+   "group": "آرایه",
+   "fa": "نام‌گذاری و تابع دلخواه",
+   "en": "Arrays: LET and LAMBDA"
+  },
+  {
+   "id": "math.matrix",
+   "group": "ریاضی",
+   "fa": "ماتریس",
+   "en": "Math: matrices"
   }
  ],
  "functions": [
@@ -8035,6 +8155,5262 @@
     "وزن",
     "دما"
    ]
+  },
+  {
+   "id": "T.DIST",
+   "cat": "stats.t",
+   "fa": "توزیع t (چپ‌دم)",
+   "en": "T distribution",
+   "sum": "احتمال توزیع t استیودنت تا یک مقدار؛ برای نمونه‌های کوچک وقتی انحراف معیار جامعه معلوم نیست.",
+   "sum_en": "Student's t distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار t",
+     "en": "t"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=T.DIST(1.5,10,TRUE)",
+    "result": 0.917746337
+   },
+   "kw": [
+    "t",
+    "استیودنت"
+   ]
+  },
+  {
+   "id": "T.DIST.RT",
+   "cat": "stats.t",
+   "fa": "توزیع t (راست‌دم)",
+   "en": "T distribution (right tail)",
+   "sum": "احتمالِ بزرگ‌تر بودن از مقدار t (دُم راست).",
+   "sum_en": "Right-tail t probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار t",
+     "en": "t"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=T.DIST.RT(1.5,10)",
+    "result": 0.082253663
+   },
+   "kw": [
+    "t",
+    "p-value"
+   ]
+  },
+  {
+   "id": "T.DIST.2T",
+   "cat": "stats.t",
+   "fa": "توزیع t (دو دُم)",
+   "en": "T distribution (two tails)",
+   "sum": "احتمالِ دورتر بودن از ‎±t؛ همان p-value آزمون دو طرفه.",
+   "sum_en": "Two-tailed t probability (a p-value).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار t",
+     "en": "t",
+     "hint": "باید مثبت باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=T.DIST.2T(1.5,10)",
+    "result": 0.164507326
+   },
+   "kw": [
+    "t",
+    "p-value",
+    "معناداری"
+   ]
+  },
+  {
+   "id": "T.INV",
+   "cat": "stats.t",
+   "fa": "معکوس t (چپ‌دم)",
+   "en": "T inverse",
+   "sum": "مقدار t که احتمال تجمعی داده‌شده را می‌دهد.",
+   "sum_en": "The t value for a left-tail probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=T.INV(0.95,10)",
+    "result": 1.812461123
+   },
+   "kw": [
+    "t",
+    "مقدار بحرانی"
+   ]
+  },
+  {
+   "id": "T.INV.2T",
+   "cat": "stats.t",
+   "fa": "معکوس t (دو دُم)",
+   "en": "T inverse (two tails)",
+   "sum": "مقدار بحرانی t برای آزمون دو طرفه با سطح خطای داده‌شده (مثلاً 0.05).",
+   "sum_en": "Two-tailed critical t value.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا (آلفا)",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=T.INV.2T(0.05,10)",
+    "result": 2.228138852
+   },
+   "kw": [
+    "t",
+    "مقدار بحرانی",
+    "آلفا"
+   ]
+  },
+  {
+   "id": "T.TEST",
+   "cat": "stats.t",
+   "fa": "آزمون t دو نمونه",
+   "en": "T test",
+   "sum": "p-value مقایسه‌ی میانگین دو ستون داده؛ هرچه کوچک‌تر، اختلاف معنادارتر.",
+   "sum_en": "p-value for comparing two samples.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "نمونه‌ی اول",
+     "en": "Sample 1"
+    },
+    {
+     "kind": "range",
+     "fa": "نمونه‌ی دوم",
+     "en": "Sample 2"
+    },
+    {
+     "kind": "choice",
+     "fa": "تعداد دُم",
+     "en": "Tails",
+     "choices": [
+      {
+       "v": "2",
+       "fa": "دو طرفه"
+      },
+      {
+       "v": "1",
+       "fa": "یک طرفه"
+      }
+     ]
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع آزمون",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "2",
+       "fa": "دو نمونه با واریانس برابر"
+      },
+      {
+       "v": "3",
+       "fa": "دو نمونه با واریانس نابرابر"
+      },
+      {
+       "v": "1",
+       "fa": "زوجی (قبل و بعد)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=T.TEST(A1:A5,D1:D5,2,3)",
+    "sample": true,
+    "result": 0.021025435
+   },
+   "kw": [
+    "معناداری",
+    "مقایسه‌ی میانگین",
+    "p-value"
+   ]
+  },
+  {
+   "id": "Z.TEST",
+   "cat": "stats.t",
+   "fa": "آزمون z",
+   "en": "Z test",
+   "sum": "p-value (یک‌طرفه) برای اینکه میانگین داده‌ها از یک عدد فرضی بیشتر باشد.",
+   "sum_en": "One-tailed p-value of a z test.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین فرضی",
+     "en": "Hypothesised mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار جامعه",
+     "en": "Population SD",
+     "hint": "اگر خالی بماند از خود داده‌ها حساب می‌شود",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=Z.TEST(A1:A5,25,15)",
+    "sample": true,
+    "result": 0.22802827
+   },
+   "kw": [
+    "معناداری",
+    "p-value"
+   ]
+  },
+  {
+   "id": "CONFIDENCE.T",
+   "cat": "stats.t",
+   "fa": "فاصله‌ی اطمینان (t)",
+   "en": "Confidence (t)",
+   "sum": "نصف پهنای فاصله‌ی اطمینان برای میانگین، با توزیع t (مناسب نمونه‌ی کوچک).",
+   "sum_en": "Half-width of a t confidence interval.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا (آلفا)",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار نمونه",
+     "en": "Sample SD"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد نمونه",
+     "en": "Sample size"
+    }
+   ],
+   "example": {
+    "formula": "=CONFIDENCE.T(0.05,2.5,20)",
+    "result": 1.170036016
+   },
+   "kw": [
+    "اطمینان"
+   ]
+  },
+  {
+   "id": "TDIST",
+   "cat": "stats.t",
+   "fa": "توزیع t (نام قدیمی)",
+   "en": "TDIST",
+   "sum": "نام قدیمی توزیع t با انتخاب تعداد دُم.",
+   "sum_en": "نام قدیمی توزیع t با انتخاب تعداد دُم.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار t",
+     "en": "t",
+     "hint": "باید مثبت باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "choice",
+     "fa": "تعداد دُم",
+     "en": "Tails",
+     "choices": [
+      {
+       "v": "2",
+       "fa": "دو دُم"
+      },
+      {
+       "v": "1",
+       "fa": "یک دُم"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=TDIST(1.5,10,2)",
+    "result": 0.164507326
+   },
+   "kw": [
+    "TDIST"
+   ],
+   "legacy": "T.DIST.2T"
+  },
+  {
+   "id": "TINV",
+   "cat": "stats.t",
+   "fa": "معکوس t (نام قدیمی)",
+   "en": "TINV",
+   "sum": "مقدار بحرانی t برای آزمون دو طرفه.",
+   "sum_en": "مقدار بحرانی t برای آزمون دو طرفه.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا (آلفا)",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=TINV(0.05,10)",
+    "result": 2.228138852
+   },
+   "kw": [
+    "TINV"
+   ],
+   "legacy": "T.INV.2T"
+  },
+  {
+   "id": "TTEST",
+   "cat": "stats.t",
+   "fa": "آزمون t (نام قدیمی)",
+   "en": "TTEST",
+   "sum": "نام قدیمی آزمون t.",
+   "sum_en": "نام قدیمی آزمون t.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "نمونه‌ی اول",
+     "en": "Sample 1"
+    },
+    {
+     "kind": "range",
+     "fa": "نمونه‌ی دوم",
+     "en": "Sample 2"
+    },
+    {
+     "kind": "choice",
+     "fa": "تعداد دُم",
+     "en": "Tails",
+     "choices": [
+      {
+       "v": "2",
+       "fa": "دو طرفه"
+      },
+      {
+       "v": "1",
+       "fa": "یک طرفه"
+      }
+     ]
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع آزمون",
+     "en": "Type",
+     "choices": [
+      {
+       "v": "2",
+       "fa": "واریانس برابر"
+      },
+      {
+       "v": "3",
+       "fa": "واریانس نابرابر"
+      },
+      {
+       "v": "1",
+       "fa": "زوجی"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=TTEST(A1:A5,D1:D5,2,3)",
+    "sample": true,
+    "result": 0.021025435
+   },
+   "kw": [
+    "TTEST"
+   ],
+   "legacy": "T.TEST"
+  },
+  {
+   "id": "ZTEST",
+   "cat": "stats.t",
+   "fa": "آزمون z (نام قدیمی)",
+   "en": "ZTEST",
+   "sum": "نام قدیمی آزمون z.",
+   "sum_en": "نام قدیمی آزمون z.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین فرضی",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار جامعه",
+     "en": "SD",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=ZTEST(A1:A5,25,15)",
+    "sample": true,
+    "result": 0.22802827
+   },
+   "kw": [
+    "ZTEST"
+   ],
+   "legacy": "Z.TEST"
+  },
+  {
+   "id": "CHISQ.DIST",
+   "cat": "stats.chif",
+   "fa": "توزیع کای‌دو (چپ‌دم)",
+   "en": "Chi-square",
+   "sum": "احتمال توزیع کای‌دو تا یک مقدار.",
+   "sum_en": "Chi-square distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x",
+     "hint": "باید صفر یا مثبت باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=CHISQ.DIST(3,4,TRUE)",
+    "result": 0.4421746
+   },
+   "kw": [
+    "کای دو",
+    "chi"
+   ]
+  },
+  {
+   "id": "CHISQ.DIST.RT",
+   "cat": "stats.chif",
+   "fa": "توزیع کای‌دو (راست‌دم)",
+   "en": "Chi-square (right tail)",
+   "sum": "احتمالِ بزرگ‌تر بودن از یک مقدار؛ همان p-value آزمون کای‌دو.",
+   "sum_en": "Right-tail chi-square probability (a p-value).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=CHISQ.DIST.RT(3,4)",
+    "result": 0.5578254
+   },
+   "kw": [
+    "کای دو",
+    "p-value"
+   ]
+  },
+  {
+   "id": "CHISQ.INV",
+   "cat": "stats.chif",
+   "fa": "معکوس کای‌دو (چپ‌دم)",
+   "en": "Chi-square inverse",
+   "sum": "مقدار کای‌دو برای یک احتمال تجمعی.",
+   "sum_en": "Chi-square value for a left-tail probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=CHISQ.INV(0.95,4)",
+    "result": 9.487729037
+   },
+   "kw": [
+    "کای دو"
+   ]
+  },
+  {
+   "id": "CHISQ.INV.RT",
+   "cat": "stats.chif",
+   "fa": "معکوس کای‌دو (راست‌دم)",
+   "en": "Chi-square inverse (right tail)",
+   "sum": "مقدار بحرانی کای‌دو برای سطح خطای داده‌شده.",
+   "sum_en": "Critical chi-square value.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا (آلفا)",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=CHISQ.INV.RT(0.05,4)",
+    "result": 9.487729037
+   },
+   "kw": [
+    "کای دو",
+    "مقدار بحرانی"
+   ]
+  },
+  {
+   "id": "CHISQ.TEST",
+   "cat": "stats.chif",
+   "fa": "آزمون کای‌دو",
+   "en": "Chi-square test",
+   "sum": "p-value مقایسه‌ی مقدارهای مشاهده‌شده با مقدارهای انتظار؛ دو محدوده باید هم‌اندازه باشند.",
+   "sum_en": "p-value comparing observed and expected values.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مشاهده‌شده",
+     "en": "Actual"
+    },
+    {
+     "kind": "range",
+     "fa": "مورد انتظار",
+     "en": "Expected"
+    }
+   ],
+   "example": {
+    "formula": "=CHISQ.TEST(D1:D5,C1:C5)",
+    "sample": true,
+    "result": 0.362769673
+   },
+   "kw": [
+    "کای دو",
+    "استقلال",
+    "p-value"
+   ]
+  },
+  {
+   "id": "F.DIST",
+   "cat": "stats.chif",
+   "fa": "توزیع F (چپ‌دم)",
+   "en": "F distribution",
+   "sum": "احتمال توزیع F تا یک مقدار؛ برای مقایسه‌ی واریانس‌ها و تحلیل واریانس.",
+   "sum_en": "F distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x",
+     "hint": "باید صفر یا مثبت باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی صورت",
+     "en": "Numerator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی مخرج",
+     "en": "Denominator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=F.DIST(2,5,10,TRUE)",
+    "result": 0.835805049
+   },
+   "kw": [
+    "واریانس",
+    "anova"
+   ]
+  },
+  {
+   "id": "F.DIST.RT",
+   "cat": "stats.chif",
+   "fa": "توزیع F (راست‌دم)",
+   "en": "F distribution (right tail)",
+   "sum": "احتمالِ بزرگ‌تر بودن از یک مقدار؛ p-value آزمون F.",
+   "sum_en": "Right-tail F probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی صورت",
+     "en": "Numerator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی مخرج",
+     "en": "Denominator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=F.DIST.RT(2,5,10)",
+    "result": 0.164194951
+   },
+   "kw": [
+    "واریانس",
+    "p-value"
+   ]
+  },
+  {
+   "id": "F.INV",
+   "cat": "stats.chif",
+   "fa": "معکوس F (چپ‌دم)",
+   "en": "F inverse",
+   "sum": "مقدار F برای یک احتمال تجمعی.",
+   "sum_en": "F value for a left-tail probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی صورت",
+     "en": "Numerator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی مخرج",
+     "en": "Denominator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=F.INV(0.95,5,10)",
+    "result": 3.32583453
+   },
+   "kw": [
+    "واریانس"
+   ]
+  },
+  {
+   "id": "F.INV.RT",
+   "cat": "stats.chif",
+   "fa": "معکوس F (راست‌دم)",
+   "en": "F inverse (right tail)",
+   "sum": "مقدار بحرانی F برای سطح خطای داده‌شده.",
+   "sum_en": "Critical F value.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا (آلفا)",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی صورت",
+     "en": "Numerator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی مخرج",
+     "en": "Denominator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=F.INV.RT(0.05,5,10)",
+    "result": 3.32583453
+   },
+   "kw": [
+    "واریانس",
+    "مقدار بحرانی"
+   ]
+  },
+  {
+   "id": "CHIDIST",
+   "cat": "stats.chif",
+   "fa": "کای‌دو (نام قدیمی)",
+   "en": "CHIDIST",
+   "sum": "نام قدیمی توزیع کای‌دو (راست‌دم).",
+   "sum_en": "نام قدیمی توزیع کای‌دو (راست‌دم).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=CHIDIST(3,4)",
+    "result": 0.5578254
+   },
+   "kw": [
+    "CHIDIST"
+   ],
+   "legacy": "CHISQ.DIST.RT"
+  },
+  {
+   "id": "CHIINV",
+   "cat": "stats.chif",
+   "fa": "معکوس کای‌دو (نام قدیمی)",
+   "en": "CHIINV",
+   "sum": "نام قدیمی معکوس کای‌دو (راست‌دم).",
+   "sum_en": "نام قدیمی معکوس کای‌دو (راست‌دم).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی",
+     "en": "Degrees of freedom",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=CHIINV(0.05,4)",
+    "result": 9.487729037
+   },
+   "kw": [
+    "CHIINV"
+   ],
+   "legacy": "CHISQ.INV.RT"
+  },
+  {
+   "id": "CHITEST",
+   "cat": "stats.chif",
+   "fa": "آزمون کای‌دو (نام قدیمی)",
+   "en": "CHITEST",
+   "sum": "نام قدیمی آزمون کای‌دو.",
+   "sum_en": "نام قدیمی آزمون کای‌دو.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مشاهده‌شده",
+     "en": "Actual"
+    },
+    {
+     "kind": "range",
+     "fa": "مورد انتظار",
+     "en": "Expected"
+    }
+   ],
+   "example": {
+    "formula": "=CHITEST(D1:D5,C1:C5)",
+    "sample": true,
+    "result": 0.362769673
+   },
+   "kw": [
+    "CHITEST"
+   ],
+   "legacy": "CHISQ.TEST"
+  },
+  {
+   "id": "FDIST",
+   "cat": "stats.chif",
+   "fa": "توزیع F (نام قدیمی)",
+   "en": "FDIST",
+   "sum": "نام قدیمی توزیع F (راست‌دم).",
+   "sum_en": "نام قدیمی توزیع F (راست‌دم).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی صورت",
+     "en": "Numerator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی مخرج",
+     "en": "Denominator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=FDIST(2,5,10)",
+    "result": 0.164194951
+   },
+   "kw": [
+    "FDIST"
+   ],
+   "legacy": "F.DIST.RT"
+  },
+  {
+   "id": "FINV",
+   "cat": "stats.chif",
+   "fa": "معکوس F (نام قدیمی)",
+   "en": "FINV",
+   "sum": "نام قدیمی معکوس F (راست‌دم).",
+   "sum_en": "نام قدیمی معکوس F (راست‌دم).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سطح خطا",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی صورت",
+     "en": "Numerator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "درجه‌ی آزادی مخرج",
+     "en": "Denominator df",
+     "hint": "معمولاً تعداد نمونه منهای ۱"
+    }
+   ],
+   "example": {
+    "formula": "=FINV(0.05,5,10)",
+    "result": 3.32583453
+   },
+   "kw": [
+    "FINV"
+   ],
+   "legacy": "F.INV.RT"
+  },
+  {
+   "id": "GAMMA.DIST",
+   "cat": "stats.cont",
+   "fa": "توزیع گاما",
+   "en": "Gamma distribution",
+   "sum": "احتمال توزیع گاما؛ برای زمان انتظار تا چند رویداد.",
+   "sum_en": "Gamma distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا (شکل)",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا (مقیاس)",
+     "en": "Beta"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=GAMMA.DIST(10,9,2,TRUE)",
+    "result": 0.068093635
+   },
+   "kw": [
+    "گاما"
+   ]
+  },
+  {
+   "id": "GAMMA.INV",
+   "cat": "stats.cont",
+   "fa": "معکوس گاما",
+   "en": "Gamma inverse",
+   "sum": "مقدارِ x برای یک احتمال تجمعی در توزیع گاما.",
+   "sum_en": "x for a cumulative gamma probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا (شکل)",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا (مقیاس)",
+     "en": "Beta"
+    }
+   ],
+   "example": {
+    "formula": "=GAMMA.INV(0.68,9,2)",
+    "result": 20.230378223
+   },
+   "kw": [
+    "گاما"
+   ]
+  },
+  {
+   "id": "GAMMA",
+   "cat": "stats.cont",
+   "fa": "تابع گاما",
+   "en": "Gamma function",
+   "sum": "تابع گاما؛ برای عدد صحیح n برابر (n−1)! است.",
+   "sum_en": "The gamma function.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "x",
+     "hint": "نمی‌تواند صفر یا عدد صحیحِ منفی باشد"
+    }
+   ],
+   "example": {
+    "formula": "=GAMMA(5)",
+    "result": 24
+   },
+   "kw": [
+    "فاکتوریل"
+   ]
+  },
+  {
+   "id": "GAMMALN",
+   "cat": "stats.cont",
+   "fa": "لگاریتم تابع گاما",
+   "en": "Log of gamma",
+   "sum": "لگاریتم طبیعی تابع گاما؛ برای عددهای بزرگ که خود گاما سرریز می‌کند.",
+   "sum_en": "Natural log of the gamma function.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "x",
+     "hint": "باید مثبت باشد"
+    }
+   ],
+   "example": {
+    "formula": "=GAMMALN(5)",
+    "result": 3.17805383
+   },
+   "kw": [
+    "گاما"
+   ]
+  },
+  {
+   "id": "GAMMALN.PRECISE",
+   "cat": "stats.cont",
+   "fa": "لگاریتم گاما (دقیق)",
+   "en": "Log of gamma (precise)",
+   "sum": "همان GAMMALN با نام تازه‌تر.",
+   "sum_en": "Same as GAMMALN.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "x",
+     "hint": "باید مثبت باشد"
+    }
+   ],
+   "example": {
+    "formula": "=GAMMALN.PRECISE(5)",
+    "result": 3.17805383
+   },
+   "kw": [
+    "گاما"
+   ]
+  },
+  {
+   "id": "BETA.DIST",
+   "cat": "stats.cont",
+   "fa": "توزیع بتا",
+   "en": "Beta distribution",
+   "sum": "احتمال توزیع بتا؛ برای درصدها و نسبت‌هایی که بین دو کران می‌مانند.",
+   "sum_en": "Beta distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    },
+    {
+     "kind": "number",
+     "fa": "کران پایین",
+     "en": "Lower",
+     "hint": "خالی = ۰",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "کران بالا",
+     "en": "Upper",
+     "hint": "خالی = ۱",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=BETA.DIST(0.4,2,3,TRUE)",
+    "result": 0.5248
+   },
+   "kw": [
+    "بتا"
+   ]
+  },
+  {
+   "id": "BETA.INV",
+   "cat": "stats.cont",
+   "fa": "معکوس بتا",
+   "en": "Beta inverse",
+   "sum": "مقدارِ x برای یک احتمال تجمعی در توزیع بتا.",
+   "sum_en": "x for a cumulative beta probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    },
+    {
+     "kind": "number",
+     "fa": "کران پایین",
+     "en": "Lower",
+     "hint": "خالی = ۰",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "کران بالا",
+     "en": "Upper",
+     "hint": "خالی = ۱",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=BETA.INV(0.5,2,3)",
+    "result": 0.385727568
+   },
+   "kw": [
+    "بتا"
+   ]
+  },
+  {
+   "id": "LOGNORM.DIST",
+   "cat": "stats.cont",
+   "fa": "توزیع لگ‌نرمال",
+   "en": "Lognormal",
+   "sum": "احتمال توزیع لگ‌نرمال؛ وقتی لگاریتم داده‌ها نرمال است (مثلاً درآمد یا قیمت).",
+   "sum_en": "Lognormal distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x",
+     "hint": "باید مثبت باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین لگاریتم",
+     "en": "Mean of ln x"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار لگاریتم",
+     "en": "SD of ln x"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=LOGNORM.DIST(4,3.5,1.2,TRUE)",
+    "result": 0.039083556
+   },
+   "kw": [
+    "لگ نرمال"
+   ]
+  },
+  {
+   "id": "LOGNORM.INV",
+   "cat": "stats.cont",
+   "fa": "معکوس لگ‌نرمال",
+   "en": "Lognormal inverse",
+   "sum": "مقدارِ x برای یک احتمال تجمعی در توزیع لگ‌نرمال.",
+   "sum_en": "x for a cumulative lognormal probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین لگاریتم",
+     "en": "Mean of ln x"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار لگاریتم",
+     "en": "SD of ln x"
+    }
+   ],
+   "example": {
+    "formula": "=LOGNORM.INV(0.04,3.5,1.2)",
+    "result": 4.051862753
+   },
+   "kw": [
+    "لگ نرمال"
+   ]
+  },
+  {
+   "id": "WEIBULL.DIST",
+   "cat": "stats.cont",
+   "fa": "توزیع وایبول",
+   "en": "Weibull",
+   "sum": "احتمال توزیع وایبول؛ برای عمر قطعه‌ها و زمان خرابی.",
+   "sum_en": "Weibull distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا (شکل)",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا (مقیاس)",
+     "en": "Beta"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=WEIBULL.DIST(105,20,100,TRUE)",
+    "result": 0.92958139
+   },
+   "kw": [
+    "وایبول",
+    "خرابی"
+   ]
+  },
+  {
+   "id": "BETADIST",
+   "cat": "stats.cont",
+   "fa": "توزیع بتا (نام قدیمی)",
+   "en": "BETADIST",
+   "sum": "نام قدیمی توزیع بتا (همیشه تجمعی).",
+   "sum_en": "نام قدیمی توزیع بتا (همیشه تجمعی).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    },
+    {
+     "kind": "number",
+     "fa": "کران پایین",
+     "en": "Lower",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "کران بالا",
+     "en": "Upper",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=BETADIST(0.4,2,3)",
+    "result": 0.5248
+   },
+   "kw": [
+    "BETADIST"
+   ],
+   "legacy": "BETA.DIST"
+  },
+  {
+   "id": "BETAINV",
+   "cat": "stats.cont",
+   "fa": "معکوس بتا (نام قدیمی)",
+   "en": "BETAINV",
+   "sum": "نام قدیمی معکوس بتا.",
+   "sum_en": "نام قدیمی معکوس بتا.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    },
+    {
+     "kind": "number",
+     "fa": "کران پایین",
+     "en": "Lower",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "کران بالا",
+     "en": "Upper",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=BETAINV(0.5,2,3)",
+    "result": 0.385727568
+   },
+   "kw": [
+    "BETAINV"
+   ],
+   "legacy": "BETA.INV"
+  },
+  {
+   "id": "GAMMADIST",
+   "cat": "stats.cont",
+   "fa": "توزیع گاما (نام قدیمی)",
+   "en": "GAMMADIST",
+   "sum": "نام قدیمی توزیع گاما.",
+   "sum_en": "نام قدیمی توزیع گاما.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=GAMMADIST(10,9,2,TRUE)",
+    "result": 0.068093635
+   },
+   "kw": [
+    "GAMMADIST"
+   ],
+   "legacy": "GAMMA.DIST"
+  },
+  {
+   "id": "GAMMAINV",
+   "cat": "stats.cont",
+   "fa": "معکوس گاما (نام قدیمی)",
+   "en": "GAMMAINV",
+   "sum": "نام قدیمی معکوس گاما.",
+   "sum_en": "نام قدیمی معکوس گاما.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    }
+   ],
+   "example": {
+    "formula": "=GAMMAINV(0.68,9,2)",
+    "result": 20.230378223
+   },
+   "kw": [
+    "GAMMAINV"
+   ],
+   "legacy": "GAMMA.INV"
+  },
+  {
+   "id": "LOGINV",
+   "cat": "stats.cont",
+   "fa": "معکوس لگ‌نرمال (نام قدیمی)",
+   "en": "LOGINV",
+   "sum": "نام قدیمی معکوس لگ‌نرمال.",
+   "sum_en": "نام قدیمی معکوس لگ‌نرمال.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "SD"
+    }
+   ],
+   "example": {
+    "formula": "=LOGINV(0.04,3.5,1.2)",
+    "result": 4.051862753
+   },
+   "kw": [
+    "LOGINV"
+   ],
+   "legacy": "LOGNORM.INV"
+  },
+  {
+   "id": "LOGNORMDIST",
+   "cat": "stats.cont",
+   "fa": "توزیع لگ‌نرمال (نام قدیمی)",
+   "en": "LOGNORMDIST",
+   "sum": "نام قدیمی توزیع لگ‌نرمال (تجمعی).",
+   "sum_en": "نام قدیمی توزیع لگ‌نرمال (تجمعی).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "میانگین",
+     "en": "Mean"
+    },
+    {
+     "kind": "number",
+     "fa": "انحراف معیار",
+     "en": "SD"
+    }
+   ],
+   "example": {
+    "formula": "=LOGNORMDIST(4,3.5,1.2)",
+    "result": 0.039083556
+   },
+   "kw": [
+    "LOGNORMDIST"
+   ],
+   "legacy": "LOGNORM.DIST"
+  },
+  {
+   "id": "WEIBULL",
+   "cat": "stats.cont",
+   "fa": "توزیع وایبول (نام قدیمی)",
+   "en": "WEIBULL",
+   "sum": "نام قدیمی توزیع وایبول.",
+   "sum_en": "نام قدیمی توزیع وایبول.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "آلفا",
+     "en": "Alpha"
+    },
+    {
+     "kind": "number",
+     "fa": "بتا",
+     "en": "Beta"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=WEIBULL(105,20,100,TRUE)",
+    "result": 0.92958139
+   },
+   "kw": [
+    "WEIBULL"
+   ],
+   "legacy": "WEIBULL.DIST"
+  },
+  {
+   "id": "BINOM.INV",
+   "cat": "stats.disc",
+   "fa": "معکوس دوجمله‌ای",
+   "en": "Binomial inverse",
+   "sum": "کم‌ترین تعداد موفقیتی که احتمال تجمعی‌اش از یک حد کمتر نیست.",
+   "sum_en": "Smallest success count whose cumulative probability reaches a criterion.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد آزمایش",
+     "en": "Trials"
+    },
+    {
+     "kind": "number",
+     "fa": "احتمال موفقیت",
+     "en": "Probability of success"
+    },
+    {
+     "kind": "number",
+     "fa": "حد احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    }
+   ],
+   "example": {
+    "formula": "=BINOM.INV(10,0.5,0.75)",
+    "result": 6
+   },
+   "kw": [
+    "دوجمله‌ای"
+   ]
+  },
+  {
+   "id": "NEGBINOM.DIST",
+   "cat": "stats.disc",
+   "fa": "توزیع دوجمله‌ای منفی",
+   "en": "Negative binomial",
+   "sum": "احتمال اینکه پیش از رسیدن به تعداد معینی موفقیت، چند شکست داشته باشید.",
+   "sum_en": "Failures before a number of successes.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد شکست",
+     "en": "Failures"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد موفقیت هدف",
+     "en": "Successes"
+    },
+    {
+     "kind": "number",
+     "fa": "احتمال موفقیت",
+     "en": "Probability of success"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این تعداد)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "احتمال دقیقاً همین تعداد"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=NEGBINOM.DIST(10,5,0.25,FALSE)",
+    "result": 0.05504866
+   },
+   "kw": [
+    "شکست"
+   ]
+  },
+  {
+   "id": "HYPGEOM.DIST",
+   "cat": "stats.disc",
+   "fa": "توزیع فوق‌هندسی",
+   "en": "Hypergeometric",
+   "sum": "احتمال گرفتن چند مورد خاص هنگام برداشتن نمونه از یک جامعه‌ی محدود (بدون جایگذاری).",
+   "sum_en": "Hypergeometric probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "موفقیت در نمونه",
+     "en": "Successes in sample"
+    },
+    {
+     "kind": "number",
+     "fa": "اندازه‌ی نمونه",
+     "en": "Sample size"
+    },
+    {
+     "kind": "number",
+     "fa": "موفقیت در جامعه",
+     "en": "Successes in population"
+    },
+    {
+     "kind": "number",
+     "fa": "اندازه‌ی جامعه",
+     "en": "Population size"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این تعداد)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "احتمال دقیقاً همین تعداد"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=HYPGEOM.DIST(1,4,8,20,FALSE)",
+    "result": 0.363261094
+   },
+   "kw": [
+    "فوق هندسی",
+    "بدون جایگذاری"
+   ]
+  },
+  {
+   "id": "PROB",
+   "cat": "stats.disc",
+   "fa": "احتمال بازه",
+   "en": "Probability",
+   "sum": "احتمال اینکه مقدار بین دو حد بیفتد، وقتی احتمال هر مقدار را در یک ستون دارید.",
+   "sum_en": "Probability a value falls in a range.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدارها",
+     "en": "Values"
+    },
+    {
+     "kind": "range",
+     "fa": "احتمال‌ها",
+     "en": "Probabilities",
+     "hint": "مجموع باید ۱ باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "حد پایین",
+     "en": "Lower"
+    },
+    {
+     "kind": "number",
+     "fa": "حد بالا",
+     "en": "Upper",
+     "hint": "خالی = فقط خودِ حد پایین",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=PROB({1,2,3,4},{0.1,0.2,0.3,0.4},2,3)",
+    "result": 0.5
+   },
+   "kw": [
+    "احتمال"
+   ]
+  },
+  {
+   "id": "CRITBINOM",
+   "cat": "stats.disc",
+   "fa": "معکوس دوجمله‌ای (نام قدیمی)",
+   "en": "CRITBINOM",
+   "sum": "نام قدیمی معکوس دوجمله‌ای.",
+   "sum_en": "نام قدیمی معکوس دوجمله‌ای.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد آزمایش",
+     "en": "Trials"
+    },
+    {
+     "kind": "number",
+     "fa": "احتمال موفقیت",
+     "en": "p"
+    },
+    {
+     "kind": "number",
+     "fa": "حد احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    }
+   ],
+   "example": {
+    "formula": "=CRITBINOM(10,0.5,0.75)",
+    "result": 6
+   },
+   "kw": [
+    "CRITBINOM"
+   ],
+   "legacy": "BINOM.INV"
+  },
+  {
+   "id": "NEGBINOMDIST",
+   "cat": "stats.disc",
+   "fa": "دوجمله‌ای منفی (نام قدیمی)",
+   "en": "NEGBINOMDIST",
+   "sum": "نام قدیمی دوجمله‌ای منفی (احتمال دقیق).",
+   "sum_en": "نام قدیمی دوجمله‌ای منفی (احتمال دقیق).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد شکست",
+     "en": "Failures"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد موفقیت هدف",
+     "en": "Successes"
+    },
+    {
+     "kind": "number",
+     "fa": "احتمال موفقیت",
+     "en": "p"
+    }
+   ],
+   "example": {
+    "formula": "=NEGBINOMDIST(10,5,0.25)",
+    "result": 0.05504866
+   },
+   "kw": [
+    "NEGBINOMDIST"
+   ],
+   "legacy": "NEGBINOM.DIST"
+  },
+  {
+   "id": "HYPGEOMDIST",
+   "cat": "stats.disc",
+   "fa": "فوق‌هندسی (نام قدیمی)",
+   "en": "HYPGEOMDIST",
+   "sum": "نام قدیمی فوق‌هندسی (احتمال دقیق).",
+   "sum_en": "نام قدیمی فوق‌هندسی (احتمال دقیق).",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "موفقیت در نمونه",
+     "en": "k"
+    },
+    {
+     "kind": "number",
+     "fa": "اندازه‌ی نمونه",
+     "en": "n"
+    },
+    {
+     "kind": "number",
+     "fa": "موفقیت در جامعه",
+     "en": "K"
+    },
+    {
+     "kind": "number",
+     "fa": "اندازه‌ی جامعه",
+     "en": "N"
+    }
+   ],
+   "example": {
+    "formula": "=HYPGEOMDIST(1,4,8,20)",
+    "result": 0.363261094
+   },
+   "kw": [
+    "HYPGEOMDIST"
+   ],
+   "legacy": "HYPGEOM.DIST"
+  },
+  {
+   "id": "COVARIANCE.P",
+   "cat": "stats.rel2",
+   "fa": "کوواریانس (جامعه)",
+   "en": "Covariance (population)",
+   "sum": "نشان می‌دهد دو ستون با هم بالا و پایین می‌روند یا خلاف هم (برای کل جامعه).",
+   "sum_en": "Covariance of two lists (population).",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "First"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=COVARIANCE.P(A1:A5,C1:C5)",
+    "sample": true,
+    "result": 20
+   },
+   "kw": [
+    "همبستگی",
+    "کوواریانس"
+   ]
+  },
+  {
+   "id": "COVAR",
+   "cat": "stats.rel2",
+   "fa": "کوواریانس (نام قدیمی)",
+   "en": "Covariance (old name)",
+   "sum": "نام قدیمی کوواریانس جامعه.",
+   "sum_en": "Old name of COVARIANCE.P.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "First"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=COVAR(A1:A5,C1:C5)",
+    "sample": true,
+    "result": 20
+   },
+   "kw": [
+    "کوواریانس"
+   ],
+   "legacy": "COVARIANCE.P"
+  },
+  {
+   "id": "STEYX",
+   "cat": "stats.rel2",
+   "fa": "خطای استاندارد رگرسیون",
+   "en": "Standard error of regression",
+   "sum": "میزان خطای پیش‌بینی با خط روند؛ هرچه کمتر، خط به داده‌ها نزدیک‌تر.",
+   "sum_en": "Standard error of the regression line.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون y (معلوم)",
+     "en": "Known y"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون x (معلوم)",
+     "en": "Known x"
+    }
+   ],
+   "example": {
+    "formula": "=STEYX(D1:D5,C1:C5)",
+    "sample": true,
+    "result": 0.894427191
+   },
+   "kw": [
+    "رگرسیون",
+    "خطا"
+   ]
+  },
+  {
+   "id": "FISHER",
+   "cat": "stats.rel2",
+   "fa": "تبدیل فیشر",
+   "en": "Fisher",
+   "sum": "همبستگی را به مقداری نزدیک به نرمال تبدیل می‌کند (برای آزمون همبستگی).",
+   "sum_en": "Fisher transformation of a correlation.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "همبستگی",
+     "en": "r",
+     "hint": "بین ‎-۱ و ۱ (نه خود ‎-۱ و ۱)"
+    }
+   ],
+   "example": {
+    "formula": "=FISHER(0.75)",
+    "result": 0.972955075
+   },
+   "kw": [
+    "همبستگی"
+   ]
+  },
+  {
+   "id": "FISHERINV",
+   "cat": "stats.rel2",
+   "fa": "وارون فیشر",
+   "en": "Inverse Fisher",
+   "sum": "برگرداندن مقدار فیشر به همبستگی.",
+   "sum_en": "Inverse of the Fisher transformation.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار فیشر",
+     "en": "y"
+    }
+   ],
+   "example": {
+    "formula": "=FISHERINV(0.972955)",
+    "result": 0.749999967
+   },
+   "kw": [
+    "همبستگی"
+   ]
+  },
+  {
+   "id": "GAUSS",
+   "cat": "stats.rel2",
+   "fa": "احتمال از میانگین تا z",
+   "en": "Gauss",
+   "sum": "احتمال اینکه یک مقدار نرمال استاندارد بین میانگین و z بیفتد.",
+   "sum_en": "Probability between the mean and z.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "z",
+     "en": "z"
+    }
+   ],
+   "example": {
+    "formula": "=GAUSS(1)",
+    "result": 0.341344746
+   },
+   "kw": [
+    "نرمال"
+   ]
+  },
+  {
+   "id": "PHI",
+   "cat": "stats.rel2",
+   "fa": "چگالی نرمال استاندارد",
+   "en": "Phi",
+   "sum": "ارتفاع منحنی نرمال استاندارد در یک نقطه.",
+   "sum_en": "Standard normal density.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    }
+   ],
+   "example": {
+    "formula": "=PHI(0.5)",
+    "result": 0.352065327
+   },
+   "kw": [
+    "نرمال"
+   ]
+  },
+  {
+   "id": "TREND",
+   "cat": "stats.rel2",
+   "fa": "خط روند",
+   "en": "Trend",
+   "sum": "مقدارهای روی بهترین خط راست را برای داده‌ها می‌دهد؛ مقدارهای x تازه هم بدهید پیش‌بینی می‌کند.",
+   "sum_en": "Values along the best straight line.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون y (معلوم)",
+     "en": "Known y"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون x (معلوم)",
+     "en": "Known x",
+     "hint": "خالی = ۱، ۲، ۳، …",
+     "optional": true
+    },
+    {
+     "kind": "range",
+     "fa": "x تازه",
+     "en": "New x",
+     "hint": "خالی = همان x های معلوم",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=TREND(D1:D5,C1:C5)",
+    "sample": true,
+    "result": 2.8
+   },
+   "kw": [
+    "روند",
+    "پیش‌بینی"
+   ],
+   "spill": true
+  },
+  {
+   "id": "GROWTH",
+   "cat": "stats.rel2",
+   "fa": "منحنی رشد",
+   "en": "Growth",
+   "sum": "مقدارهای روی بهترین منحنی نمایی (رشد درصدی ثابت) را می‌دهد.",
+   "sum_en": "Values along the best exponential curve.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون y (معلوم)",
+     "en": "Known y",
+     "hint": "همه مثبت"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون x (معلوم)",
+     "en": "Known x",
+     "optional": true
+    },
+    {
+     "kind": "range",
+     "fa": "x تازه",
+     "en": "New x",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=GROWTH(D1:D5,C1:C5)",
+    "sample": true,
+    "result": 2.639015822
+   },
+   "kw": [
+    "رشد",
+    "نمایی"
+   ],
+   "spill": true
+  },
+  {
+   "id": "PERCENTILE.EXC",
+   "cat": "stats.rank2",
+   "fa": "صدک (بدون کران)",
+   "en": "Percentile (exclusive)",
+   "sum": "مثل صدک، اما درصدهای ۰ و ۱۰۰ را نمی‌پذیرد و برای نمونه‌های کوچک محتاط‌تر است.",
+   "sum_en": "Percentile, excluding the ends.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "number",
+     "fa": "درصد",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    }
+   ],
+   "example": {
+    "formula": "=PERCENTILE.EXC(A1:A5,0.5)",
+    "sample": true,
+    "result": 30
+   },
+   "kw": [
+    "صدک"
+   ]
+  },
+  {
+   "id": "QUARTILE.EXC",
+   "cat": "stats.rank2",
+   "fa": "چارک (بدون کران)",
+   "en": "Quartile (exclusive)",
+   "sum": "مثل چارک، اما فقط چارک‌های ۱ تا ۳.",
+   "sum_en": "Quartile, excluding the ends.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "choice",
+     "fa": "کدام چارک",
+     "en": "Which",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "چارک اول (۲۵٪)"
+      },
+      {
+       "v": "2",
+       "fa": "میانه"
+      },
+      {
+       "v": "3",
+       "fa": "چارک سوم (۷۵٪)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=QUARTILE.EXC(A1:A5,1)",
+    "sample": true,
+    "result": 15
+   },
+   "kw": [
+    "چارک"
+   ]
+  },
+  {
+   "id": "PERCENTRANK.EXC",
+   "cat": "stats.rank2",
+   "fa": "جایگاه درصدی (بدون کران)",
+   "en": "Percent rank (exclusive)",
+   "sum": "جایگاه درصدی یک عدد، بدون احتساب کران‌ها.",
+   "sum_en": "Percent rank, excluding the ends.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد رقم",
+     "en": "Digits",
+     "hint": "خالی = ۳",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=PERCENTRANK.EXC(A1:A5,30)",
+    "sample": true,
+    "result": 0.5
+   },
+   "kw": [
+    "درصد رتبه"
+   ]
+  },
+  {
+   "id": "MODE.MULT",
+   "cat": "stats.rank2",
+   "fa": "همه‌ی پرتکرارترین‌ها",
+   "en": "Modes",
+   "sum": "اگر چند عدد با هم پرتکرارترین باشند، همه را می‌دهد.",
+   "sum_en": "All the most frequent values.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    }
+   ],
+   "example": {
+    "formula": "=MODE.MULT(D1:D5)",
+    "sample": true,
+    "result": 4
+   },
+   "kw": [
+    "نما",
+    "تکرار"
+   ],
+   "spill": true
+  },
+  {
+   "id": "FREQUENCY",
+   "cat": "stats.rank2",
+   "fa": "جدول فراوانی",
+   "en": "Frequency",
+   "sum": "می‌شمارد چند داده در هر بازه می‌افتد؛ بازه‌ها را با مرزهایشان در یک ستون بدهید.",
+   "sum_en": "Counts data per bin.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data"
+    },
+    {
+     "kind": "range",
+     "fa": "مرزهای بازه‌ها",
+     "en": "Bins",
+     "hint": "مثلاً یک ستون با ۲، ۳، ۴: تا ۲، تا ۳، تا ۴ و بیشتر"
+    }
+   ],
+   "example": {
+    "formula": "=FREQUENCY(D1:D5,C2:C4)",
+    "sample": true,
+    "result": 1
+   },
+   "kw": [
+    "بازه",
+    "هیستوگرام",
+    "فراوانی"
+   ],
+   "spill": true
+  },
+  {
+   "id": "AVERAGEA",
+   "cat": "stats.cnt",
+   "fa": "میانگین (با متن)",
+   "en": "Average including text",
+   "sum": "میانگین که متن را صفر و «درست» را ۱ حساب می‌کند.",
+   "sum_en": "Average counting text as 0 and TRUE as 1.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=AVERAGEA(A1:B5)",
+    "sample": true,
+    "result": 15
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "MAXA",
+   "cat": "stats.cnt",
+   "fa": "بیشینه (با متن)",
+   "en": "Max including text",
+   "sum": "بزرگ‌ترین مقدار؛ متن صفر و «درست» ۱ حساب می‌شود.",
+   "sum_en": "Maximum counting text as 0.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MAXA(B1:B5,-5)",
+    "sample": true,
+    "result": 0
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "MINA",
+   "cat": "stats.cnt",
+   "fa": "کمینه (با متن)",
+   "en": "Min including text",
+   "sum": "کوچک‌ترین مقدار؛ متن صفر و «درست» ۱ حساب می‌شود.",
+   "sum_en": "Minimum counting text as 0.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MINA(A1:B5)",
+    "sample": true,
+    "result": 0
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "STDEVA",
+   "cat": "stats.cnt",
+   "fa": "انحراف معیار (نمونه، با متن)",
+   "en": "Std dev incl. text",
+   "sum": "انحراف معیار نمونه که متن را صفر حساب می‌کند.",
+   "sum_en": "Sample SD counting text as 0.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=STDEVA(A1:B5)",
+    "sample": true,
+    "result": 19.002923752
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "STDEVPA",
+   "cat": "stats.cnt",
+   "fa": "انحراف معیار (جامعه، با متن)",
+   "en": "Std dev (population) incl. text",
+   "sum": "انحراف معیار جامعه که متن را صفر حساب می‌کند.",
+   "sum_en": "Population SD counting text as 0.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=STDEVPA(A1:B5)",
+    "sample": true,
+    "result": 18.027756377
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "VARA",
+   "cat": "stats.cnt",
+   "fa": "واریانس (نمونه، با متن)",
+   "en": "Variance incl. text",
+   "sum": "واریانس نمونه که متن را صفر حساب می‌کند.",
+   "sum_en": "Sample variance counting text as 0.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=VARA(A1:B5)",
+    "sample": true,
+    "result": 361.111111111
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "VARPA",
+   "cat": "stats.cnt",
+   "fa": "واریانس (جامعه، با متن)",
+   "en": "Variance (population) incl. text",
+   "sum": "واریانس جامعه که متن را صفر حساب می‌کند.",
+   "sum_en": "Population variance counting text as 0.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "داده‌ها",
+     "en": "Data",
+     "hint": "محدوده یا چند خانه",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=VARPA(A1:B5)",
+    "sample": true,
+    "result": 325
+   },
+   "kw": [
+    "متن",
+    "درست نادرست"
+   ]
+  },
+  {
+   "id": "AGGREGATE",
+   "cat": "math.agg2",
+   "fa": "محاسبه با نادیده گرفتن خطا",
+   "en": "Aggregate",
+   "sum": "جمع، میانگین، بیشینه و … را حساب می‌کند و می‌تواند خانه‌های دارای خطا یا سطرهای پنهان را نادیده بگیرد.",
+   "sum_en": "Sum, average, max… that can skip errors and hidden rows.",
+   "args": [
+    {
+     "kind": "choice",
+     "fa": "کدام محاسبه",
+     "en": "Calculation",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "میانگین"
+      },
+      {
+       "v": "2",
+       "fa": "شمارش اعداد"
+      },
+      {
+       "v": "3",
+       "fa": "شمارش خانه‌های پر"
+      },
+      {
+       "v": "4",
+       "fa": "بیشینه"
+      },
+      {
+       "v": "5",
+       "fa": "کمینه"
+      },
+      {
+       "v": "6",
+       "fa": "حاصل‌ضرب"
+      },
+      {
+       "v": "7",
+       "fa": "انحراف معیار (نمونه)"
+      },
+      {
+       "v": "8",
+       "fa": "انحراف معیار (جامعه)"
+      },
+      {
+       "v": "9",
+       "fa": "جمع"
+      },
+      {
+       "v": "10",
+       "fa": "واریانس (نمونه)"
+      },
+      {
+       "v": "11",
+       "fa": "واریانس (جامعه)"
+      },
+      {
+       "v": "12",
+       "fa": "میانه"
+      }
+     ]
+    },
+    {
+     "kind": "choice",
+     "fa": "چه چیزی نادیده گرفته شود",
+     "en": "Ignore",
+     "choices": [
+      {
+       "v": "6",
+       "fa": "خانه‌های دارای خطا"
+      },
+      {
+       "v": "5",
+       "fa": "سطرهای پنهان"
+      },
+      {
+       "v": "7",
+       "fa": "خطا و سطرهای پنهان"
+      },
+      {
+       "v": "4",
+       "fa": "هیچ‌چیز"
+      }
+     ]
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    }
+   ],
+   "example": {
+    "formula": "=AGGREGATE(9,6,A1:A5)",
+    "sample": true,
+    "result": 150
+   },
+   "kw": [
+    "خطا",
+    "سطر پنهان",
+    "جمع"
+   ]
+  },
+  {
+   "id": "SUMX2MY2",
+   "cat": "math.agg2",
+   "fa": "مجموع مربع‌های اولی منهای دومی",
+   "en": "Sum of x²−y²",
+   "sum": "برای هر ردیف، مربع عدد ستون اول منهای مربع عدد ستون دوم را حساب و جمع می‌کند.",
+   "sum_en": "Sum of x² − y² over two lists.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "First"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=SUMX2MY2(A1:A5,C1:C5)",
+    "sample": true,
+    "result": 5445
+   },
+   "kw": [
+    "مجموع مربعات"
+   ]
+  },
+  {
+   "id": "SUMX2PY2",
+   "cat": "math.agg2",
+   "fa": "مجموع مربع‌های دو ستون",
+   "en": "Sum of x²+y²",
+   "sum": "مربع‌های هر دو ستون را با هم جمع می‌کند.",
+   "sum_en": "Sum of x² + y² over two lists.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "First"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=SUMX2PY2(A1:A5,C1:C5)",
+    "sample": true,
+    "result": 5555
+   },
+   "kw": [
+    "مجموع مربعات"
+   ]
+  },
+  {
+   "id": "SUMXMY2",
+   "cat": "math.agg2",
+   "fa": "مجموع مربع تفاضل‌ها",
+   "en": "Sum of (x−y)²",
+   "sum": "مربعِ اختلاف هر دو عدد هم‌ردیف را جمع می‌کند؛ برای سنجیدن فاصله‌ی دو ستون از هم.",
+   "sum_en": "Sum of squared differences.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون اول",
+     "en": "First"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون دوم",
+     "en": "Second"
+    }
+   ],
+   "example": {
+    "formula": "=SUMXMY2(A1:A5,C1:C5)",
+    "sample": true,
+    "result": 4455
+   },
+   "kw": [
+    "فاصله",
+    "تفاضل"
+   ]
+  },
+  {
+   "id": "SERIESSUM",
+   "cat": "math.agg2",
+   "fa": "مجموع سری توانی",
+   "en": "Series sum",
+   "sum": "جمعِ ضریب × x به توانِ پله‌ای؛ برای چندجمله‌ای‌ها و سری‌ها.",
+   "sum_en": "Sum of a power series.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "توان اول",
+     "en": "First power"
+    },
+    {
+     "kind": "number",
+     "fa": "گام توان",
+     "en": "Step"
+    },
+    {
+     "kind": "range",
+     "fa": "ضریب‌ها",
+     "en": "Coefficients"
+    }
+   ],
+   "example": {
+    "formula": "=SERIESSUM(2,0,1,D1:D5)",
+    "sample": true,
+    "result": 142
+   },
+   "kw": [
+    "چندجمله‌ای",
+    "سری"
+   ]
+  },
+  {
+   "id": "MULTINOMIAL",
+   "cat": "math.agg2",
+   "fa": "ضریب چندجمله‌ای",
+   "en": "Multinomial",
+   "sum": "تعداد راه‌های تقسیم یک مجموعه به چند گروه با اندازه‌های داده‌شده.",
+   "sum_en": "Multinomial coefficient.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "اندازه‌ی گروه‌ها",
+     "en": "Group sizes",
+     "hint": "چند عدد با ویرگول",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=MULTINOMIAL(2,3,4)",
+    "result": 1260
+   },
+   "kw": [
+    "ترکیب",
+    "گروه"
+   ]
+  },
+  {
+   "id": "PERMUTATIONA",
+   "cat": "math.agg2",
+   "fa": "جایگشت با تکرار",
+   "en": "Permutations with repetition",
+   "sum": "تعداد ترتیب‌ها وقتی تکرار مجاز است (n به توان k).",
+   "sum_en": "Permutations when repeats are allowed.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد کل",
+     "en": "Total"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد انتخاب",
+     "en": "Chosen"
+    }
+   ],
+   "example": {
+    "formula": "=PERMUTATIONA(3,2)",
+    "result": 9
+   },
+   "kw": [
+    "ترتیب"
+   ]
+  },
+  {
+   "id": "CEILING.PRECISE",
+   "cat": "math.agg2",
+   "fa": "گرد به بالا (مضرب، همیشه بالا)",
+   "en": "Ceiling (precise)",
+   "sum": "به نزدیک‌ترین مضرب بالاتر گرد می‌کند؛ برای عدد منفی هم به سمت بالا (به سمت صفر).",
+   "sum_en": "Always rounds up to a multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple",
+     "hint": "خالی = ۱",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=CEILING.PRECISE(-4.3,2)",
+    "result": -4
+   },
+   "kw": [
+    "سقف"
+   ]
+  },
+  {
+   "id": "FLOOR.PRECISE",
+   "cat": "math.agg2",
+   "fa": "گرد به پایین (مضرب، همیشه پایین)",
+   "en": "Floor (precise)",
+   "sum": "به نزدیک‌ترین مضرب پایین‌تر گرد می‌کند؛ برای عدد منفی هم به سمت پایین.",
+   "sum_en": "Always rounds down to a multiple.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple",
+     "hint": "خالی = ۱",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FLOOR.PRECISE(-4.3,2)",
+    "result": -6
+   },
+   "kw": [
+    "کف"
+   ]
+  },
+  {
+   "id": "ISO.CEILING",
+   "cat": "math.agg2",
+   "fa": "گرد به بالا (نام قدیمی)",
+   "en": "ISO ceiling",
+   "sum": "نام قدیمی CEILING.PRECISE.",
+   "sum_en": "Old name of CEILING.PRECISE.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "مضرب",
+     "en": "Multiple",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=ISO.CEILING(-4.3,2)",
+    "result": -4
+   },
+   "kw": [
+    "سقف"
+   ],
+   "legacy": "CEILING.PRECISE"
+  },
+  {
+   "id": "ACOSH",
+   "cat": "math.hyp",
+   "fa": "آرک‌کسینوس هیپربولیک",
+   "en": "Inverse hyperbolic cosine",
+   "sum": "معکوس کسینوس هیپربولیک؛ عدد باید ۱ یا بیشتر باشد.",
+   "sum_en": "معکوس کسینوس هیپربولیک؛ عدد باید ۱ یا بیشتر باشد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ACOSH(2)",
+    "result": 1.316957897
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ASINH",
+   "cat": "math.hyp",
+   "fa": "آرک‌سینوس هیپربولیک",
+   "en": "Inverse hyperbolic sine",
+   "sum": "معکوس سینوس هیپربولیک.",
+   "sum_en": "معکوس سینوس هیپربولیک.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ASINH(1)",
+    "result": 0.881373587
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ATANH",
+   "cat": "math.hyp",
+   "fa": "آرک‌تانژانت هیپربولیک",
+   "en": "Inverse hyperbolic tangent",
+   "sum": "معکوس تانژانت هیپربولیک؛ عدد باید بین ‎-۱ و ۱ باشد.",
+   "sum_en": "معکوس تانژانت هیپربولیک؛ عدد باید بین ‎-۱ و ۱ باشد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ATANH(0.5)",
+    "result": 0.549306144
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ACOT",
+   "cat": "math.hyp",
+   "fa": "آرک‌کتانژانت",
+   "en": "Inverse cotangent",
+   "sum": "زاویه‌ای (رادیان) که کتانژانتش این عدد است.",
+   "sum_en": "زاویه‌ای (رادیان) که کتانژانتش این عدد است.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ACOT(1)",
+    "result": 0.785398163
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "ACOTH",
+   "cat": "math.hyp",
+   "fa": "آرک‌کتانژانت هیپربولیک",
+   "en": "Inverse hyperbolic cotangent",
+   "sum": "معکوس کتانژانت هیپربولیک؛ عدد باید از ۱ بزرگ‌تر یا از ‎-۱ کوچک‌تر باشد.",
+   "sum_en": "معکوس کتانژانت هیپربولیک؛ عدد باید از ۱ بزرگ‌تر یا از ‎-۱ کوچک‌تر باشد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ACOTH(2)",
+    "result": 0.549306144
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "COTH",
+   "cat": "math.hyp",
+   "fa": "کتانژانت هیپربولیک",
+   "en": "Hyperbolic cotangent",
+   "sum": "کتانژانت هیپربولیک عدد.",
+   "sum_en": "کتانژانت هیپربولیک عدد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=COTH(1)",
+    "result": 1.313035285
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "CSCH",
+   "cat": "math.hyp",
+   "fa": "کسکانت هیپربولیک",
+   "en": "Hyperbolic cosecant",
+   "sum": "کسکانت هیپربولیک عدد.",
+   "sum_en": "کسکانت هیپربولیک عدد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=CSCH(1)",
+    "result": 0.850918128
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "SECH",
+   "cat": "math.hyp",
+   "fa": "سکانت هیپربولیک",
+   "en": "Hyperbolic secant",
+   "sum": "سکانت هیپربولیک عدد.",
+   "sum_en": "سکانت هیپربولیک عدد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=SECH(1)",
+    "result": 0.648054274
+   },
+   "kw": [
+    "مثلثات"
+   ]
+  },
+  {
+   "id": "DELTA",
+   "cat": "math.spec",
+   "fa": "برابری دو عدد",
+   "en": "Delta",
+   "sum": "۱ می‌دهد اگر دو عدد برابر باشند، وگرنه ۰.",
+   "sum_en": "1 if two numbers are equal, else 0.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد اول",
+     "en": "First"
+    },
+    {
+     "kind": "number",
+     "fa": "عدد دوم",
+     "en": "Second",
+     "hint": "خالی = ۰",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=DELTA(5,5)",
+    "result": 1
+   },
+   "kw": [
+    "برابر"
+   ]
+  },
+  {
+   "id": "GESTEP",
+   "cat": "math.spec",
+   "fa": "رسیدن به آستانه",
+   "en": "Step",
+   "sum": "۱ می‌دهد اگر عدد از آستانه کمتر نباشد، وگرنه ۰.",
+   "sum_en": "1 if the number reaches a threshold, else 0.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "آستانه",
+     "en": "Step",
+     "hint": "خالی = ۰",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=GESTEP(5,4)",
+    "result": 1
+   },
+   "kw": [
+    "آستانه"
+   ]
+  },
+  {
+   "id": "ERF",
+   "cat": "math.spec",
+   "fa": "تابع خطا",
+   "en": "Error function",
+   "sum": "تابع خطای گاوسی؛ در آمار و فیزیک. با یک عدد از ۰ تا آن، با دو عدد بین آن‌ها.",
+   "sum_en": "The Gauss error function.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "حد پایین (یا تنها عدد)",
+     "en": "Lower limit"
+    },
+    {
+     "kind": "number",
+     "fa": "حد بالا",
+     "en": "Upper limit",
+     "hint": "خالی = فقط یک عدد",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=ERF(0,1)",
+    "result": 0.842700793
+   },
+   "kw": [
+    "خطای گاوسی"
+   ]
+  },
+  {
+   "id": "ERF.PRECISE",
+   "cat": "math.spec",
+   "fa": "تابع خطا (دقیق)",
+   "en": "Error function (precise)",
+   "sum": "تابع خطا از ۰ تا یک عدد.",
+   "sum_en": "Error function from 0 to x.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ERF.PRECISE(1)",
+    "result": 0.842700793
+   },
+   "kw": [
+    "خطای گاوسی"
+   ]
+  },
+  {
+   "id": "ERFC",
+   "cat": "math.spec",
+   "fa": "تابع خطای مکمل",
+   "en": "Complementary error function",
+   "sum": "یک منهای تابع خطا؛ برای احتمال‌های دُم نرمال.",
+   "sum_en": "1 − ERF.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ERFC(1)",
+    "result": 0.157299207
+   },
+   "kw": [
+    "خطای گاوسی"
+   ]
+  },
+  {
+   "id": "ERFC.PRECISE",
+   "cat": "math.spec",
+   "fa": "تابع خطای مکمل (دقیق)",
+   "en": "Complementary error function (precise)",
+   "sum": "همان ERFC با نام تازه‌تر.",
+   "sum_en": "Same as ERFC.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    }
+   ],
+   "example": {
+    "formula": "=ERFC.PRECISE(1)",
+    "result": 0.157299207
+   },
+   "kw": [
+    "خطای گاوسی"
+   ]
+  },
+  {
+   "id": "CUMIPMT",
+   "cat": "fin.more",
+   "fa": "سود پرداخت‌شده در چند قسط",
+   "en": "Cumulative interest",
+   "sum": "کل سودی که از قسط شماره‌ی الف تا ب پرداخت می‌شود.",
+   "sum_en": "Interest paid between two payments.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate",
+     "hint": "مثلاً ۱٪"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan"
+    },
+    {
+     "kind": "number",
+     "fa": "از قسط شماره‌ی",
+     "en": "From"
+    },
+    {
+     "kind": "number",
+     "fa": "تا قسط شماره‌ی",
+     "en": "To"
+    },
+    {
+     "kind": "choice",
+     "fa": "زمان پرداخت",
+     "en": "Timing",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "پایان هر دوره"
+      },
+      {
+       "v": "1",
+       "fa": "ابتدای هر دوره"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=CUMIPMT(1%,12,1000000,1,3,0)",
+    "result": -27626.651460782
+   },
+   "kw": [
+    "سود وام",
+    "بهره"
+   ]
+  },
+  {
+   "id": "CUMPRINC",
+   "cat": "fin.more",
+   "fa": "اصل پرداخت‌شده در چند قسط",
+   "en": "Cumulative principal",
+   "sum": "کل اصل پولی که از قسط شماره‌ی الف تا ب پرداخت می‌شود.",
+   "sum_en": "Principal paid between two payments.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ سود هر دوره",
+     "en": "Rate",
+     "hint": "مثلاً ۱٪"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد دوره‌ها",
+     "en": "Periods"
+    },
+    {
+     "kind": "number",
+     "fa": "مبلغ وام",
+     "en": "Loan"
+    },
+    {
+     "kind": "number",
+     "fa": "از قسط شماره‌ی",
+     "en": "From"
+    },
+    {
+     "kind": "number",
+     "fa": "تا قسط شماره‌ی",
+     "en": "To"
+    },
+    {
+     "kind": "choice",
+     "fa": "زمان پرداخت",
+     "en": "Timing",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "پایان هر دوره"
+      },
+      {
+       "v": "1",
+       "fa": "ابتدای هر دوره"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=CUMPRINC(1%,12,1000000,1,3,0)",
+    "result": -238919.714574243
+   },
+   "kw": [
+    "اصل وام"
+   ]
+  },
+  {
+   "id": "MIRR",
+   "cat": "fin.more",
+   "fa": "بازده داخلی اصلاح‌شده",
+   "en": "Modified IRR",
+   "sum": "بازده سرمایه‌گذاری وقتی هزینه‌ی وام و نرخ سرمایه‌گذاری مجدد سود فرق دارند.",
+   "sum_en": "Modified internal rate of return.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جریان‌های نقدی",
+     "en": "Cash flows",
+     "hint": "دست‌کم یک منفی و یک مثبت"
+    },
+    {
+     "kind": "number",
+     "fa": "نرخ هزینه‌ی تأمین مالی",
+     "en": "Finance rate"
+    },
+    {
+     "kind": "number",
+     "fa": "نرخ سرمایه‌گذاری مجدد",
+     "en": "Reinvest rate"
+    }
+   ],
+   "example": {
+    "formula": "=MIRR({-100,30,40,50,60},10%,12%)",
+    "result": 0.20139202
+   },
+   "kw": [
+    "بازده"
+   ]
+  },
+  {
+   "id": "XIRR",
+   "cat": "fin.more",
+   "fa": "بازده با تاریخ",
+   "en": "XIRR",
+   "sum": "بازده سرمایه‌گذاری وقتی پرداخت‌ها در تاریخ‌های نامنظم‌اند.",
+   "sum_en": "Return for dated, irregular cash flows.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جریان‌های نقدی",
+     "en": "Cash flows"
+    },
+    {
+     "kind": "range",
+     "fa": "تاریخ‌ها",
+     "en": "Dates",
+     "hint": "هم‌اندازه‌ی ستون بالا"
+    },
+    {
+     "kind": "number",
+     "fa": "حدس اولیه",
+     "en": "Guess",
+     "hint": "معمولاً خالی",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=XIRR({-1000,500,700},{46370,46480,46600})",
+    "result": 0.45273138
+   },
+   "kw": [
+    "بازده",
+    "تاریخ"
+   ]
+  },
+  {
+   "id": "XNPV",
+   "cat": "fin.more",
+   "fa": "ارزش فعلی با تاریخ",
+   "en": "XNPV",
+   "sum": "ارزش امروزِ پرداخت‌هایی که در تاریخ‌های نامنظم‌اند.",
+   "sum_en": "Present value of dated cash flows.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "نرخ تنزیل",
+     "en": "Rate",
+     "hint": "مثلاً ۱۰٪"
+    },
+    {
+     "kind": "range",
+     "fa": "جریان‌های نقدی",
+     "en": "Cash flows"
+    },
+    {
+     "kind": "range",
+     "fa": "تاریخ‌ها",
+     "en": "Dates"
+    }
+   ],
+   "example": {
+    "formula": "=XNPV(10%,{-1000,500,700},{46370,46480,46600})",
+    "result": 145.03912236
+   },
+   "kw": [
+    "ارزش فعلی"
+   ]
+  },
+  {
+   "id": "VDB",
+   "cat": "fin.more",
+   "fa": "استهلاک متغیر",
+   "en": "Variable declining balance",
+   "sum": "استهلاک در یک بازه‌ی دلخواه، با نرخ نزولی.",
+   "sum_en": "Depreciation over any period.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "قیمت خرید",
+     "en": "Cost"
+    },
+    {
+     "kind": "number",
+     "fa": "ارزش پایان عمر",
+     "en": "Salvage"
+    },
+    {
+     "kind": "number",
+     "fa": "عمر مفید",
+     "en": "Life"
+    },
+    {
+     "kind": "number",
+     "fa": "از دوره‌ی",
+     "en": "Start"
+    },
+    {
+     "kind": "number",
+     "fa": "تا دوره‌ی",
+     "en": "End"
+    },
+    {
+     "kind": "number",
+     "fa": "ضریب",
+     "en": "Factor",
+     "hint": "خالی = ۲",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=VDB(10000,1000,5,0,1)",
+    "result": 4000
+   },
+   "kw": [
+    "استهلاک"
+   ]
+  },
+  {
+   "id": "CONCATENATE",
+   "cat": "text.more",
+   "fa": "چسباندن (نام آشنا)",
+   "en": "Concatenate",
+   "sum": "چند متن یا خانه را پشت سر هم می‌چسباند.",
+   "sum_en": "Joins texts end to end.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "متن‌ها",
+     "en": "Texts",
+     "hint": "خانه‌ها یا متن؛ چند مورد با ویرگول",
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=CONCATENATE(\"سلام\",\" \",\"دنیا\")",
+    "result": "سلام دنیا"
+   },
+   "kw": [
+    "ترکیب",
+    "اتصال"
+   ]
+  },
+  {
+   "id": "ARRAYTOTEXT",
+   "cat": "text.more",
+   "fa": "فهرست به متن",
+   "en": "Array to text",
+   "sum": "همه‌ی خانه‌های یک محدوده را در یک متن می‌نویسد.",
+   "sum_en": "Writes a range as one text.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "قالب",
+     "en": "Format",
+     "choices": [
+      {
+       "v": "0",
+       "fa": "ساده (۱، ۲، ۳)"
+      },
+      {
+       "v": "1",
+       "fa": "دقیق (با گیومه و آکولاد)"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=ARRAYTOTEXT(C1:C3)",
+    "sample": true,
+    "result": "1, 2, 3"
+   },
+   "kw": [
+    "جدول به متن"
+   ]
+  },
+  {
+   "id": "T",
+   "cat": "text.more",
+   "fa": "فقط متن",
+   "en": "T",
+   "sum": "اگر مقدار متن باشد همان را می‌دهد، وگرنه خالی.",
+   "sum_en": "The text, or empty if it is not text.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=T(B1)",
+    "sample": true,
+    "result": "سیب"
+   },
+   "kw": [
+    "متن"
+   ]
+  },
+  {
+   "id": "LENB",
+   "cat": "text.more",
+   "fa": "طول متن (بایتی)",
+   "en": "LENB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با LEN یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of LEN.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    }
+   ],
+   "example": {
+    "formula": "=LENB(\"سلام\")",
+    "result": 4
+   },
+   "kw": [
+    "LENB"
+   ],
+   "legacy": "LEN"
+  },
+  {
+   "id": "LEFTB",
+   "cat": "text.more",
+   "fa": "از چپ (بایتی)",
+   "en": "LEFTB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با LEFT یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of LEFT.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد",
+     "en": "Count",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=LEFTB(\"سلام\",2)",
+    "result": "سل"
+   },
+   "kw": [
+    "LEFTB"
+   ],
+   "legacy": "LEFT"
+  },
+  {
+   "id": "RIGHTB",
+   "cat": "text.more",
+   "fa": "از راست (بایتی)",
+   "en": "RIGHTB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با RIGHT یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of RIGHT.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد",
+     "en": "Count",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=RIGHTB(\"سلام\",2)",
+    "result": "ام"
+   },
+   "kw": [
+    "RIGHTB"
+   ],
+   "legacy": "RIGHT"
+  },
+  {
+   "id": "MIDB",
+   "cat": "text.more",
+   "fa": "از وسط (بایتی)",
+   "en": "MIDB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با MID یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of MID.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع",
+     "en": "Start"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد",
+     "en": "Count"
+    }
+   ],
+   "example": {
+    "formula": "=MIDB(\"سلام\",2,2)",
+    "result": "لا"
+   },
+   "kw": [
+    "MIDB"
+   ],
+   "legacy": "MID"
+  },
+  {
+   "id": "FINDB",
+   "cat": "text.more",
+   "fa": "یافتن (بایتی)",
+   "en": "FINDB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با FIND یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of FIND.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عبارت",
+     "en": "Find"
+    },
+    {
+     "kind": "text",
+     "fa": "در متن",
+     "en": "Within"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع",
+     "en": "Start",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FINDB(\"ل\",\"سلام\")",
+    "result": 2
+   },
+   "kw": [
+    "FINDB"
+   ],
+   "legacy": "FIND"
+  },
+  {
+   "id": "SEARCHB",
+   "cat": "text.more",
+   "fa": "جست‌وجو (بایتی)",
+   "en": "SEARCHB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با SEARCH یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of SEARCH.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عبارت",
+     "en": "Find"
+    },
+    {
+     "kind": "text",
+     "fa": "در متن",
+     "en": "Within"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع",
+     "en": "Start",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=SEARCHB(\"ل\",\"سلام\")",
+    "result": 2
+   },
+   "kw": [
+    "SEARCHB"
+   ],
+   "legacy": "SEARCH"
+  },
+  {
+   "id": "REPLACEB",
+   "cat": "text.more",
+   "fa": "جایگزینی (بایتی)",
+   "en": "REPLACEB",
+   "sum": "نسخه‌ی «بایتی» برای زبان‌های چندبایتی (چینی، ژاپنی، کره‌ای)؛ در فارسی نتیجه‌اش با REPLACE یکی است و بهتر است همان را بردارید.",
+   "sum_en": "Byte version of REPLACE.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "متن",
+     "en": "Text"
+    },
+    {
+     "kind": "number",
+     "fa": "شروع",
+     "en": "Start"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد",
+     "en": "Count"
+    },
+    {
+     "kind": "text",
+     "fa": "متن جدید",
+     "en": "New"
+    }
+   ],
+   "example": {
+    "formula": "=REPLACEB(\"سلام\",1,1,\"ک\")",
+    "result": "کلام"
+   },
+   "kw": [
+    "REPLACEB"
+   ],
+   "legacy": "REPLACE"
+  },
+  {
+   "id": "BIN2HEX",
+   "cat": "eng.more",
+   "fa": "دودویی به شانزده‌شانزدهی",
+   "en": "Binary to hex",
+   "sum": "عدد دودویی را به مبنای ۱۶ تبدیل می‌کند.",
+   "sum_en": "عدد دودویی را به مبنای ۱۶ تبدیل می‌کند.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد دودویی",
+     "en": "Binary"
+    }
+   ],
+   "example": {
+    "formula": "=BIN2HEX(\"1010\")",
+    "result": "A"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "BIN2OCT",
+   "cat": "eng.more",
+   "fa": "دودویی به هشت‌هشتی",
+   "en": "Binary to octal",
+   "sum": "عدد دودویی را به مبنای ۸ تبدیل می‌کند.",
+   "sum_en": "عدد دودویی را به مبنای ۸ تبدیل می‌کند.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد دودویی",
+     "en": "Binary"
+    }
+   ],
+   "example": {
+    "formula": "=BIN2OCT(\"1010\")",
+    "result": "12"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "HEX2BIN",
+   "cat": "eng.more",
+   "fa": "شانزده‌شانزدهی به دودویی",
+   "en": "Hex to binary",
+   "sum": "عدد مبنای ۱۶ را به دودویی تبدیل می‌کند.",
+   "sum_en": "عدد مبنای ۱۶ را به دودویی تبدیل می‌کند.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مبنای ۱۶",
+     "en": "Hex"
+    }
+   ],
+   "example": {
+    "formula": "=HEX2BIN(\"A\")",
+    "result": "1010"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "HEX2OCT",
+   "cat": "eng.more",
+   "fa": "شانزده‌شانزدهی به هشت‌هشتی",
+   "en": "Hex to octal",
+   "sum": "عدد مبنای ۱۶ را به مبنای ۸ تبدیل می‌کند.",
+   "sum_en": "عدد مبنای ۱۶ را به مبنای ۸ تبدیل می‌کند.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مبنای ۱۶",
+     "en": "Hex"
+    }
+   ],
+   "example": {
+    "formula": "=HEX2OCT(\"FF\")",
+    "result": "377"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "OCT2BIN",
+   "cat": "eng.more",
+   "fa": "هشت‌هشتی به دودویی",
+   "en": "Octal to binary",
+   "sum": "عدد مبنای ۸ را به دودویی تبدیل می‌کند.",
+   "sum_en": "عدد مبنای ۸ را به دودویی تبدیل می‌کند.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مبنای ۸",
+     "en": "Octal"
+    }
+   ],
+   "example": {
+    "formula": "=OCT2BIN(\"12\")",
+    "result": "1010"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "OCT2HEX",
+   "cat": "eng.more",
+   "fa": "هشت‌هشتی به شانزده‌شانزدهی",
+   "en": "Octal to hex",
+   "sum": "عدد مبنای ۸ را به مبنای ۱۶ تبدیل می‌کند.",
+   "sum_en": "عدد مبنای ۸ را به مبنای ۱۶ تبدیل می‌کند.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مبنای ۸",
+     "en": "Octal"
+    }
+   ],
+   "example": {
+    "formula": "=OCT2HEX(\"377\")",
+    "result": "FF"
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "BITRSHIFT",
+   "cat": "eng.more",
+   "fa": "شیفت بیتی به راست",
+   "en": "Shift right",
+   "sum": "بیت‌های عدد را چند خانه به راست می‌برد.",
+   "sum_en": "بیت‌های عدد را چند خانه به راست می‌برد.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "عدد",
+     "en": "Number"
+    },
+    {
+     "kind": "number",
+     "fa": "چند خانه",
+     "en": "Shift"
+    }
+   ],
+   "example": {
+    "formula": "=BITRSHIFT(12,2)",
+    "result": 3
+   },
+   "kw": [
+    "مبنا",
+    "باینری"
+   ]
+  },
+  {
+   "id": "ISERR",
+   "cat": "logic.more",
+   "fa": "خطا دارد؟ (به‌جز پیدا نشد)",
+   "en": "Is error (not #N/A)",
+   "sum": "درست است اگر خانه خطا داشته باشد، به‌جز خطای «پیدا نشد».",
+   "sum_en": "True for errors other than #N/A.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=ISERR(A1/0)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "خطا"
+   ]
+  },
+  {
+   "id": "ISREF",
+   "cat": "logic.more",
+   "fa": "آدرس خانه است؟",
+   "en": "Is reference",
+   "sum": "درست است اگر مقدار یک آدرس (ارجاع) باشد.",
+   "sum_en": "True if the value is a reference.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدار",
+     "en": "Value"
+    }
+   ],
+   "example": {
+    "formula": "=ISREF(A1)",
+    "sample": true,
+    "result": true
+   },
+   "kw": [
+    "ارجاع"
+   ]
+  },
+  {
+   "id": "ERROR.TYPE",
+   "cat": "logic.more",
+   "fa": "شماره‌ی نوع خطا",
+   "en": "Error type",
+   "sum": "نوع خطا را به عدد می‌دهد (۱ تهی، ۲ تقسیم بر صفر، ۳ مقدار، ۴ ارجاع، ۵ نام، ۶ عدد، ۷ پیدا نشد).",
+   "sum_en": "The kind of an error as a number.",
+   "args": [
+    {
+     "kind": "value",
+     "fa": "خانه",
+     "en": "Value",
+     "hint": "آدرس خانه دارای خطا"
+    }
+   ],
+   "example": {
+    "formula": "=ERROR.TYPE(A1/0)",
+    "sample": true,
+    "result": 2
+   },
+   "kw": [
+    "خطا"
+   ]
+  },
+  {
+   "id": "SHEET",
+   "cat": "logic.more",
+   "fa": "شماره‌ی برگه",
+   "en": "Sheet number",
+   "sum": "شماره‌ی برگه‌ی فعلی را در ترتیب برگه‌ها می‌دهد.",
+   "sum_en": "The number of this sheet.",
+   "args": [],
+   "example": {
+    "formula": "=SHEET()",
+    "result": 1
+   },
+   "kw": [
+    "برگه"
+   ]
+  },
+  {
+   "id": "TRUE",
+   "cat": "logic.more",
+   "fa": "درست",
+   "en": "True",
+   "sum": "مقدار «درست» را می‌دهد.",
+   "sum_en": "The value TRUE.",
+   "args": [],
+   "example": {
+    "formula": "=TRUE()",
+    "result": true
+   }
+  },
+  {
+   "id": "FALSE",
+   "cat": "logic.more",
+   "fa": "نادرست",
+   "en": "False",
+   "sum": "مقدار «نادرست» را می‌دهد.",
+   "sum_en": "The value FALSE.",
+   "args": [],
+   "example": {
+    "formula": "=FALSE()",
+    "result": false
+   }
+  },
+  {
+   "id": "OFFSET",
+   "cat": "lookup.ref",
+   "fa": "خانه‌ی جابه‌جاشده",
+   "en": "Offset",
+   "sum": "از یک خانه‌ی شروع، چند سطر و ستون جلو یا عقب می‌رود و آن خانه (یا محدوده) را برمی‌گرداند.",
+   "sum_en": "A cell or range a number of rows and columns away.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "خانه‌ی شروع",
+     "en": "Start",
+     "hint": "مثلاً A1"
+    },
+    {
+     "kind": "number",
+     "fa": "چند سطر پایین‌تر",
+     "en": "Rows",
+     "hint": "منفی = بالاتر"
+    },
+    {
+     "kind": "number",
+     "fa": "چند ستون جلوتر",
+     "en": "Columns",
+     "hint": "منفی = عقب‌تر"
+    },
+    {
+     "kind": "number",
+     "fa": "ارتفاع",
+     "en": "Height",
+     "hint": "اگر بدهید نتیجه چند سطر می‌شود",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "پهنا",
+     "en": "Width",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=OFFSET(A1,2,1)",
+    "sample": true,
+    "result": "سیب"
+   },
+   "kw": [
+    "جابه‌جایی",
+    "نسبی"
+   ]
+  },
+  {
+   "id": "DSUM",
+   "cat": "db.agg",
+   "fa": "جمع با شرط (جدول)",
+   "en": "Database sum",
+   "sum": "ستونی از جدول را فقط برای ردیف‌هایی که شرط دارند جمع می‌کند.",
+   "sum_en": "ستونی از جدول را فقط برای ردیف‌هایی که شرط دارند جمع می‌کند.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DSUM(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 220
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DAVERAGE",
+   "cat": "db.agg",
+   "fa": "میانگین با شرط (جدول)",
+   "en": "Database average",
+   "sum": "میانگین یک ستون برای ردیف‌هایی که شرط دارند.",
+   "sum_en": "میانگین یک ستون برای ردیف‌هایی که شرط دارند.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DAVERAGE(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 110
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DCOUNT",
+   "cat": "db.agg",
+   "fa": "شمارش عددها با شرط (جدول)",
+   "en": "Database count",
+   "sum": "تعداد خانه‌های عددی یک ستون در ردیف‌های دارای شرط.",
+   "sum_en": "تعداد خانه‌های عددی یک ستون در ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DCOUNT(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 2
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DCOUNTA",
+   "cat": "db.agg",
+   "fa": "شمارش پرها با شرط (جدول)",
+   "en": "Database count non-blank",
+   "sum": "تعداد خانه‌های پر یک ستون در ردیف‌های دارای شرط.",
+   "sum_en": "تعداد خانه‌های پر یک ستون در ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DCOUNTA(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 2
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DMAX",
+   "cat": "db.agg",
+   "fa": "بیشینه با شرط (جدول)",
+   "en": "Database max",
+   "sum": "بزرگ‌ترین مقدار یک ستون در ردیف‌های دارای شرط.",
+   "sum_en": "بزرگ‌ترین مقدار یک ستون در ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DMAX(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 120
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DMIN",
+   "cat": "db.agg",
+   "fa": "کمینه با شرط (جدول)",
+   "en": "Database min",
+   "sum": "کوچک‌ترین مقدار یک ستون در ردیف‌های دارای شرط.",
+   "sum_en": "کوچک‌ترین مقدار یک ستون در ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DMIN(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 100
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DPRODUCT",
+   "cat": "db.agg",
+   "fa": "ضرب با شرط (جدول)",
+   "en": "Database product",
+   "sum": "حاصل‌ضرب یک ستون در ردیف‌های دارای شرط.",
+   "sum_en": "حاصل‌ضرب یک ستون در ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DPRODUCT(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 12000
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DSTDEV",
+   "cat": "db.agg",
+   "fa": "انحراف معیار نمونه با شرط (جدول)",
+   "en": "Database SD (sample)",
+   "sum": "انحراف معیار نمونه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "sum_en": "انحراف معیار نمونه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DSTDEV(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 14.142135624
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DSTDEVP",
+   "cat": "db.agg",
+   "fa": "انحراف معیار جامعه با شرط (جدول)",
+   "en": "Database SD (population)",
+   "sum": "انحراف معیار جامعه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "sum_en": "انحراف معیار جامعه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DSTDEVP(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 10
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DVAR",
+   "cat": "db.agg",
+   "fa": "واریانس نمونه با شرط (جدول)",
+   "en": "Database variance (sample)",
+   "sum": "واریانس نمونه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "sum_en": "واریانس نمونه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DVAR(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 200
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DVARP",
+   "cat": "db.agg",
+   "fa": "واریانس جامعه با شرط (جدول)",
+   "en": "Database variance (population)",
+   "sum": "واریانس جامعه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "sum_en": "واریانس جامعه‌ی یک ستون برای ردیف‌های دارای شرط.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DVARP(J1:L6,\"قیمت\",N1:N2)",
+    "sample": "db",
+    "result": 100
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "DGET",
+   "cat": "db.agg",
+   "fa": "یک مقدار با شرط (جدول)",
+   "en": "Database get",
+   "sum": "مقدار یک ستون را از تنها ردیفی که شرط دارد برمی‌گرداند؛ اگر چند ردیف باشد یا هیچ، خطا می‌دهد.",
+   "sum_en": "مقدار یک ستون را از تنها ردیفی که شرط دارد برمی‌گرداند؛ اگر چند ردیف باشد یا هیچ، خطا می‌دهد.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "جدول",
+     "en": "Table",
+     "hint": "کل جدول با ردیف عنوان‌ها، مثلاً J1:L6"
+    },
+    {
+     "kind": "value",
+     "fa": "ستون مورد نظر",
+     "en": "Column",
+     "hint": "نام عنوان ستون (مثل قیمت) یا شماره‌ی ستون"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده‌ی شرط",
+     "en": "Condition area",
+     "hint": "عنوان ستون و زیرش شرط؛ مثلاً N1:N2 که N1 «محصول» و N2 «سیب» است"
+    }
+   ],
+   "example": {
+    "formula": "=DGET(J1:L6,\"قیمت\",N4:N5)",
+    "sample": "db",
+    "result": 60
+   },
+   "kw": [
+    "جدول",
+    "پایگاه داده",
+    "شرط"
+   ]
+  },
+  {
+   "id": "BYROW",
+   "cat": "arr.lambda",
+   "fa": "محاسبه برای هر ردیف",
+   "en": "By row",
+   "sum": "برای هر ردیف محدوده یک عدد حساب می‌کند (مثلاً جمع هر ردیف) و همه را زیر هم می‌ریزد.",
+   "sum_en": "One result per row of a range.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "چه حساب شود",
+     "en": "Calculation",
+     "choices": [
+      {
+       "v": "LAMBDA(r,SUM(r))",
+       "fa": "جمع هر ردیف"
+      },
+      {
+       "v": "LAMBDA(r,AVERAGE(r))",
+       "fa": "میانگین هر ردیف"
+      },
+      {
+       "v": "LAMBDA(r,MAX(r))",
+       "fa": "بیشینه‌ی هر ردیف"
+      },
+      {
+       "v": "LAMBDA(r,MIN(r))",
+       "fa": "کمینه‌ی هر ردیف"
+      },
+      {
+       "v": "LAMBDA(r,COUNT(r))",
+       "fa": "تعداد عددهای هر ردیف"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=BYROW(A1:D5,LAMBDA(r,SUM(r)))",
+    "sample": true,
+    "result": 13
+   },
+   "kw": [
+    "جمع هر ردیف",
+    "ردیف"
+   ],
+   "spill": true
+  },
+  {
+   "id": "BYCOL",
+   "cat": "arr.lambda",
+   "fa": "محاسبه برای هر ستون",
+   "en": "By column",
+   "sum": "برای هر ستون محدوده یک عدد حساب می‌کند (مثلاً جمع هر ستون) و همه را کنار هم می‌ریزد.",
+   "sum_en": "One result per column of a range.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "چه حساب شود",
+     "en": "Calculation",
+     "choices": [
+      {
+       "v": "LAMBDA(c,SUM(c))",
+       "fa": "جمع هر ستون"
+      },
+      {
+       "v": "LAMBDA(c,AVERAGE(c))",
+       "fa": "میانگین هر ستون"
+      },
+      {
+       "v": "LAMBDA(c,MAX(c))",
+       "fa": "بیشینه‌ی هر ستون"
+      },
+      {
+       "v": "LAMBDA(c,MIN(c))",
+       "fa": "کمینه‌ی هر ستون"
+      },
+      {
+       "v": "LAMBDA(c,COUNT(c))",
+       "fa": "تعداد عددهای هر ستون"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=BYCOL(A1:D5,LAMBDA(c,SUM(c)))",
+    "sample": true,
+    "result": 150
+   },
+   "kw": [
+    "جمع هر ستون",
+    "ستون"
+   ],
+   "spill": true
+  },
+  {
+   "id": "MAP",
+   "cat": "arr.lambda",
+   "fa": "اعمال یک کار روی همه‌ی خانه‌ها",
+   "en": "Map",
+   "sum": "یک کار (مثلاً دو برابر کردن) را روی تک‌تک خانه‌ها انجام می‌دهد و نتیجه را در خانه‌های جدید می‌ریزد.",
+   "sum_en": "Applies an operation to every cell.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "چه کاری",
+     "en": "Operation",
+     "choices": [
+      {
+       "v": "LAMBDA(x,x*2)",
+       "fa": "دو برابر"
+      },
+      {
+       "v": "LAMBDA(x,x^2)",
+       "fa": "به توان دو"
+      },
+      {
+       "v": "LAMBDA(x,SQRT(x))",
+       "fa": "ریشه‌ی دوم"
+      },
+      {
+       "v": "LAMBDA(x,ABS(x))",
+       "fa": "قدرمطلق"
+      },
+      {
+       "v": "LAMBDA(x,ROUND(x,0))",
+       "fa": "گرد به عدد صحیح"
+      },
+      {
+       "v": "LAMBDA(x,x*1.1)",
+       "fa": "ده درصد افزایش"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=MAP(A1:A5,LAMBDA(x,x*2))",
+    "sample": true,
+    "result": 20
+   },
+   "kw": [
+    "هر خانه"
+   ],
+   "spill": true
+  },
+  {
+   "id": "SCAN",
+   "cat": "arr.lambda",
+   "fa": "محاسبه‌ی تجمعی (قدم‌به‌قدم)",
+   "en": "Scan",
+   "sum": "نتیجه‌ی هر قدم را نگه می‌دارد؛ مثلاً جمع تا اینجا برای هر ردیف.",
+   "sum_en": "Running totals.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار شروع",
+     "en": "Start",
+     "hint": "برای جمع ۰ و برای ضرب ۱"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "چه کاری",
+     "en": "Operation",
+     "choices": [
+      {
+       "v": "LAMBDA(acc,v,acc+v)",
+       "fa": "جمع تا اینجا"
+      },
+      {
+       "v": "LAMBDA(acc,v,acc*v)",
+       "fa": "ضرب تا اینجا"
+      },
+      {
+       "v": "LAMBDA(acc,v,MAX(acc,v))",
+       "fa": "بیشینه تا اینجا"
+      },
+      {
+       "v": "LAMBDA(acc,v,MIN(acc,v))",
+       "fa": "کمینه تا اینجا"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=SCAN(0,A1:A5,LAMBDA(acc,v,acc+v))",
+    "sample": true,
+    "result": 10
+   },
+   "kw": [
+    "جمع تجمعی",
+    "تا اینجا"
+   ],
+   "spill": true
+  },
+  {
+   "id": "REDUCE",
+   "cat": "arr.lambda",
+   "fa": "کاهش به یک عدد",
+   "en": "Reduce",
+   "sum": "همه‌ی خانه‌ها را قدم‌به‌قدم به یک عدد می‌رساند (جمع، ضرب، بیشینه، کمینه).",
+   "sum_en": "Reduces a range to one value.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار شروع",
+     "en": "Start",
+     "hint": "برای جمع ۰ و برای ضرب ۱"
+    },
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "choice",
+     "fa": "چه کاری",
+     "en": "Operation",
+     "choices": [
+      {
+       "v": "LAMBDA(acc,v,acc+v)",
+       "fa": "جمع"
+      },
+      {
+       "v": "LAMBDA(acc,v,acc*v)",
+       "fa": "ضرب"
+      },
+      {
+       "v": "LAMBDA(acc,v,MAX(acc,v))",
+       "fa": "بیشینه"
+      },
+      {
+       "v": "LAMBDA(acc,v,MIN(acc,v))",
+       "fa": "کمینه"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=REDUCE(0,A1:A5,LAMBDA(acc,v,acc+v))",
+    "sample": true,
+    "result": 150
+   },
+   "kw": [
+    "جمع",
+    "ضرب"
+   ]
+  },
+  {
+   "id": "MAKEARRAY",
+   "cat": "arr.lambda",
+   "fa": "ساخت جدول",
+   "en": "Make array",
+   "sum": "جدولی با تعداد سطر و ستون دلخواه می‌سازد که هر خانه‌اش از شماره‌ی سطر و ستونش به دست می‌آید.",
+   "sum_en": "Builds a table from row and column numbers.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تعداد سطر",
+     "en": "Rows"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد ستون",
+     "en": "Columns"
+    },
+    {
+     "kind": "choice",
+     "fa": "هر خانه چه باشد",
+     "en": "Cell value",
+     "choices": [
+      {
+       "v": "LAMBDA(r,c,r*c)",
+       "fa": "سطر × ستون (جدول ضرب)"
+      },
+      {
+       "v": "LAMBDA(r,c,r+c)",
+       "fa": "سطر + ستون"
+      },
+      {
+       "v": "LAMBDA(r,c,IF(r=c,1,0))",
+       "fa": "ماتریس یکه (۱ روی قطر)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=MAKEARRAY(3,3,LAMBDA(r,c,r*c))",
+    "result": 1
+   },
+   "kw": [
+    "جدول ضرب",
+    "ماتریس"
+   ],
+   "spill": true
+  },
+  {
+   "id": "EXPAND",
+   "cat": "arr.wrap",
+   "fa": "بزرگ‌کردن جدول",
+   "en": "Expand",
+   "sum": "جدول را تا تعداد سطر و ستون دلخواه بزرگ می‌کند و جای خالی را پر می‌کند.",
+   "sum_en": "Pads a range to a given size.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "محدوده",
+     "en": "Range"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد سطر",
+     "en": "Rows"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد ستون",
+     "en": "Columns",
+     "hint": "خالی = همان قبلی",
+     "optional": true
+    },
+    {
+     "kind": "value",
+     "fa": "پر شدن جای خالی",
+     "en": "Pad",
+     "hint": "خالی = خطای «پیدا نشد»",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=EXPAND(C1:C3,5,2,0)",
+    "sample": true,
+    "result": 1
+   },
+   "kw": [
+    "اضافه کردن",
+    "پد"
+   ],
+   "spill": true
+  },
+  {
+   "id": "WRAPCOLS",
+   "cat": "arr.wrap",
+   "fa": "شکستن به ستون‌ها",
+   "en": "Wrap columns",
+   "sum": "یک ستون یا سطر را به ستون‌های چند‌تایی می‌شکند.",
+   "sum_en": "Wraps a list into columns.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "فهرست",
+     "en": "List"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد در هر ستون",
+     "en": "Per column"
+    },
+    {
+     "kind": "value",
+     "fa": "پر شدن جای خالی",
+     "en": "Pad",
+     "hint": "عدد، متن یا آدرس خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=WRAPCOLS(A1:A5,2)",
+    "sample": true,
+    "result": 10
+   },
+   "kw": [
+    "چیدمان"
+   ],
+   "spill": true
+  },
+  {
+   "id": "WRAPROWS",
+   "cat": "arr.wrap",
+   "fa": "شکستن به سطرها",
+   "en": "Wrap rows",
+   "sum": "یک ستون یا سطر را به سطرهای چند‌تایی می‌شکند.",
+   "sum_en": "Wraps a list into rows.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "فهرست",
+     "en": "List"
+    },
+    {
+     "kind": "number",
+     "fa": "تعداد در هر سطر",
+     "en": "Per row"
+    },
+    {
+     "kind": "value",
+     "fa": "پر شدن جای خالی",
+     "en": "Pad",
+     "hint": "عدد، متن یا آدرس خانه",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=WRAPROWS(A1:A5,2)",
+    "sample": true,
+    "result": 10
+   },
+   "kw": [
+    "چیدمان"
+   ],
+   "spill": true
+  },
+  {
+   "id": "LET",
+   "cat": "arr.manual",
+   "fa": "نام‌گذاری در فرمول",
+   "en": "Let",
+   "sum": "به یک مقدار یا محاسبه یک نام می‌دهد تا در همان فرمول چند بار بتوانید از آن استفاده کنید.",
+   "sum_en": "Names a value inside a formula.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "نام",
+     "en": "Name"
+    },
+    {
+     "kind": "value",
+     "fa": "مقدار",
+     "en": "Value",
+     "hint": "عدد، متن یا آدرس خانه"
+    },
+    {
+     "kind": "value",
+     "fa": "محاسبه با آن نام",
+     "en": "Calculation",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=LET(x,A1*2,x+1)",
+    "sample": true,
+    "result": 21
+   },
+   "kw": [
+    "نام",
+    "متغیر"
+   ],
+   "manual": true
+  },
+  {
+   "id": "LAMBDA",
+   "cat": "arr.manual",
+   "fa": "تابع دلخواه",
+   "en": "Lambda",
+   "sum": "تابعی با ورودی‌های دلخواه می‌سازد؛ بیشتر درون MAP و SCAN و REDUCE به کار می‌رود.",
+   "sum_en": "Builds a custom function.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "ورودی",
+     "en": "Parameter"
+    },
+    {
+     "kind": "value",
+     "fa": "محاسبه",
+     "en": "Calculation",
+     "hint": "عدد، متن یا آدرس خانه"
+    }
+   ],
+   "example": {
+    "formula": "=MAP(A1:A5,LAMBDA(x,x*2))",
+    "result": 20
+   },
+   "kw": [
+    "تابع دلخواه"
+   ],
+   "manual": true,
+   "spill": true
+  },
+  {
+   "id": "EXPON.DIST",
+   "cat": "stats.cont",
+   "fa": "توزیع نمایی",
+   "en": "Exponential distribution",
+   "sum": "احتمال توزیع نمایی؛ مثلاً زمان انتظار تا رویداد بعدی وقتی رویدادها تصادفی و با نرخ ثابت می‌رسند.",
+   "sum_en": "Exponential distribution.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "مقدار",
+     "en": "x",
+     "hint": "باید صفر یا مثبت باشد"
+    },
+    {
+     "kind": "number",
+     "fa": "نرخ (لامبدا)",
+     "en": "Rate",
+     "hint": "تعداد رویداد در واحد زمان"
+    },
+    {
+     "kind": "choice",
+     "fa": "نوع خروجی",
+     "en": "Output",
+     "choices": [
+      {
+       "v": "TRUE",
+       "fa": "احتمال تجمعی (تا این مقدار)"
+      },
+      {
+       "v": "FALSE",
+       "fa": "چگالی (ارتفاع منحنی در این نقطه)"
+      }
+     ]
+    }
+   ],
+   "example": {
+    "formula": "=EXPON.DIST(1,2,TRUE)",
+    "result": 0.864664717
+   },
+   "kw": [
+    "نمایی",
+    "زمان انتظار"
+   ]
+  },
+  {
+   "id": "NORM.S.INV",
+   "cat": "stats.norm",
+   "fa": "معکوس نرمال استاندارد",
+   "en": "Standard normal inverse",
+   "sum": "مقدار z برای یک احتمال تجمعی در توزیع نرمال استاندارد.",
+   "sum_en": "z for a cumulative standard normal probability.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "احتمال",
+     "en": "Probability",
+     "hint": "بین ۰ و ۱"
+    }
+   ],
+   "example": {
+    "formula": "=NORM.S.INV(0.975)",
+    "result": 1.959963985
+   },
+   "kw": [
+    "z",
+    "نرمال"
+   ]
+  },
+  {
+   "id": "HDATE",
+   "cat": "date.jalali",
+   "fa": "ساخت تاریخ قمری",
+   "en": "Hijri date",
+   "sum": "از سال و ماه و روز قمری (هجری) یک تاریخ می‌سازد.",
+   "sum_en": "Builds a date from Hijri year, month, day.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "سال قمری",
+     "en": "Year"
+    },
+    {
+     "kind": "number",
+     "fa": "ماه",
+     "en": "Month"
+    },
+    {
+     "kind": "number",
+     "fa": "روز",
+     "en": "Day"
+    }
+   ],
+   "example": {
+    "formula": "=HDATE(1448,6,1)",
+    "result": 46338,
+    "show": "۱۴۴۸/۰۶/۰۱ قمری"
+   },
+   "kw": [
+    "قمری",
+    "هجری"
+   ]
+  },
+  {
+   "id": "MMULT",
+   "cat": "math.matrix",
+   "fa": "ضرب ماتریس‌ها",
+   "en": "Matrix multiply",
+   "sum": "دو ماتریس را در هم ضرب می‌کند؛ تعداد ستون‌های اولی باید با تعداد سطرهای دومی برابر باشد.",
+   "sum_en": "Multiplies two matrices.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ماتریس اول",
+     "en": "Matrix",
+     "hint": "محدوده‌ای از عددها"
+    },
+    {
+     "kind": "range",
+     "fa": "ماتریس دوم",
+     "en": "Matrix",
+     "hint": "محدوده‌ای از عددها"
+    }
+   ],
+   "example": {
+    "formula": "=MMULT({1,2;3,4},{5,6;7,8})",
+    "result": 19
+   },
+   "kw": [
+    "ضرب ماتریس"
+   ],
+   "spill": true
+  },
+  {
+   "id": "MDETERM",
+   "cat": "math.matrix",
+   "fa": "دترمینان",
+   "en": "Determinant",
+   "sum": "دترمینانِ یک ماتریس مربعی (تعداد سطر و ستون برابر).",
+   "sum_en": "Determinant of a square matrix.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ماتریس",
+     "en": "Matrix",
+     "hint": "باید مربعی باشد"
+    }
+   ],
+   "example": {
+    "formula": "=MDETERM({1,2;3,4})",
+    "result": -2
+   },
+   "kw": [
+    "دترمینان"
+   ]
+  },
+  {
+   "id": "MINVERSE",
+   "cat": "math.matrix",
+   "fa": "وارون ماتریس",
+   "en": "Matrix inverse",
+   "sum": "وارونِ یک ماتریس مربعی؛ اگر دترمینان صفر باشد خطا می‌دهد.",
+   "sum_en": "Inverse of a square matrix.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ماتریس",
+     "en": "Matrix",
+     "hint": "باید مربعی و وارون‌پذیر باشد"
+    }
+   ],
+   "example": {
+    "formula": "=MINVERSE({1,2;3,4})",
+    "result": -2.0
+   },
+   "kw": [
+    "وارون"
+   ],
+   "spill": true
+  },
+  {
+   "id": "MUNIT",
+   "cat": "math.matrix",
+   "fa": "ماتریس یکه",
+   "en": "Identity matrix",
+   "sum": "ماتریس یکه‌ی n در n (۱ روی قطر، ۰ در بقیه).",
+   "sum_en": "The n×n identity matrix.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "اندازه",
+     "en": "Size"
+    }
+   ],
+   "example": {
+    "formula": "=MUNIT(3)",
+    "result": 1
+   },
+   "kw": [
+    "ماتریس همانی"
+   ],
+   "spill": true
   }
  ]
 }

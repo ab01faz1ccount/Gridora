@@ -80,3 +80,24 @@ describe("arrays and more", () => {
     expect(buildFormula(fn("CONVERT"), ["5", '"km"', '"mi"']).formula).toBe('=CONVERT(5,"km","mi")');
   });
 });
+
+describe("old names, manual functions and databases", () => {
+  it("lists old names only through search and ranks them below the new one", () => {
+    const listed = FUNCTIONS.filter((f) => !f.legacy);
+    expect(listed.some((f) => f.id === "TDIST")).toBe(false);
+    const hits = searchFunctions("t توزیع").map((f) => f.id);
+    expect(hits.indexOf("T.DIST.2T")).toBeLessThan(hits.indexOf("TDIST") === -1 ? 99 : hits.indexOf("TDIST"));
+    expect(searchFunctions("TDIST")[0]?.legacy).toBe("T.DIST.2T");
+  });
+  it("marks LET and LAMBDA as manual and every old name points to a real function", () => {
+    expect(functionById("LET")?.manual).toBe(true);
+    for (const f of FUNCTIONS) if (f.legacy) expect(functionById(f.legacy)).toBeDefined();
+  });
+  it("builds a database function with a quoted column name or a number", () => {
+    expect(buildFormula(fn("DSUM"), ["j1:l6", "قیمت", "n1:n2"]).formula).toBe('=DSUM(J1:L6,"قیمت",N1:N2)');
+    expect(buildFormula(fn("DSUM"), ["J1:L6", "2", "N1:N2"]).formula).toBe("=DSUM(J1:L6,2,N1:N2)");
+  });
+  it("passes a recipe choice through as is", () => {
+    expect(buildFormula(fn("MAP"), ["A1:A5", "LAMBDA(x,x*2)"]).formula).toBe("=MAP(A1:A5,LAMBDA(x,x*2))");
+  });
+});
