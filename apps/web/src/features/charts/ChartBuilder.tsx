@@ -78,12 +78,13 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
   const saveProblem = saved && saved.for === draft ? saved.problem : null;
 
   const ctx = useMemo(() => (source ? { documentId, source, columns: cols } : null), [documentId, source, cols]);
+  const placement = initial?.placement;
   const spec = useMemo(() => {
     if (!draft || !ctx) return null;
     const sp = draftToSpec(draft, ctx, initial?.id);
     const kept = Object.keys(overrides).length ? { column_types: overrides as Record<string, StatType> } : {};
-    return { ...sp, options: { ...sp.options, ...kept } };
-  }, [draft, ctx, initial?.id, overrides]);
+    return { ...sp, options: { ...sp.options, ...kept }, ...(placement ? { placement } : {}) };
+  }, [draft, ctx, initial?.id, placement, overrides]);
   const [level, setLevelState] = useState<Level>(() => { const v = readChoice("chartLevel"); return LEVELS.find((l) => l === v) ?? "basic"; });
   const setLevel = (l: Level) => { setLevelState(l); writeChoice("chartLevel", l); };
   const at = (l: Level) => !page || LEVELS.indexOf(l) <= LEVELS.indexOf(level);

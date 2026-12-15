@@ -72,7 +72,7 @@ export function OperationPanel(props: PanelProps) {
       {descriptors.isPending || catalog.isPending ? <p className="muted">{t("opPanel.loading")}</p> : null}
       {descriptors.isError || catalog.isError ? <p role="alert">{t("opPanel.loadError")}</p> : null}
       {entry && catalog.data ? (
-        <OperationForm key={entry.type} {...props} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)}
+        <OperationForm key={entry.type} {...props} bounds={seed?.range ? { ...props.bounds, ...seed.range } : props.bounds} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)}
           seed={seed && seed.type === entry.type ? seed.params : null} />
       ) : (
         <OperationList entries={entries} onPick={setChosen} />

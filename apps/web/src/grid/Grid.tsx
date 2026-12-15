@@ -97,7 +97,7 @@ export interface GridProps {
   hasPicker?: (r: number, c: number) => boolean;
   onPickerOpen?: (r: number, c: number, anchor: DOMRect) => void;
   /** Things drawn over the cells (text boxes); `place` turns a cell into a position in the visible layer, or null when it is not drawn. */
-  renderOverlay?: (place: (r: number, c: number) => { top: number; start: number } | null) => ReactNode;
+  renderOverlay?: (place: (r: number, c: number) => { top: number; start: number } | null, locate: (r: number, c: number) => { top: number; start: number }) => ReactNode;
   /** What the editor opens with, given the cell's own text (a price cell opens with its link). */
   editText?: (r: number, c: number, raw: string) => string;
   /** Text drawn before a cell's own text (the tick of a tick-box cell). */
@@ -970,7 +970,8 @@ export function Grid({
                 ? filterButtons((c) => cols.offset(c) - cols.offset(cr.first), rows.offset(filter.row) - rows.offset(rr.first),
                   Math.max(cr.first, fc), cr.last) : null}
               {renderOverlay?.((r, c) => r >= rr.first && r <= rr.last && c >= cr.first && c <= cr.last
-                ? { top: rows.offset(r) - rows.offset(rr.first), start: cols.offset(c) - cols.offset(cr.first) } : null)}
+                ? { top: rows.offset(r) - rows.offset(rr.first), start: cols.offset(c) - cols.offset(cr.first) } : null,
+                (r, c) => ({ top: rows.offset(r) - rows.offset(rr.first), start: cols.offset(c) - cols.offset(cr.first) }))}
               {onPickerOpen && hasPicker?.(sel.active.r, sel.active.c) && !editing && !rows.isHidden(sel.active.r)
                 && sel.active.r >= Math.max(rr.first, fr) && sel.active.r <= rr.last && sel.active.c >= Math.max(cr.first, fc) && sel.active.c <= cr.last ? (
                 <button type="button" className="gv-filter-btn gv-pick-btn" tabIndex={-1} aria-label={t("validation.pick")}

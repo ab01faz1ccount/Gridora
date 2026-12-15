@@ -152,6 +152,8 @@ def test_a_chart_keeps_its_place_on_the_sheet(tuser: Session) -> None:
     assert tuser.put(f"/api/v1/charts/{cid}", json=moved).json()["data"]["placement"]["r"] == 9
     plain = tuser.put(f"/api/v1/charts/{cid}", json=_sheet_chart(d))
     assert plain.json()["data"]["placement"] is None
+    made = tuser.put(f"/api/v1/charts/{cid}", json={**_sheet_chart(d), "origin": "xl/charts/chart1.xml"})
+    assert made.json()["data"]["origin"] == "xl/charts/chart1.xml"
     tiny = {**_sheet_chart(d), "placement": {**spot, "w": 5}}
     assert tuser.put(f"/api/v1/charts/{cid}", json=tiny).status_code in (400, 422)
 

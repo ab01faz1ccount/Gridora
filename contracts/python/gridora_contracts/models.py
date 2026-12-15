@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.22.0"
+CONTRACT_VERSION = "0.23.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -763,6 +763,8 @@ class ChartSpec(_Base):
     limit: Optional[ChartLimit] = None  # v0.7.0
     time: Optional[ChartTime] = None  # v0.7.0
     placement: Optional[ChartPlacement] = None  # v0.22.0: where the chart is drawn on a sheet (None: only in the chart list)
+    origin: Optional[str] = Field(default=None, max_length=300)  # v0.23.0: part name of the chart of the opened xlsx this one was
+    # made from; that chart is then not drawn again beside it (the file's own copy stays untouched)
 
 
 class ChartNote(_Base):

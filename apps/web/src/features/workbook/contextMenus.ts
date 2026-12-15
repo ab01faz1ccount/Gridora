@@ -131,3 +131,24 @@ export function textBoxMenu(t: Translate, a: TextBoxActions): MenuEntry[] {
     item("delete", t("textbox.delete"), a.remove, { danger: true }),
   ];
 }
+
+export interface ExcelChartActions { convert: (() => void) | null; hide(): void }
+/** The menu of a chart that lives in the opened Excel file: it is shown as is; a Gridora copy is what can be edited. */
+export function excelChartMenu(t: Translate, a: ExcelChartActions): MenuEntry[] {
+  return [
+    item("convert", a.convert ? t("sheetobj.convert") : t("sheetobj.convertNo"), a.convert ?? (() => undefined), { disabled: !a.convert }),
+    sep("sep"),
+    item("hide", t("sheetobj.hide"), a.hide),
+  ];
+}
+
+export interface MyChartActions { edit(): void; fullscreen(): void; remove(): void }
+/** The menu of one of our own charts drawn on the sheet. */
+export function myChartMenu(t: Translate, a: MyChartActions): MenuEntry[] {
+  return [
+    item("edit", t("sheetobj.edit"), a.edit),
+    item("full", t("sheetobj.fullscreen"), a.fullscreen),
+    sep("sep"),
+    item("off", t("sheetobj.removeFromSheet"), a.remove, { danger: true }),
+  ];
+}
