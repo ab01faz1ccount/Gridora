@@ -1,4 +1,4 @@
-import type { CellEdit, FormatChange, SheetMeta, StyleInfo } from "@contracts";
+import type { CellEdit, ChartPlacement, ChartSpec, ExcelPivot, FormatChange, SheetMeta, StyleInfo } from "@contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiError } from "@/api/client";
@@ -20,7 +20,14 @@ import { StyleStore } from "@/grid/styles";
 import type { MessageKey } from "@/i18n";
 import { ContextMenu, type MenuEntry } from "@/components/ContextMenu";
 import { useOpLabels } from "@/features/operations/useOpLabels";
-import { cellMenu, columnMenu, rowMenu, sheetMenu, textBoxMenu } from "./contextMenus";
+import { cellMenu, columnMenu, excelChartMenu, myChartMenu, rowMenu, sheetMenu, textBoxMenu } from "./contextMenus";
+import { ChartLayer } from "@/features/sheetobjects/ChartLayer";
+import { PivotInfo } from "@/features/sheetobjects/PivotInfo";
+import { rebuild } from "@/features/sheetobjects/pivot";
+import { useSheetObjects } from "@/features/sheetobjects/api";
+import { convertedSpec } from "@/features/sheetobjects/excelChart";
+import { createChart, updateChart, useCharts } from "@/api/panels";
+import { hiddenIds, hideId } from "@/features/sheetobjects/hidden";
 import { WorkHub } from "./WorkHub";
 import type { AreaTask, TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
@@ -299,6 +306,14 @@ function WorkbookView({
   };
   const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor.workbookId, sheet.id);
   const [boxSel, setBoxSel] = useState<string | null>(null);
+  const objects = useSheetObjects(editor.workbookId, sheet.id, version);
+  const allCharts = useCharts(editor.workbookId);
+  const [chartSel, setChartSel] = useState<string | null>(null);
+  const [pivotOpen, setPivotOpen] = useState<ExcelPivot | null>(null);
+  const [hiddenEx, setHiddenEx] = useState(() => hiddenIds(editor.workbookId));
+  const placedHere = (allCharts.data ?? []).filter((c) => c.placement?.sheet_id === sheet.id);
+  // an Excel chart that was turned into one of ours is not drawn twice
+  const shownExcel = objects.charts.filter((c) => !hiddenEx.has(c.id) && !(allCharts.data ?? []).some((m) => m.origin === c.id));
   const priceLinks = usePriceLinks(editor.workbookId, sheet.id, version);
   const listOptions = useListOptions(editor.workbookId, sheet.id, activeRule, version);
   const address = `${columnLetters(active.c)}${active.r + 1}`;
@@ -546,6 +561,44 @@ function WorkbookView({
       : [t("ctx.cell"), cellMenu(input)];
     setCtxMenu({ x: g.x, y: g.y, label, entries });
   };
+  const refreshCharts = () => { void qc.invalidateQueries({ queryKey: ["charts", editor.workbookId] }); void qc.invalidateQueries({ queryKey: ["chart-data"] }); };
+  const moveChart = (spec: ChartSpec, placement: ChartPlacement | null) => {
+    if (!spec.id) return;
+    const next = { ...spec, placement };
+    qc.setQueryData<ChartSpec[]>(["charts", editor.workbookId], (old) => old?.map((c) => (c.id === spec.id ? next : c)));
+    updateChart(spec.id, next).then(refreshCharts, () => { push("error", t("sheetobj.moveFailed")); refreshCharts(); });
+  };
+  const onChartContext = (kind: "excel" | "mine", id: string, x: number, y: number, size: { w: number; h: number }) => {
+    if (kind === "excel") {
+      const ex = objects.charts.find((c) => c.id === id);
+      if (!ex) return;
+      const a = ex.anchor;
+      const place: ChartPlacement = { sheet_id: sheet.id, r: a.r0, c: a.c0, dx: a.dx0, dy: a.dy0, w: Math.min(2000, Math.max(120, Math.round(size.w))), h: Math.min(2000, Math.max(80, Math.round(size.h))) };
+      const made = convertedSpec(ex, editor.workbookId, place);
+      setCtxMenu({ x, y, label: t("ctx.chartExcel"), entries: excelChartMenu(t, {
+        convert: made ? () => {
+          createChart(editor.workbookId, made).then(() => { setHiddenEx(hideId(editor.workbookId, id)); refreshCharts(); push("info", t("sheetobj.converted")); },
+            () => push("error", t("sheetobj.convertFailed")));
+        } : null,
+        hide: () => setHiddenEx(hideId(editor.workbookId, id)),
+      }) });
+      return;
+    }
+    const mine = placedHere.find((c) => c.id === id);
+    if (!mine) return;
+    setCtxMenu({ x, y, label: t("ctx.chartMine"), entries: myChartMenu(t, {
+      edit: () => navigate(`/workbooks/${editor.workbookId}/charts/${id}`),
+      fullscreen: () => navigate(`/workbooks/${editor.workbookId}/charts/${id}`),
+      remove: () => { moveChart(mine, null); setChartSel(null); },
+    }) });
+  };
+  const buildPivot = (p: ExcelPivot) => {
+    const plan = rebuild(p, sheet.name);
+    if (!plan.ok) return;
+    useUi.getState().setOpSeed(plan.seed);
+    setPivotOpen(null);
+    setPanel("operations");
+  };
   const onBoxContext = (id: string, x: number, y: number) => {
     const box = textBoxes.find((bx) => bx.id === id);
     if (!box) return;
@@ -688,6 +741,11 @@ function WorkbookView({
           <ExportPanel workbookId={editor.workbookId} sheet={sheet} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
+      {pivotOpen ? (
+        <PanelModal label={t("sheetobj.pivotTitle", { name: pivotOpen.name })} onClose={() => setPivotOpen(null)}>
+          <PivotInfo pivot={pivotOpen} sheetName={sheet.name} onBuild={buildPivot} onClose={() => setPivotOpen(null)} />
+        </PanelModal>
+      ) : null}
       {panel === "charts" ? (
         <PanelModal label={t("charts.title")} onClose={() => setPanel(null)} wide>
           <ChartsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} onClose={() => setPanel(null)} />
@@ -751,9 +809,14 @@ function WorkbookView({
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}
           onFilterOpen={filterSpec && !filterSpec.locked ? (c, anchor) => setMenu({ c, anchor }) : undefined}
-          renderOverlay={(place) => (
+          renderOverlay={(place, locate) => (
+            <>
+            <ChartLayer excel={shownExcel} mine={placedHere} pivots={objects.pivots} rtl={sheet.rtl} locate={locate} version={version}
+              selected={chartSel} onSelect={(id) => { setChartSel(id); setBoxSel(null); }} onContext={onChartContext}
+              onMove={(spec, pl) => moveChart(spec, pl)} onPivot={setPivotOpen} />
             <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes}
               onContext={onBoxContext} typingRequest={typingReq} />
+            </>
           )}
           editText={(r, c, raw) => priceLinks.get(`${r}:${c}`)?.url ?? raw}
           cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}

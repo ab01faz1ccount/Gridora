@@ -4,7 +4,7 @@ import type { ChartSpec, SheetMeta } from "@contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { errorKey } from "@/api/errors";
-import { deleteChart, useChartData, useCharts } from "@/api/panels";
+import { deleteChart, updateChart, useChartData, useCharts } from "@/api/panels";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
 import { columnLetters } from "@/grid/geometry";
@@ -40,15 +40,17 @@ export function ChartsPanel({ workbookId, sheet, bounds, onClose }: {
         <h2 id="charts-title">{t("charts.title")}</h2>
         <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
       </header>
-      <ChartsManager documentId={workbookId} sources={sources}
+      <ChartsManager documentId={workbookId} sources={sources} sheetSpot={{ sheetId: sheet.id, r: bounds.r0, c: bounds.c1 + 2 }}
         onFullscreen={(chartId) => navigate(`/workbooks/${workbookId}/charts/${chartId}`)} />
     </section>
   );
 }
 
 /** The list of a document's charts with make / edit / delete. Used for workbooks and for Data Tables. */
-export function ChartsManager({ documentId, sources, onFullscreen }: {
+export function ChartsManager({ documentId, sources, onFullscreen, sheetSpot }: {
   documentId: string; sources: SourceChoice[]; onFullscreen?: (chartId: string) => void;
+  /** Workbook charts can be drawn on the sheet: the cell where a chart put there starts. */
+  sheetSpot?: { sheetId: string; r: number; c: number };
 }) {
   const t = useT();
   const charts = useCharts(documentId);
@@ -79,6 +81,12 @@ export function ChartsManager({ documentId, sources, onFullscreen }: {
               <strong>{c.title || t("charts.untitled")}</strong> <span className="muted">{t(`charts.type.${c.type}` as MessageKey)}</span>
             </button>
             {onFullscreen && c.id ? <Button onClick={() => onFullscreen(c.id!)}>{t("charts.fullscreen")}</Button> : null}
+            {sheetSpot && c.id ? (
+              <Button onClick={() => {
+                const placement = c.placement ? null : { sheet_id: sheetSpot.sheetId, r: sheetSpot.r, c: sheetSpot.c, dx: 0, dy: 0, w: 480, h: 300 };
+                void updateChart(c.id!, { ...c, placement }).then(refresh);
+              }}>{c.placement ? t("sheetobj.removeFromSheet") : t("sheetobj.putOnSheet")}</Button>
+            ) : null}
             {opened === c.id && !mode ? <OneChart spec={c} onEdit={() => setMode({ kind: "edit", spec: c })} onDeleted={refresh} /> : null}
           </li>
         ))}

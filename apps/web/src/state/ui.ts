@@ -10,7 +10,8 @@ export interface Toast {
 export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | null;
 
 /** A suggested task: the operation panel opens on it with its parameters already filled in. */
-export interface OpSeed { type: string; params: Record<string, unknown> }
+/** `range` (optional): the cells the operation reads, instead of the current selection. */
+export interface OpSeed { type: string; params: Record<string, unknown>; range?: { r0: number; c0: number; r1: number; c1: number } }
 
 interface UiState {
   panel: PanelKind;

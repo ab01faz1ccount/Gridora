@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.22.0";
+export const CONTRACT_VERSION = "0.23.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -196,6 +196,8 @@ export interface ChartSpec {
   filters?: ChartFilter[]; sort?: ChartSort | null; limit?: ChartLimit | null; time?: ChartTime | null;
   /** v0.22.0: where the chart is drawn on a sheet (px); absent = only in the chart list. */
   placement?: ChartPlacement | null;
+  /** v0.23.0: part name of the xlsx chart this one was made from; that chart is then not drawn again beside it. */
+  origin?: string | null;
 }
 /** v0.22.0 */
 export interface ChartPlacement { sheet_id: string; r: number; c: number; dx: number; dy: number; w: number; h: number }
