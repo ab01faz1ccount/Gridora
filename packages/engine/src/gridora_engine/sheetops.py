@@ -8,6 +8,9 @@ and a plain reason instead of risking a file that Excel has to repair.
 * hide     a view flag; at least one sheet must stay visible.
 * move     changes the order; refused when the file has names that are bound to a sheet position.
 * add      an empty sheet at the end (or at a position).
+* copy     a new sheet with the cells (values, formulas, formats), merges, row heights, drop-down rules and the
+           frozen / right-to-left view of another one. Colour rules, header filters, drawings, comments and
+           Gridora charts are not copied. It is the same kind of sheet as an added one.
 * delete   references to it become #REF! (their old text is kept so undo restores it); the sheet itself is kept in
            memory so undo brings back everything, widths and heights included.
 
@@ -35,7 +38,7 @@ if TYPE_CHECKING:
 
 _BAD_NAME = re.compile(r"[\\/?*\[\]:]")
 _PART_PREFIXES = ("xl/charts/", "xl/pivotcache/", "xl/pivottables/", "xl/externallinks/")
-OPS = ("rename", "visible", "move", "add", "delete")
+OPS = ("rename", "visible", "move", "add", "delete", "copy")
 
 
 def _refuse(reason: str, message: str) -> GridoraEngineError:
@@ -212,6 +215,8 @@ def apply_op(eng: GridoraEngine, wb: WorkbookHandle, change: dict[str, Any]) -> 
         if op == "add":
             return _do_add(eng, state, change)
         sheet = state.sheet(str(change["sheet_id"]))
+        if op == "copy" and sheet is not None:
+            return _do_copy(eng, state, sheet, change)
     except (KeyError, TypeError, ValueError):
         raise bad_request("sheet.bad_request", "The sheet change is not valid.") from None
     if sheet is None:
@@ -298,6 +303,65 @@ def _do_add(eng: GridoraEngine, state: WorkbookState, change: dict[str, Any]) ->
     return _delta(sid, op="add", name=name, index=index)
 
 
+def _copy_name(state: WorkbookState, base: str) -> str:
+    """"Sheet1 (2)", "Sheet1 (3)" ...: the first free name that fits Excel's 31 characters."""
+    n = 2
+    while True:
+        tail = f" ({n})"
+        name = base[: 31 - len(tail)].rstrip() + tail
+        if all(x.name.casefold() != name.casefold() for x in state.sheets):
+            return name
+        n += 1
+
+
+def _do_copy(eng: GridoraEngine, state: WorkbookState, src: SheetState, change: dict[str, Any]) -> SheetStructureDelta:
+    if len(state.sheets) >= 255:
+        raise validation_failed("sheet.too_many", "A workbook cannot have more than 255 sheets.")
+    raw = str(change.get("name") or "").strip()
+    name = check_name(state, raw) if raw else _copy_name(state, src.name)
+    at = change.get("at")
+    index = state.sheets.index(src) + 1 if at is None else int(at)
+    if not 0 <= index <= len(state.sheets):
+        raise validation_failed("sheet.out_of_range", "The new position lies outside the sheet list.")
+    _check_only_worksheets(state)
+    if index != len(state.sheets):
+        _check_position_free(state)
+    _prepare(eng, state)
+    if any(k >= 4 for k in src.fkind.values()) or src.array_ranges or src.arr1 or src.dyn:
+        raise _refuse("sheet.array_formulas", "This sheet has array formulas or data tables, so it cannot be copied yet.")
+    _unshare(eng, state, src)
+    sid = str(uuid.uuid4())  # `sheet_id` of the request is the source
+    _clone(eng, state, src, sid, name, index)
+    return _delta(sid, op="copy", source=src.id, name=name, index=index)
+
+
+def _clone(eng: GridoraEngine, state: WorkbookState, src: SheetState, sid: str, name: str, index: int) -> None:
+    new = SheetState(id=sid, name=name, index=index, store=SheetStore(state.budget), added=True,
+                     rtl=src.rtl, frozen=src.frozen)
+    _insert(state, new, index)
+    rows, cols = src.store.extent()
+    changes: list[Any] = []
+    for first, chunks in src.store.row_blocks(cols) if rows and cols else ():
+        for c, ch in enumerate(chunks):
+            if ch is None:
+                continue
+            for i in range(min(len(ch.tags), rows - first)):
+                r = first + i
+                text = src.formulas.get((r << 14) | c)
+                if ch.tags[i] or ch.styles[i] or text is not None:
+                    changes.append((r, c, (ch.tags[i], ch.vals[i], ch.styles[i], text)))
+    apply_all(new, changes)
+    new.dirty.clear()  # a made sheet is written whole; nothing here is "edited against a file"
+    new.orig.clear()
+    new.merges = list(src.merges)
+    heights = eng._row_heights(src)
+    new.row_heights = dict(heights)
+    rules = eng._validations(src, src.id)
+    new.validations = [v.model_copy(update={"ranges": [x.model_copy(update={"sheet_id": sid}) for x in v.ranges]}) for v in rules]
+    state.calc = None
+    _recalculate(eng, state)
+
+
 def _insert(state: WorkbookState, sheet: SheetState, index: int) -> None:
     state.sheets.insert(index, sheet)
     _renumber(state)
@@ -370,6 +434,14 @@ def apply_delta(eng: GridoraEngine, wb: WorkbookHandle, delta: SheetStructureDel
             else:
                 _insert(state, SheetState(id=sid, name=str(ch["name"]), index=int(ch["index"]),
                                           store=SheetStore(state.budget), added=True), int(ch["index"]))
+        elif op == "copy":
+            if inverse:
+                _remove(state, _need(state, sid))
+            else:
+                _prepare(eng, state)
+                src = _need(state, str(ch["source"]))
+                _unshare(eng, state, src)
+                _clone(eng, state, src, sid, str(ch["name"]), int(ch["index"]))
         elif op == "delete":
             _delete_again(eng, state, delta) if not inverse else _undelete(eng, state, delta)
         else:

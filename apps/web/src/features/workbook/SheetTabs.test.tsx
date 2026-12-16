@@ -46,6 +46,17 @@ describe("SheetTabs", () => {
     expect(body(write)).toEqual({ base_seq: 7, op: "rename", sheet_id: "b", name: "Spending" });
   });
 
+  it("copies a sheet under a free name and switches to the copy", async () => {
+    const { write, onSelect } = setup();
+    rightClick("Sales");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy sheet…" }));
+    const box = screen.getByRole("textbox", { name: "Sheet name" });
+    expect(box).toHaveValue("Sales (2)");
+    fireEvent.click(screen.getByRole("button", { name: "Make the copy" }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith("new"));
+    expect(body(write)).toEqual({ base_seq: 7, op: "copy", sheet_id: "a", name: "Sales (2)" });
+  });
+
   it("moves, hides, and asks before deleting", async () => {
     const { write } = setup();
     rightClick("Sales");

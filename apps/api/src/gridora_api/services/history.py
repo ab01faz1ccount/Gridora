@@ -71,6 +71,10 @@ def delta_with_sheet(delta: Delta, mapping: dict[str, str]) -> Delta:
             {**x, "sheet": mapping.get(x["sheet"], x["sheet"])} for x in change["lost"]
         ]
         delta = delta.model_copy(update={"change": change})
+    if isinstance(delta, SheetStructureDelta) and delta.change.get("source") in mapping:
+        # a sheet copy names the sheet it was made from
+        source = mapping[delta.change["source"]]
+        delta = delta.model_copy(update={"change": {**delta.change, "source": source}})
     return delta
 
 
@@ -507,13 +511,13 @@ async def apply_sheet_op(
     change: dict[str, Any] = {"type": "sheet_op", "op": req.op}
     if req.sheet_id is not None:
         change["sheet_id"] = entry.to_engine(req.sheet_id)
-    if req.op in ("rename", "add"):
+    if req.op in ("rename", "add", "copy"):
         change["name"] = req.name or ""
     if req.op == "visible":
         change["visible"] = req.visible or ""
     if req.op == "move":
         change["to"] = req.to
-    if req.op == "add":
+    if req.op in ("add", "copy"):
         change["at"] = req.to
     engine_delta = await copies.call(
         entry, cast(StructureEngine, services.engine).apply_structure_change, entry.handle, change

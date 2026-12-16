@@ -23,12 +23,20 @@ REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 _BAD_NAME = re.compile(r"[\\/?*\[\]:]")
 
 
+def _row_open(r: int, hidden: bool, height: float | None) -> bytes:
+    attrs = f' ht="{height:g}" customHeight="1"' if height is not None else ""
+    if hidden:
+        attrs += ' hidden="1"'
+    return f'<row r="{r + 1}"{attrs}>'.encode()
+
+
 def _sheet_chunks(sheet: SheetState, state: WorkbookState) -> Iterator[bytes]:
     rows, cols = sheet.store.used_size()
     dim = f"A1:{col_letters(cols - 1)}{rows}" if rows and cols else "A1"
     views = '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>' if sheet.rtl else ""
     yield f'{HDR}<worksheet {NS}><dimension ref="{dim}"/>{views}<sheetData>'.encode()
     hidden = effective_hidden(state, sheet)  # rows a header filter hides
+    heights = sheet.row_heights or {}  # custom heights in points (a copied or resized row)
     for first, chunks in sheet.store.row_blocks(cols):
         out: list[bytes] = []
         for r in range(first, min(first + CHUNK_ROWS, rows)):
@@ -40,11 +48,14 @@ def _sheet_chunks(sheet: SheetState, state: WorkbookState) -> Iterator[bytes]:
                 x = cell_xml(r, c, ch.tags[i], ch.vals[i], ch.styles[i], sheet.formulas.get((r << 14) | c), state.strings)
                 if x is not None:
                     cells.append(x)
-            if cells or r in hidden:
-                tag = f'<row r="{r + 1}" hidden="1">' if r in hidden else f'<row r="{r + 1}">'
-                out.append(tag.encode() + b"".join(cells) + b"</row>")
+            if cells or r in hidden or r in heights:
+                out.append(_row_open(r, r in hidden, heights.get(r)) + b"".join(cells) + b"</row>")
         yield b"".join(out)
-    yield b"</sheetData>" + autofilter_xml(state, sheet) + b"</worksheet>"
+    from .afxml import merge_cells_xml
+    from .dvxml import xml_of
+
+    tail = autofilter_xml(state, sheet) + merge_cells_xml(sheet.merges) + (xml_of(sheet.validations) if sheet.validations else b"")
+    yield b"</sheetData>" + tail + b"</worksheet>"
 
 
 def write_new_package(state: WorkbookState, path: Path) -> int:

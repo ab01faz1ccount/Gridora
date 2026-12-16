@@ -83,3 +83,29 @@ def test_rebuild_after_save_keeps_the_new_order(user: Session, kind: str, eapp) 
     eapp.state.copies.drop(d.wb)  # file = saved order [B, Sheet1]; replay = the rename
     assert [n for n, _ in _sheets(user, d)] == ["A", "Sheet1"]
     assert d.cells() is not None  # the original sheet still answers after the rebuild
+
+
+def test_copy_a_sheet_undo_redo_and_rebuild(user: Session, kind: str, eapp) -> None:
+    d = Doc(user, kind)
+    first = user.get(f"/api/v1/workbooks/{d.wb}").json()["data"]["sheets"][0]["id"]
+    r = _op(d, 0, op="copy", sheet_id=first, name="Kopie")
+    if kind == "stub":
+        assert r.status_code == 409
+        return
+    assert r.status_code == 200, r.text
+    copy_id = r.json()["data"]["sheet_id"]
+    assert copy_id != first
+    assert [n for n, _ in _sheets(user, d)] == ["Sheet1", "Kopie"]
+    # no name given: the engine makes "<name> (2)"
+    r2 = _op(d, 1, op="copy", sheet_id=first)
+    assert r2.status_code == 200, r2.text
+    assert [n for n, _ in _sheets(user, d)] == ["Sheet1", "Sheet1 (2)", "Kopie"]
+    assert _op(d, 2, op="copy", sheet_id=first, name="kopie").status_code in (400, 422)
+
+    eapp.state.copies.drop(d.wb)  # rebuilt from the stored file and the replayed history
+    assert [n for n, _ in _sheets(user, d)] == ["Sheet1", "Sheet1 (2)", "Kopie"]
+    for _ in range(2):
+        assert user.post(f"/api/v1/documents/{d.wb}/undo").status_code == 200
+    assert _sheets(user, d) == [("Sheet1", "visible")]
+    assert user.post(f"/api/v1/documents/{d.wb}/redo").status_code == 200
+    assert [n for n, _ in _sheets(user, d)] == ["Sheet1", "Kopie"]
