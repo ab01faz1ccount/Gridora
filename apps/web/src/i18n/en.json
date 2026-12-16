@@ -1381,5 +1381,6 @@
   "sheetobj.fullscreen": "Show full page",
   "sheetobj.removeFromSheet": "Remove from the sheet",
   "sheetobj.putOnSheet": "Show on the sheet",
-  "sheetobj.moveFailed": "The chart's place could not be saved."
+  "sheetobj.moveFailed": "The chart's place could not be saved.",
+  "validation.replacesFileRule": "These cells have another rule from the file (for example numbers or dates only). Making this replaces that rule on these cells only."
 }
