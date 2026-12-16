@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addRange, allBounds, boundsOf, fillByKey, fillTarget, inAny, inRange, navigate, single, type Dims, type Selection } from "./selection";
+import { addRange, allBounds, boundsOf, covers, deselect, fillByKey, fillTarget, inAny, inRange, navigate, single, type Dims, type Selection } from "./selection";
 
 const ltr: Dims = { rowCount: 100, colCount: 10, pageRows: 20, rtl: false };
 const rtl: Dims = { ...ltr, rtl: true };
@@ -130,5 +130,39 @@ describe("selecting several ranges with Ctrl", () => {
     const s = addRange(col(1), col(3));
     const moved = navigate(s, { key: "ArrowDown" }, { rowCount: 100, colCount: 10, pageRows: 10, rtl: false });
     expect(allBounds(moved!)).toHaveLength(1);
+  });
+});
+
+describe("taking cells out of the selection (Ctrl+click)", () => {
+  const sel = (r0: number, c0: number, r1: number, c1: number): Selection => ({ active: { r: r0, c: c0 }, anchor: { r: r0, c: c0 }, focus: { r: r1, c: c1 } });
+  const cells = (s: Selection) => {
+    const out: string[] = [];
+    for (let r = 0; r < 6; r += 1) for (let c = 0; c < 6; c += 1) if (inAny(s, r, c)) out.push(`${r}:${c}`);
+    return out;
+  };
+
+  it("takes one cell out of the middle of a range", () => {
+    const next = deselect(sel(1, 1, 3, 3), { r0: 2, r1: 2, c0: 2, c1: 2 })!;
+    expect(cells(next)).toHaveLength(8);
+    expect(inAny(next, 2, 2)).toBe(false);
+    expect(inAny(next, 1, 1)).toBe(true);
+  });
+
+  it("works across ranges kept apart and on a whole rectangle", () => {
+    const two = addRange(sel(0, 0, 1, 1), sel(3, 3, 4, 4));
+    const next = deselect(two, { r0: 1, r1: 3, c0: 1, c1: 3 })!;
+    expect(cells(next).sort()).toEqual(["0:0", "0:1", "1:0", "3:4", "4:3", "4:4"].sort());
+  });
+
+  it("leaves the selection alone when nothing would be left, and keeps the cursor inside it", () => {
+    expect(deselect(sel(2, 2, 2, 2), { r0: 2, r1: 2, c0: 2, c1: 2 })).toBeNull();
+    const next = deselect(sel(0, 0, 0, 3), { r0: 0, r1: 0, c0: 0, c1: 0 })!; // the cursor's own cell goes
+    expect(inAny(next, next.active.r, next.active.c)).toBe(true);
+    expect(deselect(sel(0, 0, 1, 1), { r0: 4, r1: 4, c0: 4, c1: 4 }) && cells(deselect(sel(0, 0, 1, 1), { r0: 4, r1: 4, c0: 4, c1: 4 })!)).toHaveLength(4);
+  });
+
+  it("knows when a whole column is selected", () => {
+    expect(covers(addRange(sel(0, 2, 2, 2), sel(3, 2, 5, 2)), { r0: 0, r1: 5, c0: 2, c1: 2 })).toBe(true);
+    expect(covers(sel(0, 2, 4, 2), { r0: 0, r1: 5, c0: 2, c1: 2 })).toBe(false);
   });
 });
