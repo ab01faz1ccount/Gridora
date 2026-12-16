@@ -410,3 +410,11 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 12px 0; }
 .kv dt { font-weight: 600; }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
+
+.fx-sec { margin-block-start: 1rem; }
+.fx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.fx-list > li { border: 1px solid var(--border, #ccc); border-radius: 8px; padding: .5rem .7rem; display: grid; gap: .25rem; }
+.fx-text { white-space: pre-wrap; }
+.gv-cmark { position: absolute; inline-size: 9px; block-size: 9px; padding: 0; border: 0; cursor: pointer; z-index: 5;
+  background: linear-gradient(to bottom left, #d9480f 50%, transparent 50%); }
+[dir="rtl"] .gv-cmark { background: linear-gradient(to bottom right, #d9480f 50%, transparent 50%); }

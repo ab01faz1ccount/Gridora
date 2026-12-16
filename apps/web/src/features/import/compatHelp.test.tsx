@@ -24,7 +24,7 @@ beforeEach(() => { usePrefs.setState({ digits: "latin", locale: "en" }); useUi.s
 describe("what the file contains, explained", () => {
   it("explains each part in plain words, with its count, and keeps the engine's text under it", () => {
     render(<CompatPanel report={REPORT} onClose={() => undefined} />);
-    expect(screen.getByText(/The Excel pivot table stays in the file/)).toBeInTheDocument();
+    expect(screen.getByText(/The Excel pivot table is outlined on the sheet/)).toBeInTheDocument();
     expect(screen.getByText(/Merged cells are drawn in the grid/)).toBeInTheDocument();
     expect(screen.getByText("2 ×")).toBeInTheDocument();
     expect(screen.getByText("2 pivot table part(s) are kept but not shown")).toBeInTheDocument();

@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from .models import (
     Cell, CellEdit, CellValue, CellWindow, ChartData, ChartProfile, ColumnarRange, ChartSpec, CompatibilityReport, DataTable,
     Delta, Operation, OperationDescriptor, OperationResult, Pipeline, PreviewResult, Range,
-    AuditResult, CellExplanation, ConditionalFormat, ConditionalLook, SheetMetaDelta, SheetObjects, Validation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
+    AuditResult, CellExplanation, ConditionalFormat, ConditionalLook, FileExtras, SheetMetaDelta, SheetObjects, Validation, SheetLayout, StyleInfo, SuggestionRequest, SuggestionResult, Target, Tool, UnmergePlan, ValidationError, Window,
     Workbook,
 )
 
@@ -228,6 +228,13 @@ class FormulaAuditor(Protocol):
     """Optional engine extension (v0.14.0): look for silent mistakes in a sheet's formulas. Read only."""
 
     def audit_sheet(self, wb: WorkbookHandle, sheet_id: str) -> AuditResult: ...
+
+
+@runtime_checkable
+class FileExtrasEngine(Protocol):
+    """Optional engine extension (v0.24.0): the comments and external links an opened xlsx file carries."""
+
+    def get_file_extras(self, wb: WorkbookHandle) -> FileExtras: ...
 
 
 @runtime_checkable

@@ -7,7 +7,7 @@ export interface Toast {
   text: string;
 }
 
-export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | null;
+export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | "fileextras" | null;
 
 /** A suggested task: the operation panel opens on it with its parameters already filled in. */
 /** `range` (optional): the cells the operation reads, instead of the current selection. */
@@ -25,6 +25,9 @@ interface UiState {
   /** The function the library opens on (set from the hub's search) */
   functionPick: string | null;
   setFunctionPick: (id: string | null) => void;
+  /** A place to go to (maybe on another sheet): the page switches the sheet, the sheet view scrolls there once. */
+  jump: { sheetId: string; r: number; c: number } | null;
+  setJump: (j: { sheetId: string; r: number; c: number } | null) => void;
   opSeed: OpSeed | null;
   setOpSeed: (s: OpSeed | null) => void;
   implementation: Implementation;
@@ -45,6 +48,8 @@ export const useUi = create<UiState>((set) => ({
   setPanel: (panel) => set({ panel }),
   functionPick: null,
   setFunctionPick: (functionPick) => set({ functionPick }),
+  jump: null,
+  setJump: (jump) => set({ jump }),
   opSeed: null,
   setOpSeed: (opSeed) => set({ opSeed }),
   implementation: {},
