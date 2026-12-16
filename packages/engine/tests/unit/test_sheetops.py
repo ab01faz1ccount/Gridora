@@ -86,7 +86,7 @@ def test_move_changes_order_and_exports(tmp_path):
     eng, h, wb = book(tmp_path)
     _s1, s2 = wb.sheets
     d = op(eng, h, op="move", sheet_id=s2.id, to=0)
-    assert [s.name for s in eng.get_workbook(h).sheets] == ["برگه ۲", "Sheet1"] if hasattr(eng, "get_workbook") else True
+    assert [s.name for s in eng._state(h).sheets] == ["برگه ۲", "Sheet1"] if hasattr(eng, "get_workbook") else True
     h2, wb2, _ = reopen(eng, tmp_path, h)
     assert [s.name for s in wb2.sheets] == ["برگه ۲", "Sheet1"]
     assert formulas(eng, h2, wb2.sheets[1].id)[(0, 1)] == "='برگه ۲'!A1+A1"  # formulas follow the sheet by name
@@ -186,3 +186,63 @@ def test_csv_workbook_exports_the_new_list(tmp_path):
     _h2, wb2, _ = eng.import_xlsx(out)
     assert [s.name for s in wb2.sheets] == ["Sheet1", "Two"]
     assert d.sheet_id
+
+
+def test_copy_makes_a_new_sheet_with_the_same_cells_and_survives_export(tmp_path):
+    eng, h, wb = book(tmp_path)
+    s1 = wb.sheets[0]
+    d = op(eng, h, op="copy", sheet_id=s1.id)
+    assert d.change["name"] == "Sheet1 (2)" and d.change["index"] == 1 and d.change["source"] == s1.id
+    new = d.sheet_id
+    assert new != s1.id
+    assert formulas(eng, h, new) == formulas(eng, h, s1.id) == {(0, 1): "='برگه ۲'!A1+A1", (1, 0): "=SUM('برگه ۲'!A1:A3)"}
+    a = eng.get_cells(h, s1.id, Window(row0=0, col0=0, rows=2, cols=2))
+    b = eng.get_cells(h, new, Window(row0=0, col0=0, rows=2, cols=2))
+    assert [(c.r, c.c, c.d) for c in a.cells] == [(c.r, c.c, c.d) for c in b.cells]
+    # the copy is its own sheet: editing it leaves the source alone
+    eng.apply_cell_edits(h, new, [__import__("gridora_contracts.models", fromlist=["CellEdit"]).CellEdit(r=0, c=0, value={"k": "num", "n": 99})])
+    assert eng.get_cells(h, s1.id, Window(row0=0, col0=0, rows=1, cols=1)).cells[0].v.n == 5
+    h2, wb2, _out = reopen(eng, tmp_path, h)
+    assert [s.name for s in wb2.sheets] == ["Sheet1", "Sheet1 (2)", "برگه ۲"]
+    assert formulas(eng, h2, wb2.sheets[1].id)[(1, 0)] == "=SUM('برگه ۲'!A1:A3)"
+
+
+def test_copy_undo_redo_and_replay(tmp_path):
+    eng, h, wb = book(tmp_path)
+    d = op(eng, h, op="copy", sheet_id=wb.sheets[0].id, name="Backup", at=2)
+    assert d.change["index"] == 2
+    eng.apply_delta(h, d, inverse=True)
+    assert [s.name for s in eng._state(h).sheets] == ["Sheet1", "برگه ۲"]
+    eng.apply_delta(h, d, inverse=False)  # redo, and what a rebuilt working copy replays
+    assert [s.name for s in eng._state(h).sheets] == ["Sheet1", "برگه ۲", "Backup"]
+    assert formulas(eng, h, d.sheet_id) == {(0, 1): "='برگه ۲'!A1+A1", (1, 0): "=SUM('برگه ۲'!A1:A3)"}
+
+
+def test_copy_carries_merges_row_heights_and_rules_into_the_export(tmp_path):
+    from gridora_contracts.models import Range, Validation
+
+    eng, h, wb = book(tmp_path)
+    s1 = wb.sheets[0]
+    eng.merge_cells(h, s1.id, Range(sheet_id=s1.id, r0=3, c0=0, r1=3, c1=1), False)
+    eng.set_row_heights(h, s1.id, [1], 30.0)
+    eng.set_validations(h, s1.id, [Validation(ranges=[Range(sheet_id=s1.id, r0=0, c0=2, r1=5, c1=2)], kind="list", items=["a", "b"])])
+    new = op(eng, h, op="copy", sheet_id=s1.id).sheet_id
+    assert [(m.r0, m.c0, m.r1, m.c1) for m in eng.get_merges(h, new)] == [(3, 0, 3, 1)]
+    assert eng.get_row_heights(h, new) == {1: 30.0}
+    rules = eng.get_validations(h, new)
+    assert rules[0].items == ["a", "b"] and rules[0].ranges[0].sheet_id == new
+    h2, wb2, _out = reopen(eng, tmp_path, h)
+    copy = wb2.sheets[1]
+    assert [(m.r0, m.c0, m.r1, m.c1) for m in eng.get_merges(h2, copy.id)] == [(3, 0, 3, 1)]
+    assert eng.get_row_heights(h2, copy.id) == {1: 30.0}
+    assert eng.get_validations(h2, copy.id)[0].items == ["a", "b"]
+
+
+def test_copy_name_rules(tmp_path):
+    eng, h, wb = book(tmp_path)
+    with pytest.raises(GridoraEngineError) as e:
+        op(eng, h, op="copy", sheet_id=wb.sheets[0].id, name="برگه ۲")
+    assert e.value.reason == "sheet.name_taken"
+    first = op(eng, h, op="copy", sheet_id=wb.sheets[0].id)
+    second = op(eng, h, op="copy", sheet_id=wb.sheets[0].id)
+    assert (first.change["name"], second.change["name"]) == ("Sheet1 (2)", "Sheet1 (3)")

@@ -1420,5 +1420,10 @@
   "emptySheet.type": "Start typing",
   "emptySheet.tools": "See ready-made actions",
   "emptySheet.import": "Import an Excel file",
-  "emptySheet.close": "Close"
+  "emptySheet.close": "Close",
+  "sheet.copy": "Copy sheet…",
+  "sheet.copyTitle": "Copy sheet",
+  "sheet.copyHint": "A new sheet is made next to this one with the same cells, formulas, formats, merges, row heights and drop-down lists. Colour rules, charts, text boxes and notes are not copied. “Undo” (Ctrl+Z) takes it back.",
+  "sheet.copyApply": "Make the copy",
+  "history.sheet_copy": "Copy a sheet"
 }

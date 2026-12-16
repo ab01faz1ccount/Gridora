@@ -10,7 +10,7 @@ import { useUi } from "@/state/ui";
 import type { WorkbookEditor } from "@/grid/editing";
 import { SheetDeletePanel, SheetNamePanel } from "./SheetPanels";
 
-type Dialog = { kind: "rename" | "delete"; sheet: SheetMeta } | null;
+type Dialog = { kind: "rename" | "delete" | "copy"; sheet: SheetMeta } | null;
 type Open = { x: number; y: number; label: string; entries: MenuEntry[] } | null;
 
 export function SheetTabs({ sheets, activeId, editor, onSelect, extraEntries }: {
@@ -39,10 +39,20 @@ export function SheetTabs({ sheets, activeId, editor, onSelect, extraEntries }: 
   };
   const add = () => { void run({ op: "add", name: freeName() }).then((id) => { if (id) onSelect(id); }, () => undefined); };
 
+  /** "Sheet1 (2)": the first free name, within Excel's 31 characters */
+  const copyName = (from: string) => {
+    const taken = new Set(sheets.map((s) => s.name.toLowerCase()));
+    for (let n = 2; ; n += 1) {
+      const tail = ` (${n})`;
+      const name = from.slice(0, 31 - tail.length).trimEnd() + tail;
+      if (!taken.has(name.toLowerCase())) return name;
+    }
+  };
   const entriesFor = (s: SheetMeta): MenuEntry[] => {
     const at = sheets.findIndex((x) => x.id === s.id);
     return [
       { kind: "item", id: "rename", label: t("sheet.rename"), onSelect: () => setDialog({ kind: "rename", sheet: s }) },
+      { kind: "item", id: "copy", label: t("sheet.copy"), onSelect: () => setDialog({ kind: "copy", sheet: s }) },
       { kind: "item", id: "before", label: t("sheet.moveBefore"), disabled: at <= 0, onSelect: () => { void run({ op: "move", sheet_id: s.id, to: at - 1 }).catch(() => undefined); } },
       { kind: "item", id: "after", label: t("sheet.moveAfter"), disabled: at >= sheets.length - 1, onSelect: () => { void run({ op: "move", sheet_id: s.id, to: at + 1 }).catch(() => undefined); } },
       { kind: "item", id: "hide", label: t("sheet.hide"), disabled: visible.length < 2, onSelect: () => { void run({ op: "visible", sheet_id: s.id, visible: "hidden" }).catch(() => undefined); } },
@@ -94,6 +104,12 @@ export function SheetTabs({ sheets, activeId, editor, onSelect, extraEntries }: 
         <PanelModal label={t("sheet.renameTitle")} onClose={() => setDialog(null)}>
           <SheetNamePanel current={dialog.sheet.name} onClose={() => setDialog(null)}
             onApply={(name) => run({ op: "rename", sheet_id: dialog.sheet.id, name }).then(() => undefined)} />
+        </PanelModal>
+      ) : null}
+      {dialog?.kind === "copy" ? (
+        <PanelModal label={t("sheet.copyTitle")} onClose={() => setDialog(null)}>
+          <SheetNamePanel copy current={copyName(dialog.sheet.name)} onClose={() => setDialog(null)}
+            onApply={(name) => run({ op: "copy", sheet_id: dialog.sheet.id, name }).then((id) => { if (id) onSelect(id); })} />
         </PanelModal>
       ) : null}
       {dialog?.kind === "delete" ? (

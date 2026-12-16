@@ -60,6 +60,16 @@ def follow(row: WorkbookRow, delta: SheetStructureDelta, *, undo: bool) -> None:
                 "id": sid, "name": ch["name"], "index": int(ch["index"]), "visible": "visible",
                 "row_count": 0, "col_count": 0, "frozen": None, "rtl": False,
             })
+    elif op == "copy":
+        if undo and here is not None:
+            sheets.pop(here)
+        elif not undo:
+            src = next((x for x in sheets if x["id"] == ch.get("source")), {})
+            sheets.insert(int(ch["index"]), {
+                "id": sid, "name": ch["name"], "index": int(ch["index"]), "visible": "visible",
+                "row_count": src.get("row_count", 0), "col_count": src.get("col_count", 0),
+                "frozen": src.get("frozen"), "rtl": bool(src.get("rtl")),
+            })
     elif op == "delete":
         if not undo and here is not None:
             sheets.pop(here)

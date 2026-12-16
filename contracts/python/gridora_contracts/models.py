@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.24.0"
+CONTRACT_VERSION = "0.25.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -1129,11 +1129,11 @@ class SheetOpRequest(_Base):  # v0.18.0
     """Change the sheet list: one undoable history entry. `sheet_id` is needed by every op but `add`."""
 
     base_seq: int
-    op: Literal["rename", "visible", "move", "add", "delete"]
+    op: Literal["rename", "visible", "move", "add", "delete", "copy"]  # copy: v0.25.0
     sheet_id: Optional[str] = None
-    name: Optional[str] = Field(default=None, max_length=64)  # rename, add
+    name: Optional[str] = Field(default=None, max_length=64)  # rename, add, copy (empty: "<name> (2)")
     visible: Optional[Literal["visible", "hidden"]] = None  # visible
-    to: Optional[int] = Field(default=None, ge=0, le=254)  # move: new 0-based position; add: where to put it (default: last)
+    to: Optional[int] = Field(default=None, ge=0, le=254)  # move: new 0-based position; add: where to put it (default: last); copy: where (default: right after the source)
 
 
 class CellEditRequest(_Base):
