@@ -1381,5 +1381,6 @@
   "sheetobj.fullscreen": "نمایش در صفحهٔ کامل",
   "sheetobj.removeFromSheet": "برداشتن از شیت",
   "sheetobj.putOnSheet": "نمایش روی شیت",
-  "sheetobj.moveFailed": "جای نمودار ذخیره نشد."
+  "sheetobj.moveFailed": "جای نمودار ذخیره نشد.",
+  "validation.replacesFileRule": "روی این خانه‌ها یک قاعدهٔ دیگر از فایل (مثلاً فقط عدد یا تاریخ) هست. با ساختن این، آن قاعده فقط روی همین خانه‌ها برداشته و جایگزین می‌شود."
 }

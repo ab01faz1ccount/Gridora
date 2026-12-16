@@ -37,6 +37,7 @@ export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Prop
     r1: wholeCols && !wholeRows ? MAX_ROW : bounds.r1,
     c1: wholeRows && !wholeCols ? MAX_COL : bounds.c1,
   };
+  const replaces = rules.some((v) => !v.editable && v.ranges.some((x) => x.r0 <= range.r1 && x.r1 >= range.r0 && x.c0 <= range.c1 && x.c1 >= range.c0));
   const label = bounds.r0 === bounds.r1 && bounds.c0 === bounds.c1
     ? cellAddress(bounds.r0, bounds.c0) : `${cellAddress(bounds.r0, bounds.c0)}:${cellAddress(bounds.r1, bounds.c1)}`;
   const run = (rule: Validation | null) => {
@@ -62,6 +63,7 @@ export function ValidationPanel({ sheet, bounds, rules, onApply, onClose }: Prop
         <Button role="tab" aria-selected={mode === "list"} onClick={() => setMode("list")}>{t("validation.modeList")}</Button>
         <Button role="tab" aria-selected={mode === "check"} onClick={() => setMode("check")}>{t("validation.modeCheck")}</Button>
       </div>
+      {replaces ? <p className="muted" role="note">{t("validation.replacesFileRule")}</p> : null}
       {mode === "check" ? (
         <>
           <p className="muted">{t("validation.checkHint", { range: label })}</p>

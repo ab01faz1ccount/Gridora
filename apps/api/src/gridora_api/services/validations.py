@@ -1,8 +1,8 @@
 """Data validation (drop-down lists) of a sheet, as one undoable history entry (contract 0.15.0).
 
 A cell has at most one rule, so making a list on a range first cuts that range out of the rules
-that already cover it. Rules the app cannot edit (numbers between, custom formulas ...) are kept
-untouched; a new list may not overlap them.
+that already cover it, including rules the app cannot edit (numbers between, custom formulas ...),
+as Excel does: their other cells are kept untouched.
 """
 
 from __future__ import annotations
@@ -109,8 +109,7 @@ async def apply_validation(
         if not any(_meets(_rect(x), hole) for x in rule.ranges):
             kept.append(rule)
             continue
-        if not rule.editable and req.validation is not None:
-            raise _conflict("validation.overlaps_locked")
+        # a rule of the file the app cannot edit (number, date, ...) is replaced here, as in Excel
         pieces = [p for x in rule.ranges for p in _subtract(_rect(x), hole)]
         if pieces:
             kept.append(
