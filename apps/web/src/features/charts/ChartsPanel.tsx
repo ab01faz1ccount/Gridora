@@ -1,5 +1,6 @@
 // Charts of a workbook or a Data Table (docs/UX_SPEC.md F7): make one with the Chart Builder (from the selected
 // cells when there are some), look at it, edit it, delete it. The server computes the numbers; the browser only draws.
+import { EmptyState } from "@/components/Feedback";
 import type { ChartSpec, SheetMeta } from "@contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -72,7 +73,7 @@ export function ChartsManager({ documentId, sources, onFullscreen, sheetSpot }: 
         <p className="muted">{t("charts.needRange")}</p>
       )}
       {charts.isError ? <p role="alert">{t("charts.loadError")}</p> : null}
-      {charts.data?.length === 0 && !mode ? <p className="muted">{t("charts.none")}</p> : null}
+      {charts.data?.length === 0 && !mode ? <EmptyState icon="charts" title={t("charts.none")} hint={t("empty.chartsHint")} /> : null}
       <ul className="op-list">
         {(charts.data ?? []).map((c) => (
           <li key={c.id} className="op-item">

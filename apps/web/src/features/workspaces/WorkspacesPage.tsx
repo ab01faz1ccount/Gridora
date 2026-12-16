@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/Feedback";
 import type { Workspace } from "@contracts";
 import { useState, type FormEvent } from "react";
 import { errorKey } from "@/api/errors";
@@ -69,7 +70,7 @@ export function WorkspacesPage() {
           <Button onClick={() => void list.refetch()}>{t("common.retry")}</Button>
         </p>
       ) : null}
-      {list.data && list.data.length === 0 ? <p className="muted">{t("workspaces.empty")}</p> : null}
+      {list.data && list.data.length === 0 ? <EmptyState icon="home" title={t("workspaces.empty")} hint={t("empty.workspacesHint")} /> : null}
       {list.data && list.data.length > 0 ? (
         <ul className="ws-list" aria-label={t("workspaces.listLabel")}>
           {list.data.map((w) => (

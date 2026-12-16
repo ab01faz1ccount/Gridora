@@ -1,5 +1,6 @@
 /** Named versions of the file's history: name the current moment ("before cleaning"), go back to one as a new undoable
  *  step, or forget the name. Going back never rewrites anything: Undo gives the later state back. */
+import { EmptyState } from "@/components/Feedback";
 import type { VersionMark } from "@contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -51,7 +52,7 @@ export function VersionsSection({ documentId, onRestore }: Props) {
           onKeyDown={(e) => { if (e.key === "Enter" && name.trim()) add.mutate(name); }} />
         <Button onClick={() => add.mutate(name)} disabled={!name.trim() || add.isPending}>{t("versions.save")}</Button>
       </div>
-      {q.isSuccess && q.data.length === 0 ? <p className="muted">{t("versions.empty")}</p> : null}
+      {q.isSuccess && q.data.length === 0 ? <EmptyState icon="history" title={t("versions.empty")} hint={t("empty.versionsHint")} /> : null}
       <ul className="op-list">
         {(q.data ?? []).map((v) => (
           <li key={v.id}>

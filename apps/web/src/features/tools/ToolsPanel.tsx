@@ -1,4 +1,5 @@
 // Saved tools (docs/UX_SPEC.md F7): run a tool someone built from a pipeline on the selected range.
+import { EmptyState } from "@/components/Feedback";
 import type { SheetMeta, Tool } from "@contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
@@ -41,7 +42,7 @@ export function ToolsPanel({ workbookId, sheet, bounds, editor, cache, onClose }
         <p className="muted">{t("tools.help")}</p>
         <DraftBox onSaved={() => void qc.invalidateQueries({ queryKey: ["tools"] })} />
         {tools.isError ? <p role="alert">{t("tools.loadError")}</p> : null}
-        {tools.data?.length === 0 ? <p className="muted">{t("tools.none")}</p> : null}
+        {tools.data?.length === 0 ? <EmptyState icon="tools" title={t("tools.none")} hint={t("empty.toolsHint")} /> : null}
         <ul className="op-list">
           {(tools.data ?? []).map((tool) => (
             <li key={tool.id} className="op-item">

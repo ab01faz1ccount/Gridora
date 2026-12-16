@@ -1,5 +1,6 @@
 // Data Tables of the workspace (docs/UX_SPEC.md F5): make one from the selected range, look at its
 // rows, put it back into a sheet (one undo step), download it as CSV.
+import { EmptyState } from "@/components/Feedback";
 import type { DataTable, SheetMeta, TablePreview, TableRows } from "@contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -42,7 +43,7 @@ export function TablesPanel({ workspaceId, workbookId, sheet, bounds, active, ed
         <Button variant="primary" onClick={() => setMaking(true)}>{t("tables.new")}</Button>
       )}
       {tables.isError ? <p role="alert">{t("tables.loadError")}</p> : null}
-      {tables.data?.length === 0 && !making ? <p className="muted">{t("tables.none")}</p> : null}
+      {tables.data?.length === 0 && !making ? <EmptyState icon="tables" title={t("tables.none")} hint={t("empty.tablesHint")} /> : null}
       <ul className="op-list">
         {(tables.data ?? []).map((tb) => (
           <li key={tb.id} className="op-item">

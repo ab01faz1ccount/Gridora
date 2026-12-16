@@ -1,4 +1,5 @@
 // "Price from a link": every cell of the sheet that gets its price from a web address, with one button to update them all.
+import { EmptyState } from "@/components/Feedback";
 import type { SheetMeta } from "@contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -64,7 +65,7 @@ export function PricePanel({ editor, sheet, links, onClose }: Props) {
       <div className="op-row">
         <Button variant="primary" onClick={() => void update()} disabled={busy || list.length === 0}>{busy ? t("price.updating") : t("price.update")}</Button>
       </div>
-      {list.length === 0 ? <p className="muted">{t("price.none")}</p> : (
+      {list.length === 0 ? <EmptyState icon="fx" title={t("price.none")} hint={t("empty.priceHint")} /> : (
         <ul className="price-list">
           {list.map((l) => (
             <li key={`${l.r}:${l.c}`}>

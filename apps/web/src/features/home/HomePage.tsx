@@ -7,6 +7,7 @@ import { openFile } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { useTools } from "@/api/panels";
 import { Button } from "@/components/Button";
+import { EmptyState, Skeleton } from "@/components/Feedback";
 import { Dialog } from "@/components/Dialog";
 import { ImportCard } from "@/features/import/ImportCard";
 import { formatSize } from "@/features/import/format";
@@ -166,11 +167,23 @@ export function HomePage() {
       ) : null}
 
       <h2 className="home-heading">{t("home.recent")}</h2>
-      {loading ? <p className="muted">{t("common.loading")}</p> : null}
-      {failed ? (
+            {failed ? (
         <p role="alert">{t("home.loadFailed")} <Button onClick={refetch}>{t("common.retry")}</Button></p>
       ) : null}
-      {!loading && !failed && recent.length === 0 ? <p className="empty-state">{t("home.empty")}</p> : null}
+      {loading ? (
+        <ul className="file-grid" aria-hidden="true">
+          {[0, 1, 2].map((i) => <li key={i} className="file-card"><Skeleton block="88px" /></li>)}
+        </ul>
+      ) : null}
+      {!loading && !failed && recent.length === 0 ? (
+        <EmptyState icon="tables" title={t("home.emptyTitle")} hint={t("home.empty")}
+          action={(
+            <div className="op-row">
+              <Button variant="primary" onClick={() => setNaming(t("newFile.defaultName"))}>{t("home.new")}</Button>
+              <Button onClick={() => input.current?.click()}>{t("home.import")}</Button>
+            </div>
+          )} />
+      ) : null}
       {recent.length > 0 ? (
         <ul className="file-grid" aria-label={t("home.recent")}>
           {recent.map((r) => (
