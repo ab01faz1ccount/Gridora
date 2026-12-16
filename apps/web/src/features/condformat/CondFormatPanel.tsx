@@ -1,4 +1,5 @@
 /** Colour rules: put one on the selected cells (or take the rules off them). One undoable step each. */
+import { EmptyState } from "@/components/Feedback";
 import type { ConditionalFormat, SheetMeta } from "@contracts";
 import { useState } from "react";
 import { Button } from "@/components/Button";
@@ -61,7 +62,7 @@ export function CondFormatPanel({ sheet, bounds, rules, onApply, onClose }: Prop
         <Button onClick={() => run(null)} disabled={busy || !editable}>{t("condformat.remove")}</Button>
       </div>
       <h3>{t("condformat.rules")}</h3>
-      {rules.length === 0 ? <p className="muted">{t("condformat.none")}</p> : (
+      {rules.length === 0 ? <EmptyState icon="condformat" title={t("condformat.none")} hint={t("empty.condformatHint")} /> : (
         <ul className="condformat-rules">
           {rules.map((r, i) => {
             const d = describe(r);

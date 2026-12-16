@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/Feedback";
 import type { CompatibilityReport, CompatItem } from "@contracts";
 import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
@@ -20,7 +21,7 @@ export function CompatPanel({ report, onClose }: { report: CompatibilityReport; 
         <h2 id="compat-title">{t("compat.title")}</h2>
         <Button onClick={onClose} aria-label={t("compat.close")}>{t("shell.panelClose")}</Button>
       </header>
-      {report.items.length === 0 ? <p className="muted">{t("compat.empty")}</p> : null}
+      {report.items.length === 0 ? <EmptyState icon="report" title={t("compat.empty")} hint={t("empty.compatHint")} /> : null}
       {ORDER.map((status) => {
         const items = report.items.filter((i) => i.status === status);
         if (items.length === 0) return null;

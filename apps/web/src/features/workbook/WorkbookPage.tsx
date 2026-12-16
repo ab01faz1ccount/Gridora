@@ -6,6 +6,7 @@ import { errorKey } from "@/api/errors";
 import { useWorkbook } from "@/api/hooks";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
+import { EmptySheetHint } from "./EmptySheetHint";
 import { Icon } from "@/components/Icon";
 import { PanelModal } from "@/components/PanelModal";
 import { Grid, type GridContext, type GridHandle } from "@/grid/Grid";
@@ -479,7 +480,9 @@ function WorkbookView({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const [hintClosed, setHintClosed] = useState(false);
   const commit = (r: number, c: number, text: string) => {
+    setHintClosed(true);
     const rule = listRuleAt(rules, r, c);
     if (rule && rule.show_error !== false && r === active.r && c === active.c && !allowed(rule, listOptions, text)) {
       push("error", refusal(rule, t("validation.default")));
@@ -820,6 +823,10 @@ function WorkbookView({
         ) : null}
       </div>
       <div className="wbs-grid gv-host">
+        {sheet.row_count === 0 && !hintClosed ? (
+          <EmptySheetHint onType={() => { setHintClosed(true); gridRef.current?.goTo(0, 0); gridRef.current?.focus(); }}
+            onTools={() => setHub(true)} onImport={() => navigate("/home")} onClose={() => setHintClosed(true)} />
+        ) : null}
         <Grid assist={assist} onContextRequest={onGridContext} source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
           onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}

@@ -1,4 +1,5 @@
 /** Share a read-only link: make one (the secret is shown once), see the live ones, stop one. */
+import { EmptyState } from "@/components/Feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createShare, listShares, revokeShare } from "@/api/panels";
@@ -55,7 +56,7 @@ export function SharePanel({ workbookId, onClose }: { workbookId: string; onClos
         </div>
       ) : null}
       <h3>{t("share.live")}</h3>
-      {(links.data ?? []).length === 0 ? <p className="muted">{t("share.none")}</p> : (
+      {(links.data ?? []).length === 0 ? <EmptyState icon="export" title={t("share.none")} hint={t("empty.shareHint")} /> : (
         <ul className="share-links">
           {(links.data ?? []).map((l) => (
             <li key={l.id}>
