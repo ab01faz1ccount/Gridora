@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.23.0"
+CONTRACT_VERSION = "0.24.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -1284,3 +1284,22 @@ class SheetObjects(_Base):
     sheet_id: str
     charts: list[ExcelChart] = Field(default_factory=list)
     pivots: list[ExcelPivot] = Field(default_factory=list)
+
+
+# ------------------------------------------------ comments and links the file carries (v0.24.0) ----
+class FileComment(_Base):
+    """v0.24.0: a comment of the opened xlsx file on one cell (as the file has it; read only)."""
+
+    sheet_id: str
+    r: int = Field(ge=0)
+    c: int = Field(ge=0)
+    author: str = ""
+    text: str
+    threaded: bool = False  # a conversation (the first message, then the replies) rather than a single note
+
+
+class FileExtras(_Base):
+    """v0.24.0: what the opened xlsx file carries that is shown to the person but not edited."""
+
+    comments: list[FileComment] = Field(default_factory=list)
+    external_links: list[str] = Field(default_factory=list)  # the workbooks it links to (never followed)

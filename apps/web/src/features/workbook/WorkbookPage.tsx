@@ -21,6 +21,8 @@ import type { MessageKey } from "@/i18n";
 import { ContextMenu, type MenuEntry } from "@/components/ContextMenu";
 import { useOpLabels } from "@/features/operations/useOpLabels";
 import { cellMenu, columnMenu, excelChartMenu, myChartMenu, rowMenu, sheetMenu, textBoxMenu } from "./contextMenus";
+import { FileExtrasPanel } from "@/features/fileextras/FileExtrasPanel";
+import { useFileExtras } from "@/features/fileextras/api";
 import { ChartLayer } from "@/features/sheetobjects/ChartLayer";
 import { PivotInfo } from "@/features/sheetobjects/PivotInfo";
 import { rebuild } from "@/features/sheetobjects/pivot";
@@ -121,6 +123,9 @@ export function WorkbookPage({ id }: { id: string }) {
     [wb.data],
   );
   const sheet = visible.find((s) => s.id === sheetId) ?? visible[0];
+  const jump = useUi((x) => x.jump);
+  const extras = useFileExtras(id, Boolean(wb.data?.compat));
+  if (jump && jump.sheetId !== sheet?.id && visible.some((v) => v.id === jump.sheetId)) setSheetId(jump.sheetId); // a "go there" from another sheet switches to it
   const source = useMemo(
     () => (sheet ? sheetDataSource(id, sheet.id, sheet.row_count, sheet.col_count) : null),
     [id, sheet],
@@ -160,6 +165,12 @@ export function WorkbookPage({ id }: { id: string }) {
       {panel === "report" && report ? (
         <PanelModal label={t("shell.report")} onClose={() => setPanel(null)}>
           <CompatPanel report={report} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "fileextras" ? (
+        <PanelModal label={t("fx.title")} onClose={() => setPanel(null)}>
+          <FileExtrasPanel extras={extras} names={wb.data.defined_names ?? []} sheets={wb.data.sheets} report={report}
+            onGo={(sid, r, c) => { setPanel(null); useUi.getState().setJump({ sheetId: sid, r, c }); }} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "history" ? (
@@ -228,6 +239,14 @@ function WorkbookView({
   const [typingReq, setTypingReq] = useState<{ id: string; n: number } | null>(null);
   const opCatalog = useOpLabels();
   const gridRef = useRef<GridHandle>(null);
+  const jumpTo = useUi((st) => st.jump);
+  useEffect(() => {
+    if (!jumpTo || jumpTo.sheetId !== sheet.id) return;
+    gridRef.current?.goTo(jumpTo.r, jumpTo.c);
+    useUi.getState().setJump(null);
+  }, [jumpTo, sheet.id]);
+  const fileExtras = useFileExtras(editor.workbookId, hasReport);
+  const sheetComments = useMemo(() => fileExtras.comments.filter((c) => c.sheet_id === sheet.id), [fileExtras, sheet.id]);
   // Ctrl+F (by physical key, so also on a Persian layout) opens Find instead of the browser's own
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -493,7 +512,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -532,7 +551,7 @@ function WorkbookView({
     print: panelTask("print", t("shell.print")),
     prices: panelTask("prices", t("shell.prices")),
     tools: panelTask("tools", t("shell.tools")),
-    ...(hasReport ? { report: panelTask("report", t("shell.report")) } : {}),
+    ...(hasReport ? { report: panelTask("report", t("shell.report")), fileextras: panelTask("fileextras", t("shell.fileextras")) } : {}),
   };
 
   const openOp = (type: string) => {
@@ -814,6 +833,14 @@ function WorkbookView({
             <ChartLayer excel={shownExcel} mine={placedHere} pivots={objects.pivots} rtl={sheet.rtl} locate={locate} version={version}
               selected={chartSel} onSelect={(id) => { setChartSel(id); setBoxSel(null); }} onContext={onChartContext}
               onMove={(spec, pl) => moveChart(spec, pl)} onPivot={setPivotOpen} />
+            {sheetComments.map((cm) => {
+              const at = locate(cm.r, cm.c + 1);
+              return at ? (
+                <button key={`${cm.r}:${cm.c}`} type="button" className="gv-cmark" aria-label={t("fx.comments")}
+                  title={`${cm.author ? `${cm.author}: ` : ""}${cm.text}`}
+                  style={{ insetBlockStart: at.top, insetInlineStart: at.start - 9 }} onClick={() => setPanel("fileextras")} />
+              ) : null;
+            })}
             <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes}
               onContext={onBoxContext} typingRequest={typingReq} />
             </>

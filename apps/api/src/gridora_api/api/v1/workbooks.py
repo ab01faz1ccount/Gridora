@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from gridora_contracts import (
     ConditionalFormatEngine,
+    FileExtrasEngine,
     FormulaAuditor,
     FormulaExplainer,
     MergeEngine,
@@ -25,7 +27,9 @@ from gridora_contracts.models import (
     DateColumn,
     DateColumns,
     ErrorDetail,
+    ExcelChartSource,
     ExportRequest,
+    FileExtras,
     FileRecord,
     FillRequest,
     FindMatch,
@@ -35,6 +39,7 @@ from gridora_contracts.models import (
     Job,
     MergeList,
     MergeRequest,
+    Range,
     SetCalendarRequest,
     SetConditionalFormatRequest,
     SetRowHeightsRequest,
@@ -521,6 +526,41 @@ async def list_merges(
     return ok(request, MergeList(total=len(found), ranges=public))
 
 
+def _public_objects(found: SheetObjects, pub: Callable[[str], str], sheet_id: str) -> SheetObjects:
+    """The engine's sheet ids in the objects, replaced by the ids the app uses."""
+
+    def rng(x: Range) -> Range:
+        return x.model_copy(update={"sheet_id": pub(x.sheet_id)})
+
+    def src(x: ExcelChartSource | None) -> ExcelChartSource | None:
+        return x.model_copy(update={"range": rng(x.range)}) if x else None
+
+    charts = [
+        c.model_copy(update={"sheet_id": pub(c.sheet_id), "source": src(c.source)})
+        for c in found.charts
+    ]
+    pivots = [
+        p.model_copy(update={"sheet_id": pub(p.sheet_id), "location": rng(p.location)})
+        for p in found.pivots
+    ]
+    return SheetObjects(sheet_id=sheet_id, charts=charts, pivots=pivots)
+
+
+@router.get("/workbooks/{id}/file-extras", response_model=Envelope[FileExtras])
+async def file_extras(id: str, request: Request, ctx: Ctx, db: Db) -> Envelope[FileExtras]:
+    """The comments and external links the opened file carries (read only)."""
+    st = request.app.state
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if not isinstance(st.services.engine, FileExtrasEngine):
+        return ok(request, FileExtras())
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    found = await st.copies.call(entry, st.services.engine.get_file_extras, entry.handle)
+    fixed = [c.model_copy(update={"sheet_id": entry.to_public(c.sheet_id)}) for c in found.comments]
+    return ok(request, found.model_copy(update={"comments": fixed}))
+
+
 @router.get("/workbooks/{id}/sheets/{sheet_id}/objects", response_model=Envelope[SheetObjects])
 async def sheet_objects(
     id: str,
@@ -542,7 +582,7 @@ async def sheet_objects(
     found = await st.copies.call(
         entry, st.services.engine.get_sheet_objects, entry.handle, entry.to_engine(sheet_id)
     )
-    return ok(request, found.model_copy(update={"sheet_id": sheet_id}))
+    return ok(request, _public_objects(found, entry.to_public, sheet_id))
 
 
 @router.post("/workbooks/{id}/sheets/{sheet_id}/merge", response_model=Envelope[CellsChangedResult])

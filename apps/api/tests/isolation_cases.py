@@ -269,6 +269,9 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/merges"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/merges"
     ),
+    ("GET", "/api/v1/workbooks/{id}/file-extras"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/file-extras"
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/objects"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/objects"
     ),

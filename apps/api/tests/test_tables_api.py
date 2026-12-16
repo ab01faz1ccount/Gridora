@@ -1782,3 +1782,46 @@ def test_the_charts_of_the_file_are_listed_with_live_values(tuser: Session) -> N
     none = tuser.get(f"/api/v1/workbooks/{plain.wb}/sheets/{plain.sheet}/objects").json()["data"]
     assert none["charts"] == [] and none["pivots"] == []
     assert tuser.get(f"/api/v1/workbooks/{d.wb}/sheets/nope/objects").status_code == 404
+
+
+def test_the_comments_of_the_file_are_listed(tuser: Session) -> None:
+    import io
+    import zipfile
+
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    pkg = "http://schemas.openxmlformats.org/package/2006/relationships"
+    hdr = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    src = zipfile.ZipFile(io.BytesIO(_merged_xlsx()))
+    parts = {n: src.read(n) for n in src.namelist()}
+    sheet = parts["xl/worksheets/sheet1.xml"].decode().replace(
+        "</worksheet>", f'<legacyDrawing xmlns:r="{rel}" r:id="rId1"/></worksheet>'
+    )
+    parts["xl/worksheets/sheet1.xml"] = sheet.encode()
+    parts["xl/worksheets/_rels/sheet1.xml.rels"] = (
+        f'{hdr}<Relationships xmlns="{pkg}"><Relationship Id="rId1" Type="{rel}/comments" '
+        'Target="../comments1.xml"/></Relationships>'
+    ).encode()
+    parts["xl/comments1.xml"] = (
+        f'{hdr}<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<authors><author>Sara</author></authors><commentList><comment ref="B3" authorId="0">'
+        "<text><t>Check this</t></text></comment></commentList></comments>"
+    ).encode()
+    ct = parts["[Content_Types].xml"].decode().replace(
+        "</Types>",
+        '<Override PartName="/xl/comments1.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"/></Types>',
+    )
+    parts["[Content_Types].xml"] = ct.encode()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    d = Doc(tuser, "real", buf.getvalue(), "c.xlsx")
+    got = tuser.get(f"/api/v1/workbooks/{d.wb}/file-extras").json()["data"]
+    assert got["external_links"] == []
+    c = got["comments"][0]
+    where = (c["r"], c["c"], c["sheet_id"])
+    assert where == (2, 1, d.sheet)
+    assert (c["author"], c["text"]) == ("Sara", "Check this")
+    plain = Doc(tuser, "real", _merged_xlsx(), "m.xlsx")
+    assert tuser.get(f"/api/v1/workbooks/{plain.wb}/file-extras").json()["data"]["comments"] == []

@@ -23,6 +23,8 @@ from gridora_contracts.models import (
     ConditionalFormat,
     ConditionalLook,
     Delta,
+    FileComment,
+    FileExtras,
     NumValue,
     Range,
     SheetMetaDelta,
@@ -268,6 +270,22 @@ class GridoraEngine:
         sheet = self._merge_sheet(wb, sheet_id)
         rules = self._cond_formats(wb, sheet, sheet_id)
         return look_for_window(self, wb, sheet_id, rules, row0, col0, rows, cols)
+
+    # ------------------------------------------------------------- comments and links of the file (v0.24.0)
+    def get_file_extras(self, wb: WorkbookHandle) -> FileExtras:
+        """The comments and external links the opened file carries (never changed; positions are the file's own)."""
+        from .xlsx.extras import external_links, sheet_comments
+
+        state = self._state(wb)
+        if state.package is None:
+            return FileExtras()
+        found: list[FileComment] = []
+        for sheet in state.sheets:
+            if not sheet.part_name:
+                continue
+            for x in sheet_comments(state.package, sheet.part_name):
+                found.append(FileComment(sheet_id=sheet.id, **x))
+        return FileExtras(comments=found, external_links=external_links(state.package))
 
     # ---------------------------------------------------------------- charts and pivots in the file (v0.22.0)
     def get_sheet_objects(self, wb: WorkbookHandle, sheet_id: str) -> SheetObjects:
