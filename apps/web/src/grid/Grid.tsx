@@ -37,8 +37,7 @@ import {
   type Axis,
 } from "./geometry";
 import {
-  addRange, allBounds, boundsOf, fillByKey, fillTarget, inAny, navigate, single, type FillPlan, type Pos, type RangeBounds, type Selection,
-} from "./selection";
+  addRange, allBounds, boundsOf, covers, deselect, fillByKey, fillTarget, inAny, navigate, single, type FillPlan, type Pos, type RangeBounds, type Selection } from "./selection";
 import { cellRaw } from "./summary";
 import { pasteEdits, toTsv } from "./clipboard";
 import type { CellEdit } from "@contracts";
@@ -434,6 +433,8 @@ export function Grid({
 
   // fill handle: drag the square at the corner of the selection over the cells to fill
   const [fillPlan, setFillPlan] = useState<FillPlan | null>(null);
+  /** Ctrl+drag that takes cells out of the selection: what was selected before and where it began */
+  const cutRef = useRef<{ base: Selection; from: Pos } | null>(null);
   const fillRef = useRef<{ source: RangeBounds; plan: FillPlan | null } | null>(null);
   const startFill = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -754,6 +755,7 @@ export function Grid({
   };
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("[data-fill-handle]")) return;
+    cutRef.current = null;
     longPressed.current = false; // a new press: a browser that sent no contextmenu event after the last long touch must not swallow this one
     if (e.button === 2) return; // the menu's own business: do not move the selection before it has looked at it
     startLongPress(e);
@@ -761,7 +763,12 @@ export function Grid({
     const hdr = (e.target as HTMLElement).closest<HTMLElement>("[data-hdr-c],[data-hdr-r]");
     if (hdr) {
       scrollerRef.current?.focus({ preventScroll: true });
-      if (e.ctrlKey || e.metaKey) update(addRange(sel, headerSelection(hdr, null))); // another column or row, kept apart
+      if (e.ctrlKey || e.metaKey) {
+        const whole = headerSelection(hdr, null);
+        const b = boundsOf(whole);
+        // Ctrl on a column or row that is already selected takes it out; otherwise it is added, kept apart
+        update((covers(sel, b) ? deselect(sel, b) : null) ?? addRange(sel, whole));
+      }
       else update(headerSelection(hdr, e.shiftKey ? sel : null));
       return;
     }
@@ -769,8 +776,14 @@ export function Grid({
     if (!target) return;
     const p = { r: Number(target.dataset.r), c: Number(target.dataset.c) };
     scrollerRef.current?.focus({ preventScroll: true });
-    if (e.ctrlKey || e.metaKey) update(addRange(sel, single(p)));
-    else if (e.shiftKey) update({ ...sel, focus: p });
+    if (e.ctrlKey || e.metaKey) {
+      if (inAny(sel, p.r, p.c)) {
+        // Ctrl on a selected cell takes it out (dragging on takes the whole rectangle out)
+        cutRef.current = { base: sel, from: p };
+        const rest = deselect(sel, { r0: p.r, r1: p.r, c0: p.c, c1: p.c });
+        if (rest) update(rest);
+      } else update(addRange(sel, single(p)));
+    } else if (e.shiftKey) update({ ...sel, focus: p });
     else update(single(p));
   };
   /** Selection for a click on a header: the whole column or row; with `from`, extended from its anchor. */
@@ -799,6 +812,13 @@ export function Grid({
     }
     const target = (e.target as HTMLElement).closest<HTMLElement>("[data-r]");
     if (!target) return;
+    if (cutRef.current && (e.ctrlKey || e.metaKey)) {
+      const { base, from } = cutRef.current;
+      const to = { r: Number(target.dataset.r), c: Number(target.dataset.c) };
+      const cut = { r0: Math.min(from.r, to.r), r1: Math.max(from.r, to.r), c0: Math.min(from.c, to.c), c1: Math.max(from.c, to.c) };
+      update(deselect(base, cut) ?? base);
+      return;
+    }
     if (fillRef.current) {
       const plan = fillTarget(fillRef.current.source, { r: Number(target.dataset.r), c: Number(target.dataset.c) });
       fillRef.current.plan = plan;

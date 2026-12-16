@@ -86,6 +86,37 @@ export const allBounds = (sel: Selection): RangeBounds[] => [...(sel.extra ?? []
 export const addRange = (sel: Selection, next: Selection): Selection => ({ ...next, extra: allBounds(sel) });
 export const inAny = (sel: Selection, r: number, c: number): boolean => allBounds(sel).some((b) => inRange(b, r, c));
 
+/** What is left of `b` when `cut` is taken out: up to four rectangles. */
+const without = (b: RangeBounds, cut: RangeBounds): RangeBounds[] => {
+  if (cut.r1 < b.r0 || cut.r0 > b.r1 || cut.c1 < b.c0 || cut.c0 > b.c1) return [b];
+  const out: RangeBounds[] = [];
+  if (cut.r0 > b.r0) out.push({ ...b, r1: cut.r0 - 1 });
+  if (cut.r1 < b.r1) out.push({ ...b, r0: cut.r1 + 1 });
+  const r0 = Math.max(b.r0, cut.r0);
+  const r1 = Math.min(b.r1, cut.r1);
+  if (cut.c0 > b.c0) out.push({ r0, r1, c0: b.c0, c1: cut.c0 - 1 });
+  if (cut.c1 < b.c1) out.push({ r0, r1, c0: cut.c1 + 1, c1: b.c1 });
+  return out;
+};
+
+/** True when every cell of `area` is selected. */
+export const covers = (sel: Selection, area: RangeBounds): boolean =>
+  allBounds(sel).reduce<RangeBounds[]>((left, b) => left.flatMap((x) => without(x, b)), [area]).length === 0;
+
+/**
+ * Ctrl+click (or Ctrl+drag) on selected cells: take `cut` out of the selection, like Ctrl+click on a selected
+ * item in a file list. Null when nothing would be left (the selection stays as it was).
+ */
+export function deselect(sel: Selection, cut: RangeBounds): Selection | null {
+  const rest = allBounds(sel).flatMap((b) => without(b, cut));
+  if (rest.length === 0) return null;
+  // the range holding the cursor goes last, so the cursor stays inside the "current" range
+  const at = rest.findIndex((b) => inRange(b, sel.active.r, sel.active.c));
+  const cur = rest.splice(at >= 0 ? at : rest.length - 1, 1)[0]!;
+  const active = at >= 0 ? sel.active : { r: cur.r0, c: cur.c0 };
+  return { active, anchor: { r: cur.r0, c: cur.c0 }, focus: { r: cur.r1, c: cur.c1 }, ...(rest.length ? { extra: rest } : {}) };
+}
+
 export type FillDir = "down" | "up" | "right" | "left";
 export interface FillPlan {
   dir: FillDir;
