@@ -57,6 +57,7 @@ const REASONS: Record<string, MessageKey> = {
   "edit.formulas_unsupported": "error.reason.formulas_unsupported",
   "edit.protected_formula_cell": "error.reason.protected_formula_cell",
   "edit.out_of_range": "error.reason.out_of_range",
+  "edit.formula_syntax": "error.reason.edit_formula_syntax",
   "sheet.bad_name": "error.reason.sheet_bad_name",
   "sheet.name_taken": "error.reason.sheet_name_taken",
   "sheet.same_name": "error.reason.sheet_same",
