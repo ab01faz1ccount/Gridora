@@ -312,6 +312,7 @@ def _patch_sheet_list(model: PackageModel, parts: list[Part], state: WorkbookSta
     from ..package.parts import Part as NewPart
     from ..xlsx.newpackage import _sheet_chunks
     from .textenc import xml_escape
+    from .workbookxml import R_NS
 
     wb_name = model.workbook_part
     rels_name = model.actual_name(rels_name_for(wb_name)) or rels_name_for(wb_name)
@@ -338,6 +339,11 @@ def _patch_sheet_list(model: PackageModel, parts: list[Part], state: WorkbookSta
     used_ids = {int(v[0]) for v in by_part.values() if v[0].isdigit()}
     used_rids = set(rels)
     used_names = {p.name.casefold() for p in parts}
+    # openpyxl-style files declare the relationship prefix on each <sheet>, not on the root: declare it again where
+    # we write the attribute, or the rewritten list is not well-formed XML
+    root_tag = re.search(rb"<(?:\w+:)?workbook\b[^>]*>", wb)
+    declared = root_tag is not None and f"xmlns:{rid_prefix}=".encode() in root_tag.group(0)
+    ns_decl = "" if declared else f' xmlns:{rid_prefix}="{R_NS}"'
     elems: list[bytes] = []
     new_rels: list[bytes] = []
     new_types: list[bytes] = []
@@ -366,7 +372,7 @@ def _patch_sheet_list(model: PackageModel, parts: list[Part], state: WorkbookSta
         else:
             sid, rid = by_part[sheet.part_name]
         st = {"hidden": ' state="hidden"', "very_hidden": ' state="veryHidden"'}.get(sheet.visible, "")
-        elems.append(f'<{prefix}sheet name="{xml_escape(sheet.name)}" sheetId="{sid}"{st} {rid_prefix}:id="{rid}"/>'.encode())
+        elems.append(f'<{prefix}sheet name="{xml_escape(sheet.name)}" sheetId="{sid}"{st}{ns_decl} {rid_prefix}:id="{rid}"/>'.encode())
     out = wb[: m.start()] + m.group(1) + b"".join(elems) + m.group(3) + wb[m.end():]
     out = re.sub(rb'(<(?:\w+:)?workbookView\b[^>]*?)\s(?:activeTab|firstSheet)="\d+"', rb"\1", out)
     out = re.sub(rb'(<(?:\w+:)?workbookView\b[^>]*?)\s(?:activeTab|firstSheet)="\d+"', rb"\1", out)
