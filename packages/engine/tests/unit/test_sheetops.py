@@ -246,3 +246,33 @@ def test_copy_name_rules(tmp_path):
     first = op(eng, h, op="copy", sheet_id=wb.sheets[0].id)
     second = op(eng, h, op="copy", sheet_id=wb.sheets[0].id)
     assert (first.change["name"], second.change["name"]) == ("Sheet1 (2)", "Sheet1 (3)")
+
+
+def test_a_sheet_added_to_an_openpyxl_style_file_exports_well_formed_xml(tmp_path):
+    """openpyxl declares xmlns:r on every <sheet>, not on the root; the rewritten list must declare it too."""
+    import re
+    import zipfile
+    from xml.dom import minidom
+
+    src = make_xlsx(tmp_path / "x.xlsx", sheet_doc(S1))
+    styled = tmp_path / "styled.xlsx"
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(styled, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/workbook.xml":
+                text = data.decode()
+                ns = ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+                text = text.replace(ns, "", 1).replace("<sheet ", f"<sheet{ns} ")
+                data = text.encode()
+            zout.writestr(item, data)
+    eng = create_engine({})
+    h, _wb, _ = eng.import_xlsx(styled)
+    op(eng, h, op="add", name="New")
+    out = tmp_path / "out.xlsx"
+    eng.export_xlsx(h, out)
+    with zipfile.ZipFile(out) as z:
+        xml = z.read("xl/workbook.xml").decode()
+    minidom.parseString(xml)  # raises when a prefix is not declared
+    assert len(re.findall(r"<sheet\b", xml)) == 3
+    _h2, wb2, _ = eng.import_xlsx(out)
+    assert len(wb2.sheets) == 3
