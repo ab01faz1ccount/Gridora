@@ -209,7 +209,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   text-overflow: ellipsis; line-height: 25px; border-inline-end: 1px solid var(--border);
   border-block-end: 1px solid var(--border); }
 .gv-num { text-align: end; font-variant-numeric: tabular-nums; }
-.gv-err { color: var(--danger); text-align: center; direction: ltr; }
+.gv-err { color: var(--danger); text-align: center; }
 .gv-bool { text-align: center; }
 .gv-loading { background: repeating-linear-gradient(90deg, transparent 0 8px, var(--bg) 8px 16px); }
 .gv-failed { background: var(--warn-bg); }

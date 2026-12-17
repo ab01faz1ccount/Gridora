@@ -1425,5 +1425,6 @@
   "sheet.copyTitle": "Copy sheet",
   "sheet.copyHint": "A new sheet is made next to this one with the same cells, formulas, formats, merges, row heights and drop-down lists. Colour rules, charts, text boxes and notes are not copied. “Undo” (Ctrl+Z) takes it back.",
   "sheet.copyApply": "Make the copy",
-  "history.sheet_copy": "Copy a sheet"
+  "history.sheet_copy": "Copy a sheet",
+  "error.reason.edit_formula_syntax": "The formula is incomplete or not written correctly (for example a bracket is not closed). To add up numbers without writing a formula, use the “AutoSum” button in the toolbar."
 }

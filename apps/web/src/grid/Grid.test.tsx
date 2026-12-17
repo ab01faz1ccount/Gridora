@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { Cell } from "@contracts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -98,7 +100,7 @@ describe("Grid rendering", () => {
       },
     });
     render(<Grid source={src} rtl={false} viewport={VIEW} />);
-    await waitFor(() => expect(screen.getByText("#DIV/0!")).toHaveClass("gv-err"));
+    await waitFor(() => expect(screen.getByText("#DIV/0!").closest(".gv-cell")).toHaveClass("gv-err"));
     expect(cellEls().find((e) => e.dataset.c === "2")?.textContent).toContain("2026");
     reloadPrefs();
   });
@@ -609,5 +611,13 @@ describe("Grid with rows hidden by a filter", () => {
     expect(btns[1]).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(btns[0]!);
     expect(onOpen).toHaveBeenCalledWith(0, expect.anything());
+  });
+});
+
+describe("error cells", () => {
+  it("do not flip the cell's own direction, so an error stays inside its column in a right-to-left sheet", () => {
+    const css = readFileSync(resolve(__dirname, "../styles/app.css"), "utf8");
+    const rule = css.split("\n").find((l) => l.startsWith(".gv-err")) ?? "";
+    expect(rule).not.toMatch(/direction/); // direction on a positioned cell moves its inline-start to the other side
   });
 });

@@ -283,7 +283,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
       aria-busy={p.loading || undefined} className={cls}
       style={{ ...p.look, top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: p.h ?? ROW_H }}
       data-r={p.r} data-c={p.c}>
-      {p.kind === "str" ? <bdi>{p.text}</bdi> : p.text}
+      {p.kind === "str" ? <bdi>{p.text}</bdi> : p.kind === "err" ? <bdi dir="ltr">{p.text}</bdi> : p.text}
     </div>
   );
 });
