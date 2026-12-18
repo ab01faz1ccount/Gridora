@@ -76,7 +76,9 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
         formulas_total = sum(_formula_cells(s) for s in state.sheets)
         if formulas_total:
             _formula_findings(state, hits)
-            if _set_full_calc(model, parts):
+            # Excel would recompute Jalali/Hijri date formulas as Gregorian and silently change the dates, so
+            # when such formulas exist the saved results are kept and the report says so.
+            if "formula.calendar_mode" not in hits and _set_full_calc(model, parts):
                 _add(hits, "xlsx.full_calc_on_load_set")
         if (_formulas_changed(edited) or state.sheets_dirty) and _drop_calc_chain(model, parts):
             _add(hits, "xlsx.calc_chain_dropped")
@@ -100,6 +102,7 @@ _DATE_FUNCS = frozenset({"YEAR", "MONTH", "DAY", "DATE", "EDATE", "EOMONTH", "DA
 
 
 def _formula_findings(state: WorkbookState, hits: dict[str, Hit]) -> None:
+    """Fills `hits`; the caller reads hits["formula.calendar_mode"] to decide about fullCalcOnLoad."""
     calc = state.calc
     if calc is None or not calc.built:
         return

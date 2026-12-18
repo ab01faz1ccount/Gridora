@@ -137,7 +137,7 @@ _XLSX = (
             "{count} formula cell(s) are part of a circular reference; their saved results were kept.",
             tests=("test_circular_formulas_are_reported",)),
     Feature("formula.calendar_mode", "partial", "date functions follow the workbook calendar",
-            "{count} formula(s) use date functions while the calendar is not Gregorian: YEAR, MONTH, DAY, DATE, EDATE, EOMONTH, DATEDIF, DATEVALUE and TEXT read and write dates in that calendar, so results differ from Excel's Gregorian results.",
+            "{count} formula(s) use date functions while the calendar is not Gregorian: YEAR, MONTH, DAY, DATE, EDATE, EOMONTH, DATEDIF, DATEVALUE and TEXT read and write dates in that calendar, so Excel would compute different dates. The saved results are kept and Excel is not asked to recalculate; they change if a cell they depend on is edited in Excel.",
             tests=("test_calendar_mode_is_reported_for_date_formulas",)),
     Feature("xlsx.full_calc_on_load_set", "partial", "fullCalcOnLoad set in workbook.xml",
             "Excel is asked to recalculate all formulas when it opens the exported file.",
