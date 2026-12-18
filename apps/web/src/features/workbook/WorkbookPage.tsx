@@ -775,7 +775,7 @@ function WorkbookView({
       ) : null}
       {panel === "charts" ? (
         <PanelModal label={t("charts.title")} onClose={() => setPanel(null)} wide>
-          <ChartsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} onClose={() => setPanel(null)} />
+          <ChartsPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} cache={cache} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "tables" ? (

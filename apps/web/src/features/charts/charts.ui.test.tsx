@@ -141,3 +141,12 @@ describe("chart page", () => {
     expect(window.location.pathname).toBe(`/workbooks/${WB}`);
   });
 });
+
+describe("workbookSources with a title above the table", () => {
+  it("the whole-sheet source starts at the table's header row, not at the title", async () => {
+    const { workbookSources } = await import("./ChartsPanel");
+    const out = workbookSources(SHEET, { r0: 0, c0: 0, r1: 0, c1: 0 }, (k) => k, 2);
+    const whole = out.find((s) => s.id === "sheet")!;
+    expect((whole.source as { range: { r0: number } }).range.r0).toBe(2);
+  });
+});
