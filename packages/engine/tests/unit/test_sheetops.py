@@ -276,3 +276,22 @@ def test_a_sheet_added_to_an_openpyxl_style_file_exports_well_formed_xml(tmp_pat
     assert len(re.findall(r"<sheet\b", xml)) == 3
     _h2, wb2, _ = eng.import_xlsx(out)
     assert len(wb2.sheets) == 3
+
+
+def test_a_chart_only_blocks_the_rename_of_the_sheet_it_names(tmp_path):
+    import zipfile
+
+    from support import write_zip
+
+    path = make_xlsx(tmp_path / "c.xlsx", sheet_doc(S1))
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    parts["xl/charts/chart1.xml"] = "<c:f>'برگه ۲'!$A$1:$A$3</c:f>".encode()
+    write_zip(tmp_path / "ch.xlsx", parts)
+    eng = create_engine({})
+    h, wb, _ = eng.import_xlsx(tmp_path / "ch.xlsx")
+    with pytest.raises(GridoraEngineError) as e:
+        op(eng, h, op="rename", sheet_id=wb.sheets[1].id, name="Other")
+    assert e.value.reason == "sheet.charts_or_links"
+    added = op(eng, h, op="add", name="Fresh").sheet_id
+    op(eng, h, op="rename", sheet_id=added, name="Fresh two")  # nothing points at it: fine
