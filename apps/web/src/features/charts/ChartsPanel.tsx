@@ -3,12 +3,14 @@
 import { EmptyState } from "@/components/Feedback";
 import type { ChartSpec, SheetMeta } from "@contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { errorKey } from "@/api/errors";
 import { deleteChart, updateChart, useChartData, useCharts } from "@/api/panels";
 import { navigate } from "@/app/router";
 import { Button } from "@/components/Button";
+import type { BlockCache } from "@/grid/block-cache";
 import { columnLetters } from "@/grid/geometry";
+import { tableTop } from "@/features/operations/columns";
 import type { RangeBounds } from "@/grid/selection";
 import { useT, type MessageKey } from "@/i18n";
 import { ChartBuilder, type SourceChoice } from "./ChartBuilder";
@@ -17,7 +19,9 @@ import { ChartView } from "./ChartView";
 const MAX_SHEET_CELLS = 1_000_000;
 
 /** What a workbook chart can read: the selected cells (when it is more than one cell) and the whole sheet. */
-export function workbookSources(sheet: SheetMeta, bounds: RangeBounds, t: (k: MessageKey, p?: Record<string, string>) => string): SourceChoice[] {
+export function workbookSources(
+  sheet: SheetMeta, bounds: RangeBounds, t: (k: MessageKey, p?: Record<string, string>) => string, top = 0,
+): SourceChoice[] {
   const out: SourceChoice[] = [];
   const range = (b: RangeBounds) => ({ sheet_id: sheet.id, r0: b.r0, c0: b.c0, r1: b.r1, c1: b.c1 });
   if (bounds.r1 > bounds.r0 && bounds.c1 > bounds.c0) {
@@ -25,16 +29,25 @@ export function workbookSources(sheet: SheetMeta, bounds: RangeBounds, t: (k: Me
     out.push({ id: "selection", label: t("charts.source.selection", { range: label }), source: { kind: "sheet_range", range: range(bounds) } });
   }
   if (sheet.row_count >= 2 && sheet.col_count >= 2 && sheet.row_count * sheet.col_count <= MAX_SHEET_CELLS) {
-    out.push({ id: "sheet", label: t("charts.source.sheet"), source: { kind: "sheet_range", range: range({ r0: 0, c0: 0, r1: sheet.row_count - 1, c1: sheet.col_count - 1 }) } });
+    out.push({ id: "sheet", label: t("charts.source.sheet"), source: { kind: "sheet_range", range: range({ r0: Math.min(top, sheet.row_count - 2), c0: 0, r1: sheet.row_count - 1, c1: sheet.col_count - 1 }) } });
   }
   return out;
 }
 
-export function ChartsPanel({ workbookId, sheet, bounds, onClose }: {
+const NO_SUBSCRIBE = () => () => undefined;
+
+export function ChartsPanel({ workbookId, sheet, bounds, onClose, cache }: {
   workbookId: string; sheet: SheetMeta; bounds: RangeBounds; onClose: () => void;
+  /** Lets the "whole sheet" source start below a title instead of using the title as the header. */
+  cache?: BlockCache;
 }) {
   const t = useT();
-  const sources = useMemo(() => workbookSources(sheet, bounds, t), [sheet, bounds, t]);
+  const version = useSyncExternalStore(cache?.subscribe ?? NO_SUBSCRIBE, cache?.getVersion ?? (() => 0));
+  const top = useMemo(
+    () => (cache ? (void version, tableTop((r, c) => cache.getCell(r, c).cell, sheet.row_count, sheet.col_count)) : 0),
+    [cache, version, sheet.row_count, sheet.col_count],
+  );
+  const sources = useMemo(() => workbookSources(sheet, bounds, t, top), [sheet, bounds, t, top]);
   return (
     <section className="panel" aria-labelledby="charts-title">
       <header className="panel-head">
