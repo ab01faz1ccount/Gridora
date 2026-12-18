@@ -288,6 +288,10 @@ function WorkbookView({
   }, []);
 
   const active = sel.active;
+  // A context menu is built before the right-click's own selection has been rendered, so its buttons read the
+  // selection when they are pressed (a row inserted "above row 5" must not land above the row selected before).
+  const selNow = useRef(sel);
+  useEffect(() => { selNow.current = sel; });
   const rules = useValidations(editor.workbookId, sheet.id, version);
   const merges = useMerges(editor.workbookId, sheet.id, version);
   const rowHeights = useRowHeights(editor.workbookId, sheet.id, version);
@@ -351,20 +355,21 @@ function WorkbookView({
     : fr === 0 && fcols === 1 ? "col" : fr === 1 && fcols === 1 ? "both" : "custom";
   const freeze = (how: string) => {
     const [rows, cols] = how === "row" ? [1, 0] : how === "col" ? [0, 1] : how === "both" ? [1, 1]
-      : how === "here" ? [active.r, active.c] : how === "custom" ? [fr, fcols] : [0, 0];
+      : how === "here" ? [selNow.current.active.r, selNow.current.active.c] : how === "custom" ? [fr, fcols] : [0, 0];
     api.put(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/frozen`, { rows: Math.min(rows, 100), cols: Math.min(cols, 26) })
       .then(() => qc.invalidateQueries({ queryKey: ["workbook", editor.workbookId] }))
       .catch(fail);
   };
   const restructure = (how: string) => {
-    const nr = b.r1 - b.r0 + 1;
-    const nc = b.c1 - b.c0 + 1;
-    const [axis, op, at, count] = how === "insertRowAbove" ? ["row", "insert", b.r0, nr]
-      : how === "insertRowBelow" ? ["row", "insert", b.r1 + 1, nr]
-      : how === "deleteRows" ? ["row", "delete", b.r0, nr]
-      : how === "insertColLeft" ? ["col", "insert", b.c0, nc]
-      : how === "insertColRight" ? ["col", "insert", b.c1 + 1, nc]
-      : ["col", "delete", b.c0, nc];
+    const cur = boundsOf(selNow.current);
+    const nr = cur.r1 - cur.r0 + 1;
+    const nc = cur.c1 - cur.c0 + 1;
+    const [axis, op, at, count] = how === "insertRowAbove" ? ["row", "insert", cur.r0, nr]
+      : how === "insertRowBelow" ? ["row", "insert", cur.r1 + 1, nr]
+      : how === "deleteRows" ? ["row", "delete", cur.r0, nr]
+      : how === "insertColLeft" ? ["col", "insert", cur.c0, nc]
+      : how === "insertColRight" ? ["col", "insert", cur.c1 + 1, nc]
+      : ["col", "delete", cur.c0, nc];
     editor
       .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/structure`, (base_seq) => ({ base_seq, axis, op, at, count }))
       .catch(fail);
@@ -570,7 +575,7 @@ function WorkbookView({
         paste: () => {
           navigator.clipboard.readText().then((text) => gridRef.current?.paste(text)).catch(() => push("info", t("ctx.pasteFailed")));
         },
-        clear: () => clear(b),
+        clear: () => clear(boundsOf(selNow.current)),
         restructure,
         freezeHere: () => freeze("here"),
         runOp: openOp,
