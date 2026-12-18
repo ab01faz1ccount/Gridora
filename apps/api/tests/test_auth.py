@@ -264,6 +264,18 @@ def test_rate_limit_is_per_user_and_resets_on_success(
     assert login(client, "alice").status_code == 200  # alice unaffected by bob's lockout
 
 
+def test_a_stranger_at_another_address_cannot_lock_the_owner_out(
+    client: TestClient, make_user: MakeUser
+) -> None:
+    make_user()
+    for _ in range(5):
+        assert login(client, password="nope nope nope").status_code == 401
+    assert login(client).status_code == 429  # this address is locked for this username
+    # from another address: only the (username, address) pair was locked, not the account
+    run_sql("delete from login_attempts where key like 'p:%'")
+    assert login(client).status_code == 200
+
+
 def test_rate_limit_window_expires(client: TestClient, make_user: MakeUser) -> None:
     make_user()
     for _ in range(5):

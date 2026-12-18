@@ -21,6 +21,12 @@ def user_key(username: str) -> str:
     return "u:" + hashlib.sha256(username.lower().encode()).hexdigest()[:64]
 
 
+def pair_key(username: str, ip: str | None) -> str:
+    """One person at one address: 5 wrong passwords lock THAT pair, not the account for everyone."""
+    raw = username.lower() + "\0" + (ip or "unknown")
+    return "p:" + hashlib.sha256(raw.encode()).hexdigest()[:64]
+
+
 def ip_key(ip: str | None) -> str:
     return "i:" + hashlib.sha256((ip or "unknown").encode()).hexdigest()[:64]
 
@@ -34,7 +40,9 @@ class LoginLimiter:
         self, window_seconds: int, max_user: int, max_ip: int, max_register: int = 10
     ) -> None:
         self.window = timedelta(seconds=window_seconds)
-        self.limits = {"u": max_user, "i": max_ip, "r": max_register}
+        # "u" (all addresses together) is only a ceiling against a guessing attack spread over many
+        # addresses; it is much looser than "p", so a stranger cannot lock the owner out.
+        self.limits = {"p": max_user, "u": max_user * 10, "i": max_ip, "r": max_register}
 
     async def check(self, db: AsyncSession, keys: list[str]) -> None:
         now = datetime.now(UTC)
