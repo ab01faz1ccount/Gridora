@@ -201,14 +201,24 @@ export class WorkbookEditor {
     });
   }
 
-  /** Clears every cell of a range (one history entry). */
-  clear(sheetId: string, b: RangeBounds, skipRow?: (r: number) => boolean): Promise<void> {
-    const area = (b.r1 - b.r0 + 1) * (b.c1 - b.c0 + 1);
-    if (area > MAX_EDITS) return Promise.reject(new RangeError("range too large"));
+  /** Clears every cell of one range, or of several ranges picked with Ctrl (one history entry for all of them). */
+  clear(sheetId: string, b: RangeBounds | RangeBounds[], skipRow?: (r: number) => boolean): Promise<void> {
     const edits: CellEdit[] = [];
-    for (let r = b.r0; r <= b.r1; r++) {
-      if (skipRow?.(r)) continue; // rows a filter hides keep their cells
-      for (let c = b.c0; c <= b.c1; c++) edits.push({ r, c });
+    const seen = new Set<string>();
+    let area = 0;
+    for (const one of Array.isArray(b) ? b : [b]) {
+      area += (one.r1 - one.r0 + 1) * (one.c1 - one.c0 + 1);
+      if (area > MAX_EDITS) return Promise.reject(new RangeError("range too large"));
+      for (let r = one.r0; r <= one.r1; r++) {
+        if (skipRow?.(r)) continue; // rows a filter hides keep their cells
+        for (let c = one.c0; c <= one.c1; c++) {
+          const key = `${r}:${c}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            edits.push({ r, c });
+          }
+        }
+      }
     }
     return edits.length ? this.edit(sheetId, edits) : Promise.resolve();
   }

@@ -145,6 +145,15 @@ describe("WorkbookEditor", () => {
     await expect(ed.clear("s1", { r0: 0, r1: 99_999, c0: 0, c1: 0 })).rejects.toBeInstanceOf(RangeError);
   });
 
+  it("clear of several Ctrl-picked ranges is ONE request, so one undo restores them all", async () => {
+    const api = mockApi({ [HISTORY]: () => ok([]), [PATCH]: () => ok(result(1, [])) });
+    const ed = new WorkbookEditor("w1");
+    await ed.clear("s1", [{ r0: 0, r1: 0, c0: 0, c1: 0 }, { r0: 2, r1: 2, c0: 1, c1: 1 }, { r0: 0, r1: 0, c0: 0, c1: 0 }]);
+    const patches = api.calls.filter((c) => c.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect((patches[0]!.body as { edits: unknown[] }).edits).toEqual([{ r: 0, c: 0 }, { r: 2, c: 1 }]);
+  });
+
   it("calls onChanged after every successful change only", async () => {
     mockApi({ [HISTORY]: () => ok([]), [PATCH]: () => ok(result(1, [])) });
     const onChanged = vi.fn();
