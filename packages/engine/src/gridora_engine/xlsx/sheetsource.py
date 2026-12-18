@@ -280,10 +280,11 @@ def _scan(src: SheetSource, limits: ResourceLimits, deadline: Deadline) -> None:
             src.indexed = False  # data present but no rows found: odd markup (prefixes?)
     # cheap byte counts (approximate: they can over-count in crafted files)
     src.formula_count = count_bytes(mm, b"<f>") + count_bytes(mm, b"<f ")
-    # openpyxl writes <f>..</f><v /> for every formula. (A formula with no <v> at all keeps reading as
-    # empty, as before: that is how hand-made files look, and unit tests rely on it.)
+    # openpyxl writes <f>..</f><v></v> (or <v />) for every formula: those need computing on import. (A formula
+    # with no <v> element at all keeps reading as empty, as before: hand-made files look so, and tests rely on it.)
     src.noval_count = (
-        count_bytes(mm, b"</f><v/>") + count_bytes(mm, b"</f><v />") if src.formula_count else 0
+        sum(count_bytes(mm, tag) for tag in (b"</f><v/>", b"</f><v />", b"</f><v></v>"))
+        if src.formula_count else 0
     )
     src.shared_count = count_bytes(mm, b't="shared"')
     src.array_count = count_bytes(mm, b't="array"')
