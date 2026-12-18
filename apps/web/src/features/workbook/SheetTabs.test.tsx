@@ -95,6 +95,6 @@ describe("SheetTabs", () => {
     rightClick("Sales");
     fireEvent.click(screen.getByRole("menuitem", { name: "Hide sheet" }));
     await waitFor(() => expect(useUi.getState().toasts.length).toBe(1));
-    expect(useUi.getState().toasts[0]!.text).toMatch(/points at this sheet by name/);
+    expect(useUi.getState().toasts[0]!.text).toMatch(/depends on this sheet.s name/);
   });
 });
