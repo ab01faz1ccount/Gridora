@@ -73,3 +73,12 @@ def test_prod_requires_secure_cookies() -> None:
     with pytest.raises(ValidationError):
         Settings(env="prod", secure_cookies=False)
     Settings(env="dev", secure_cookies=False)  # explicit dev opt-out is allowed
+
+
+def test_production_hides_api_description_and_implementation_headers(tmp_path: Path) -> None:
+    from .conftest import fast_settings
+
+    with TestClient(create_app(fast_settings(tmp_path, env="prod"))) as c:
+        assert c.get("/api/v1/openapi.json").status_code == 404
+        r = c.get("/healthz")
+        assert "x-gridora-engine" not in r.headers and "x-gridora-dataops" not in r.headers
