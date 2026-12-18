@@ -417,7 +417,7 @@ describe("Grid editing", () => {
   it("Delete clears the whole selected range", async () => {
     const { user, onClear } = await setup();
     await user.keyboard("{Shift>}{ArrowDown}{ArrowRight}{/Shift}{Delete}");
-    expect(onClear).toHaveBeenCalledWith({ r0: 0, r1: 1, c0: 0, c1: 1 });
+    expect(onClear).toHaveBeenCalledWith([{ r0: 0, r1: 1, c0: 0, c1: 1 }]);
   });
 
   it("Ctrl+Z undoes, Ctrl+Y and Ctrl+Shift+Z redo", async () => {

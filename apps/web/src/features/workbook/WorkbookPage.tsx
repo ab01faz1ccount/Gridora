@@ -507,7 +507,7 @@ function WorkbookView({
     if (edits.length === 0) return push("info", t("auto.nothing"));
     editor.edit(sheet.id, edits.map((e) => editFor(e.r, e.c, e.text, { calendar }))).catch(fail);
   };
-  const clear = (rb: typeof b) => {
+  const clear = (rb: typeof b | (typeof b)[]) => {
     editor.clear(sheet.id, rb, hiddenRows.length ? (r) => isHiddenRow(r) : undefined).catch(fail);
   };
   const undo = () => {

@@ -119,7 +119,7 @@ export interface GridProps {
   onEdit?: (r: number, c: number, text: string) => void;
   /** Suggests function names and argument names while a formula is typed (optional) */
   assist?: FormulaAssist;
-  onClear?: (b: RangeBounds) => void;
+  onClear?: (b: RangeBounds | RangeBounds[]) => void;
   onUndo?: () => void;
   onRedo?: () => void;
   /** Pasted cells, as one change. The grid has already selected the pasted range. */
@@ -550,7 +550,7 @@ export function Grid({
       }
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
-        ranges.forEach((b) => onClear?.(b));
+        onClear?.(ranges);
         return;
       }
       if (e.key.length === 1 && !mod && !e.altKey) {
