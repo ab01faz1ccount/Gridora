@@ -18,7 +18,7 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://localhost:8000", "/healthz": "http://localhost:8000" },
   },
-  build: { sourcemap: true, target: "es2022" },
+  build: { sourcemap: false, target: "es2022" },
   test: {
     environment: "jsdom",
     globals: true,

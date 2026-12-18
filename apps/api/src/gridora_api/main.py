@@ -76,7 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Gridora API",
         version=__version__,
-        openapi_url="/api/v1/openapi.json",
+        openapi_url=None if settings.env == "prod" else "/api/v1/openapi.json",
         docs_url=None if settings.env == "prod" else "/api/v1/docs",
         redoc_url=None,
         lifespan=lifespan,
@@ -112,7 +112,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     app.add_middleware(
         RequestContextMiddleware,
-        extra_headers={
+        # which implementation answers is a development aid only: production does not announce it
+        extra_headers={}
+        if settings.env == "prod"
+        else {
             "X-Gridora-Engine": services.engine_kind,
             "X-Gridora-Dataops": services.dataops_kind,
         },
