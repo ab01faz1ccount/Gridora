@@ -1271,7 +1271,7 @@
   "error.reason.sheet_same": "The sheet is already like this.",
   "error.reason.sheet_last_visible": "At least one sheet must stay visible.",
   "error.reason.sheet_last_sheet": "A file needs at least one sheet.",
-  "error.reason.sheet_refers": "A name, chart, pivot table or rule in the file points at this sheet by name; to keep the file safe this is not possible yet.",
+  "error.reason.sheet_refers": "A chart, pivot table or rule in this file depends on this sheet's name, so it can't be renamed without breaking the file. Sheets nothing depends on can be renamed.",
   "error.reason.sheet_bound": "This file has names tied to a sheet's position (print area, filter…); moving or deleting sheets is not possible yet.",
   "error.reason.sheet_parts": "This sheet has pictures, comments, tables or links; deleting it is not possible yet.",
   "error.reason.sheet_array": "An array formula depends on this sheet; this is not possible yet.",

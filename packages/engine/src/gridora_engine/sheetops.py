@@ -96,9 +96,16 @@ def _check_named_by_others(state: WorkbookState, sheet: SheetState) -> None:
     model = state.package
     if model is None:
         return
-    if any(n.lower().startswith(_PART_PREFIXES) for n in model.by_name):
-        raise _refuse("sheet.charts_or_links", "The workbook has charts, pivot tables or external links that point at sheets by name.")
     needle = sheet.name.casefold()
+    escaped = xml_name(sheet.name).casefold()
+    for part in model.by_name:
+        if not part.lower().startswith(_PART_PREFIXES):
+            continue
+        # Only a chart / pivot table / link that actually names THIS sheet is in the way: a new or unused sheet is free.
+        text = bytes(model.read(part)).decode("utf-8", "ignore").casefold()
+        if needle in text or escaped in text:
+            raise _refuse("sheet.charts_or_links",
+                          "A chart, pivot table or external link in the file points at this sheet by name.")
     if needle in _names_region(state).decode("utf-8", "ignore").casefold():
         raise _refuse("sheet.defined_name", "A defined name refers to this sheet.")
     from .xlsx.exporter import _source_of
