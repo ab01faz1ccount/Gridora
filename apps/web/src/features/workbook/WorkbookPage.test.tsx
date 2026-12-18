@@ -370,6 +370,19 @@ describe("WorkbookPage context menus", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("'insert row above' from a row header goes above THAT row, not above what was selected before the right-click", async () => {
+    const api = withStructure();
+    const user = userEvent.setup();
+    page();
+    await ready(); // the selection is still A1
+    const hdr = document.querySelector<HTMLElement>('[data-hdr-r="4"]')!;
+    fireEvent.contextMenu(hdr, { clientX: 20, clientY: 140 });
+    const menu = await screen.findByRole("menu", { name: "Row menu" });
+    await user.click(within(menu).getByRole("menuitem", { name: catalogs.en["structure.insertRowAbove"] }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === "POST" && c.path.endsWith("/structure"))).toBe(true));
+    expect(api.calls.find((c) => c.path.endsWith("/structure"))!.body).toMatchObject({ axis: "row", op: "insert", at: 4, count: 1 });
+  });
+
   it("a right-click on a column header selects the column and offers column work only", async () => {
     withStructure();
     page();
