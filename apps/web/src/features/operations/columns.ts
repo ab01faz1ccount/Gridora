@@ -25,3 +25,28 @@ export function columnNames(width: number, hasHeader: boolean, cellAt: (i: numbe
   const raw = Array.from({ length: width }, (_, i) => (hasHeader ? headerName(cellAt(i), i) : `column_${i + 1}`));
   return dedupe(raw);
 }
+
+const SCAN_ROWS = 20;
+const SCAN_COLS = 60;
+
+const filled = (cell: Cell | undefined): boolean => {
+  const v = cell?.v;
+  return v !== undefined && !(v.k === "str" && v.s.trim() === "");
+};
+
+/**
+ * Sheets from offices often have a title (and blank rows) above the real table. When a task would start on row 1,
+ * this finds the row where the table really starts: the first row with two or more filled cells that comes after
+ * rows holding at most one. Returns 0 when the top row already looks like a table header.
+ */
+export function tableTop(cellAt: (r: number, c: number) => Cell | undefined, rows: number, cols: number): number {
+  const width = Math.min(cols, SCAN_COLS);
+  const count = (r: number): number => {
+    let n = 0;
+    for (let c = 0; c < width; c++) if (filled(cellAt(r, c))) n++;
+    return n;
+  };
+  if (count(0) >= 2) return 0;
+  for (let r = 1; r < Math.min(rows, SCAN_ROWS); r++) if (count(r) >= 2) return r;
+  return 0;
+}

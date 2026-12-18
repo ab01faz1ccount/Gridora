@@ -16,7 +16,7 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { AddToTool } from "@/features/tools/AddToTool";
 import type { Json } from "@/features/tools/toolDraft";
-import { columnNames } from "./columns";
+import { columnNames, tableTop } from "./columns";
 import { SchemaForm, type FormCtx } from "./SchemaForm";
 import { cleanValue, defaultFor, fieldPath, type Schema, type Value } from "./schemaForm";
 import { opEntries, type OpEntry } from "./searchOps";
@@ -126,8 +126,11 @@ function OperationForm({
   const [problem, setProblem] = useState<string | null>(null);
   const [settled, setSettled] = useState<{ wire: string; state: PreviewState } | null>(null);
 
-  const range = targetRange(sheet, bounds);
   const version = useSyncExternalStore(cache.subscribe, cache.getVersion);
+  const picked = targetRange(sheet, bounds);
+  // a title above the table is not part of it: the task starts where the table's header row is
+  const top = picked.r0 === 0 ? (void version, tableTop((r, c) => cache.getCell(r, c).cell, sheet.row_count, sheet.col_count)) : 0;
+  const range = top > 0 && top <= picked.r1 ? { ...picked, r0: top } : picked;
   const hasHeader = !(isObj(value) && value["has_header"] === false);
   // `version` changes when the header blocks arrive, so the pickers fill in by themselves
   const columns = (void version, columnNames(Math.min(range.c1 - range.c0 + 1, MAX_PICKER_COLUMNS), hasHeader,
