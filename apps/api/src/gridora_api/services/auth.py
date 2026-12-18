@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import Settings
 from ..core.errors import DomainError
-from ..core.ratelimit import LoginLimiter, ip_key, register_key, user_key
+from ..core.ratelimit import LoginLimiter, ip_key, pair_key, register_key, user_key
 from ..db.models import AuthSession, User
 from . import audit
 from .passwords import Hasher
@@ -199,7 +199,7 @@ async def change_password(
 ) -> None:
     """Needs the current password (a stolen session alone cannot take the account over) and ends
     every other session of the user."""
-    keys = [user_key(ctx.user.username)]
+    keys = [pair_key(ctx.user.username, ip)]
     await limiter.check(db, keys)
     if not await hasher.verify(ctx.user.password_hash, current):
         await limiter.record_failure(db, keys)
@@ -256,7 +256,7 @@ async def login(
 ) -> tuple[User, AuthSession, str]:
     """Returns (user, session, raw_token). Commits in every outcome (failures are counted)."""
     name = normalize_username(username)
-    keys = [user_key(name), ip_key(ip)]
+    keys = [pair_key(name, ip), user_key(name), ip_key(ip)]
     await limiter.check(db, keys)
 
     user = (await db.execute(select(User).where(User.username == name))).scalar_one_or_none()
