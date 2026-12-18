@@ -354,7 +354,16 @@ def test_calendar_mode_is_reported_for_date_formulas(tmp_path):
     h, wb, _ = eng.import_xlsx(_formula_wb(tmp_path, '<c r="B1"><f>YEAR(A1)</f><v>1900</v></c>'))
     eng.apply_cell_edits(h, wb.sheets[0].id, [num(0, 0, 45371)])
     assert "formula.calendar_mode" in codes(eng.export_xlsx(h, tmp_path / "o.xlsx"))
+    assert b"fullCalcOnLoad" not in _workbook_xml(tmp_path / "o.xlsx")  # Excel must not redo Jalali dates as Gregorian
     eng2 = create_engine({"calendar": "gregorian"})
     h2, wb2, _ = eng2.import_xlsx(_formula_wb(tmp_path, '<c r="B1"><f>YEAR(A1)</f><v>1900</v></c>'))
     eng2.apply_cell_edits(h2, wb2.sheets[0].id, [num(0, 0, 45371)])
     assert "formula.calendar_mode" not in codes(eng2.export_xlsx(h2, tmp_path / "o2.xlsx"))
+    assert b'fullCalcOnLoad="1"' in _workbook_xml(tmp_path / "o2.xlsx")
+
+
+def _workbook_xml(path):
+    import zipfile
+
+    with zipfile.ZipFile(path) as z:
+        return z.read("xl/workbook.xml")
