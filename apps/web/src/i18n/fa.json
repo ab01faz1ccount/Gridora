@@ -218,6 +218,7 @@
   "opPanel.back": "بازگشت به فهرست کارها",
   "opPanel.where": "محدوده‌ی انتخاب‌شده: {range}",
   "opPanel.whereWhole": "کل جدول این برگه: {range}",
+  "opPanel.widened": "برای اینکه ردیف‌ها از هم جدا نشوند، کل جدول در نظر گرفته شد، نه فقط ستونِ انتخاب‌شده.",
   "opPanel.moreOptions": "گزینه‌های بیشتر",
   "opPanel.choose": "انتخاب کنید",
   "opPanel.item": "مورد {n}",

@@ -1,6 +1,6 @@
 import type { Cell } from "@contracts";
 import { describe, expect, it } from "vitest";
-import { tableTop } from "./columns";
+import { tableColumns, tableTop } from "./columns";
 
 const grid = (rows: (string | null)[][]) => (r: number, c: number): Cell | undefined => {
   const s = rows[r]?.[c];
@@ -17,5 +17,13 @@ describe("tableTop", () => {
   });
   it("leaves a one-column sheet alone", () => {
     expect(tableTop(grid([["a"], ["b"]]), 2, 1)).toBe(0);
+  });
+});
+
+describe("tableColumns", () => {
+  it("widens a picked column to the whole header row of its table", () => {
+    const g = grid([["Name", "Salary", "City", null, "Other"]]);
+    expect(tableColumns(g, 0, 1, 1, 5)).toEqual({ c0: 0, c1: 2 });
+    expect(tableColumns(g, 0, 4, 4, 5)).toEqual({ c0: 4, c1: 4 });
   });
 });
