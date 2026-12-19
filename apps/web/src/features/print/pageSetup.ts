@@ -19,10 +19,16 @@ export interface PageSetup {
   headings: boolean;
   /** Repeat the first printed row at the top of every page. */
   repeatHeader: boolean;
+  /** Text printed at the top / bottom centre of every page (empty = nothing). */
+  headerText: string;
+  footerText: string;
+  /** "Page 3 of 7" at the bottom of every page. */
+  pageNumbers: boolean;
 }
 
 export const DEFAULT_SETUP: PageSetup = {
   paper: "A4", orientation: "auto", marginMm: 12, fit: "width", scalePct: 100, gridlines: true, headings: false, repeatHeader: true,
+  headerText: "", footerText: "", pageNumbers: false,
 };
 
 export const mmToPx = (mm: number): number => (mm * 96) / 25.4;
@@ -63,5 +69,28 @@ export function planPage(s: PageSetup, contentW: number, contentH: number): Page
   return { orientation, areaW: a.w, areaH: a.h, scale: scaleFor(orientation) };
 }
 
-/** The @page rule for a plan. */
-export const pageRule = (s: PageSetup, p: PagePlan): string => `@page { size: ${s.paper} ${p.orientation}; margin: ${Math.min(Math.max(s.marginMm, 0), 40)}mm; }`;
+/** A text as a CSS string literal (no way out of the quotes, no line breaks). */
+export const cssString = (text: string): string => `"${text.replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ")}"`;
+
+const COUNTER_STYLE = { latin: "decimal", persian: "persian", arabic: "arabic-indic" } as const;
+
+/** The @page rule for a plan, with the header, footer and page numbers as page-margin boxes. */
+export function pageRule(s: PageSetup, p: PagePlan, digits: keyof typeof COUNTER_STYLE = "latin", pageWord = "Page", ofWord = "of"): string {
+  const margin = Math.min(Math.max(s.marginMm, 0), 40);
+  const style = COUNTER_STYLE[digits];
+  const boxes: string[] = [];
+  if (s.headerText.trim()) boxes.push(`@top-center { content: ${cssString(s.headerText.trim())}; font-size: 10pt; }`);
+  const footer: string[] = [];
+  if (s.footerText.trim()) footer.push(cssString(s.footerText.trim()));
+  if (s.pageNumbers) {
+    footer.push(`${cssString(`${pageWord} `)} counter(page, ${style}) ${cssString(` ${ofWord} `)} counter(pages, ${style})`);
+  }
+  if (footer.length) {
+    // both: the text in the centre, the page number at the end side
+    if (s.footerText.trim() && s.pageNumbers) {
+      boxes.push(`@bottom-center { content: ${footer[0]}; font-size: 10pt; }`);
+      boxes.push(`@bottom-right { content: ${footer[1]}; font-size: 10pt; }`);
+    } else boxes.push(`@bottom-center { content: ${footer[0]}; font-size: 10pt; }`);
+  }
+  return `@page { size: ${s.paper} ${p.orientation}; margin: ${margin}mm; ${boxes.join(" ")} }`;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cell } from "@contracts";
-import { DEFAULT_SETUP, mmToPx, planPage, PAPER_MM } from "./pageSetup";
+import { DEFAULT_SETUP, mmToPx, pageRule, planPage, PAPER_MM } from "./pageSetup";
 import { buildSheetHtml, columnWidths, type PrintData } from "./sheetHtml";
 
 const DISPLAY = { digits: "latin", calendar: "gregorian", locale: "en", trueText: "TRUE", falseText: "FALSE" } as const;
@@ -54,5 +54,22 @@ describe("buildSheetHtml", () => {
     const long = data({}, [["a very long heading indeed", "x"]]);
     const w = columnWidths(long, DISPLAY);
     expect(w[0]!).toBeGreaterThan(w[1]!);
+  });
+});
+
+describe("header, footer and page numbers", () => {
+  const plan = planPage(DEFAULT_SETUP, 400, 300);
+  it("adds nothing by default", () => {
+    expect(pageRule(DEFAULT_SETUP, plan)).toBe("@page { size: A4 portrait; margin: 12mm;  }");
+  });
+  it("puts the header at the top and page numbers at the bottom, in the chosen digits", () => {
+    const rule = pageRule({ ...DEFAULT_SETUP, headerText: "Monthly report", pageNumbers: true }, plan, "persian", "صفحهٔ", "از");
+    expect(rule).toContain('@top-center { content: "Monthly report"');
+    expect(rule).toContain('@bottom-center { content: "صفحهٔ " counter(page, persian) " از " counter(pages, persian)');
+  });
+  it("keeps a footer text and the page number apart, and a hostile text cannot leave its quotes", () => {
+    const rule = pageRule({ ...DEFAULT_SETUP, footerText: 'a" } body { x: y\\', pageNumbers: true }, plan);
+    expect(rule).toContain("@bottom-right");
+    expect(rule).toContain('"a\\" } body { x: y\\\\"');
   });
 });
