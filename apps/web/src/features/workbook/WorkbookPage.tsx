@@ -47,6 +47,7 @@ import { fit, newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
 import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
 import { PricePanel } from "@/features/prices/PricePanel";
 import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
+import { GoalSeekPanel } from "@/features/goalseek/GoalSeekPanel";
 import { PrintPanel } from "@/features/print/PrintPanel";
 import { PickMenu } from "./PickMenu";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
@@ -523,7 +524,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -560,6 +561,7 @@ function WorkbookView({
     share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
     print: panelTask("print", t("shell.print")),
+    goalseek: panelTask("goalseek", t("shell.goalseek")),
     prices: panelTask("prices", t("shell.prices")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")), fileextras: panelTask("fileextras", t("shell.fileextras")) } : {}),
@@ -759,6 +761,12 @@ function WorkbookView({
       {askPrice ? (
         <PriceDialog pending={askPrice} editor={editor} sheet={sheet} onDone={() => setAskPrice(null)}
           onKeepText={(p) => editor.edit(sheet.id, [editFor(p.r, p.c, p.url, { calendar, asText: true })]).catch(fail)} />
+      ) : null}
+      {panel === "goalseek" ? (
+        <PanelModal label={t("goal.title")} onClose={() => setPanel(null)}>
+          <GoalSeekPanel workbookId={editor.workbookId} sheet={sheet} selected={{ r: active.r, c: active.c }}
+            onApply={(r, c, text) => editor.edit(sheet.id, [editFor(r, c, text)])} onClose={() => setPanel(null)} />
+        </PanelModal>
       ) : null}
       {panel === "print" ? (
         <PanelModal label={t("print.title")} onClose={() => setPanel(null)}>
