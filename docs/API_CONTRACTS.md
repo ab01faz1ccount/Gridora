@@ -81,6 +81,7 @@ All mutating requests require the CSRF header `X-CSRF-Token`.
 | DELETE | `/workbooks/{id}/sheets/{sheet_id}/price-links?r=&c=` | forgets the link; the cell keeps its price |
 | GET | `/workbooks/{id}/sheets/{sheet_id}/text-boxes` | returns `{boxes}`: free text laid over the sheet, anchored to a cell (`id`, `r`, `c`, `dx`, `dy`, `w`, `h`, `text`, `size`, `bold`, `color`) |
 | PUT | `/workbooks/{id}/sheets/{sheet_id}/text-boxes` | body `{boxes}` (max 100): replaces the sheet's text boxes; not part of the cell history |
+| POST | `/workbooks/{id}/goal-seek` | body `{sheet_id, target:{r,c}, goal, changing:{r,c}}`: finds the number for the changing cell that makes the formula cell reach `goal`; returns `{found, value, result, iterations}`; the sheet is left unchanged and nothing enters the history |
 | POST | `/workbooks/{id}/shares` | v0.19.0: body `CreateShareRequest` (`expires_in_days` 1-365 or null): makes a read-only link; returns `ShareCreated` with the secret `token` and `path` (`/s/<token>`) ONCE (only its SHA-256 is stored); at most 20 live links per workbook |
 | GET | `/workbooks/{id}/shares` | v0.19.0: the live links of the workbook (`ShareLink`: id, created_at, expires_at; never the secret) |
 | DELETE | `/workbooks/{id}/shares/{share_id}` | v0.19.0: revokes a link at once (404 when it is not a live link of this workbook) |

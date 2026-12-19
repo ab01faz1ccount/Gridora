@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from . import (
     auth,
     charts,
+    goal_seek,
     history,
     jobs,
     operations,
@@ -29,6 +30,7 @@ api_router.include_router(workbooks.router)
 api_router.include_router(history.router)
 api_router.include_router(operations.router)
 api_router.include_router(price_links.router)
+api_router.include_router(goal_seek.router)
 api_router.include_router(text_boxes.router)
 api_router.include_router(tables.router)
 api_router.include_router(charts.router)
