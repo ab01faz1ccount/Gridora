@@ -15,6 +15,9 @@ export interface PrintData {
   hiddenRows?: ReadonlySet<number>;
   rowHeights?: Readonly<Record<number, number>>;
   merges?: readonly { r0: number; c0: number; r1: number; c1: number }[];
+  /** the words of "Page 3 of 7" in the interface language */
+  pageWord?: string;
+  ofWord?: string;
 }
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -87,7 +90,7 @@ export function buildSheetHtml(d: PrintData, setup: PageSetup, display: DisplayP
   const thead = head || repeated ? `<thead>${head}${repeated}</thead>` : "";
   const dir = d.rtl ? "rtl" : "ltr";
   const html = `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>
-${pageRule(setup, plan)}
+${pageRule(setup, plan, display.digits, d.pageWord ?? "Page", d.ofWord ?? "of")}
 html, body { margin: 0; padding: 0; background: #fff; color: #000; }
 body { font-family: Vazirmatn, Tahoma, Arial, sans-serif; font-size: 13px; }
 .sheet { zoom: ${plan.scale}; }

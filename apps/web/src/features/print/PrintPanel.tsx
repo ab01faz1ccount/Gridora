@@ -60,7 +60,8 @@ export function PrintPanel({ workbookId, sheet, bounds, hiddenRows, rowHeights, 
       }
       const hidden = new Set<number>();
       for (const [a, b] of hiddenRows) for (let r = Math.max(a, r0); r <= Math.min(b, r1); r++) hidden.add(r);
-      const data: PrintData = { r0, c0, rows, cols, cells, styles, rtl: sheet.rtl, title: sheet.name, hiddenRows: hidden, rowHeights, merges };
+      const data: PrintData = { r0, c0, rows, cols, cells, styles, rtl: sheet.rtl, title: sheet.name, hiddenRows: hidden, rowHeights, merges,
+        pageWord: t("print.pageWord"), ofWord: t("print.ofWord") };
       const { html } = buildSheetHtml(data, setup, {
         digits: prefs.digits, calendar: prefs.calendar, locale: prefs.locale, trueText: t("grid.true"), falseText: t("grid.false"),
       });
@@ -114,6 +115,14 @@ export function PrintPanel({ workbookId, sheet, bounds, hiddenRows, rowHeights, 
       <label className="field"><input type="checkbox" checked={setup.gridlines} onChange={(e) => set("gridlines", e.target.checked)} /> {t("print.gridlines")}</label>
       <label className="field"><input type="checkbox" checked={setup.headings} onChange={(e) => set("headings", e.target.checked)} /> {t("print.headings")}</label>
       <label className="field"><input type="checkbox" checked={setup.repeatHeader} onChange={(e) => set("repeatHeader", e.target.checked)} /> {t("print.repeatHeader")}</label>
+      <label className="field">{t("print.headerText")}
+        <input type="text" value={setup.headerText} maxLength={120} onChange={(e) => set("headerText", e.target.value)} />
+      </label>
+      <label className="field">{t("print.footerText")}
+        <input type="text" value={setup.footerText} maxLength={120} onChange={(e) => set("footerText", e.target.value)} />
+      </label>
+      <label className="field"><input type="checkbox" checked={setup.pageNumbers} onChange={(e) => set("pageNumbers", e.target.checked)} /> {t("print.pageNumbers")}</label>
+      <p className="muted">{t("print.headerNote")}</p>
       <div className="op-row">
         <Button variant="primary" onClick={() => void run()} disabled={busy}>{busy ? t("print.preparing") : t("print.go")}</Button>
       </div>
