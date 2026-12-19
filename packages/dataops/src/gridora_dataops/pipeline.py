@@ -95,12 +95,13 @@ def _restore_cells(ctx: ExecContext, delta: CellPatchDelta) -> None:
     for r, cells in by_row.items():
         cells.sort(key=lambda c: c.c)
         run = [cells[0]]
-        for c in [*cells[1:], None]:
-            if c is not None and c.c == run[-1].c + 1:
-                run.append(c)
+        tail: list[Any] = [*cells[1:], None]
+        for nxt in tail:
+            if nxt is not None and nxt.c == run[-1].c + 1:
+                run.append(nxt)
                 continue
             ctx.write_range(Range(sheet_id=delta.sheet_id, r0=r, c0=run[0].c, r1=r, c1=run[-1].c), [[x.v for x in run]])
-            run = [c] if c is not None else []
+            run = [nxt] if nxt is not None else []
 
 
 def _rollback(ctx: ExecContext, applied: list[OperationResult]) -> bool:
