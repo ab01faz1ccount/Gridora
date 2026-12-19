@@ -301,6 +301,12 @@
    "en": "Engineering: more bases"
   },
   {
+   "id": "eng.complex",
+   "group": "مهندسی",
+   "fa": "اعداد مختلط",
+   "en": "Engineering: complex numbers"
+  },
+  {
    "id": "logic.more",
    "group": "منطق",
    "fa": "نوع خطا، ارجاع و مقدارهای ثابت",
@@ -13411,6 +13417,949 @@
     "ماتریس همانی"
    ],
    "spill": true
+  },
+  {
+   "id": "COMPLEX",
+   "cat": "eng.complex",
+   "fa": "ساختن عدد مختلط",
+   "en": "Make complex",
+   "sum": "از بخش حقیقی و موهومی، عدد مختلط به شکل متن (مثل 3+4i) می‌سازد.",
+   "sum_en": "Builds a complex number from its real and imaginary parts.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "بخش حقیقی",
+     "en": "Real part"
+    },
+    {
+     "kind": "number",
+     "fa": "بخش موهومی",
+     "en": "Imaginary part"
+    },
+    {
+     "kind": "choice",
+     "fa": "نشانهٔ موهومی",
+     "en": "Suffix",
+     "choices": [
+      [
+       "i",
+       "i"
+      ],
+      [
+       "j",
+       "j"
+      ]
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=COMPLEX(3,4)",
+    "result": "3+4i"
+   },
+   "kw": [
+    "مختلط",
+    "موهومی"
+   ]
+  },
+  {
+   "id": "IMREAL",
+   "cat": "eng.complex",
+   "fa": "بخش حقیقی",
+   "en": "Real part",
+   "sum": "بخش حقیقی عدد مختلط.",
+   "sum_en": "Real part of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMREAL(\"6-9i\")",
+    "result": 6.0
+   },
+   "kw": [
+    "مختلط"
+   ]
+  },
+  {
+   "id": "IMAGINARY",
+   "cat": "eng.complex",
+   "fa": "بخش موهومی",
+   "en": "Imaginary part",
+   "sum": "بخش موهومی عدد مختلط.",
+   "sum_en": "Imaginary part of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMAGINARY(\"3+4i\")",
+    "result": 4.0
+   },
+   "kw": [
+    "مختلط"
+   ]
+  },
+  {
+   "id": "IMABS",
+   "cat": "eng.complex",
+   "fa": "قدر مطلق مختلط",
+   "en": "Absolute value",
+   "sum": "اندازهٔ (فاصله از صفر) عدد مختلط.",
+   "sum_en": "Modulus of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMABS(\"3+4i\")",
+    "result": 5.0
+   },
+   "kw": [
+    "مختلط",
+    "اندازه"
+   ]
+  },
+  {
+   "id": "IMARGUMENT",
+   "cat": "eng.complex",
+   "fa": "زاویهٔ مختلط",
+   "en": "Argument",
+   "sum": "زاویهٔ عدد مختلط به رادیان.",
+   "sum_en": "Angle of a complex number in radians.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMARGUMENT(\"3+4i\")",
+    "result": 0.927295218
+   },
+   "kw": [
+    "مختلط",
+    "زاویه"
+   ]
+  },
+  {
+   "id": "IMCONJUGATE",
+   "cat": "eng.complex",
+   "fa": "مزدوج مختلط",
+   "en": "Conjugate",
+   "sum": "مزدوج عدد مختلط (علامت بخش موهومی عوض می‌شود).",
+   "sum_en": "Complex conjugate.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMCONJUGATE(\"3+4i\")",
+    "result": "3-4i"
+   },
+   "kw": [
+    "مختلط",
+    "مزدوج"
+   ]
+  },
+  {
+   "id": "IMSUM",
+   "cat": "eng.complex",
+   "fa": "جمع مختلط",
+   "en": "Sum",
+   "sum": "چند عدد مختلط را جمع می‌کند.",
+   "sum_en": "Adds complex numbers.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط اول",
+     "en": "First",
+     "hint": "مثل 3+4i"
+    },
+    {
+     "kind": "text",
+     "fa": "عدد مختلط بعدی",
+     "en": "Next",
+     "hint": "مثل 3+4i",
+     "optional": true,
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=IMSUM(\"3+4i\",\"5-3i\")",
+    "result": "8+i"
+   },
+   "kw": [
+    "مختلط",
+    "جمع"
+   ]
+  },
+  {
+   "id": "IMSUB",
+   "cat": "eng.complex",
+   "fa": "تفریق مختلط",
+   "en": "Subtract",
+   "sum": "دو عدد مختلط را از هم کم می‌کند.",
+   "sum_en": "Subtracts complex numbers.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "از",
+     "en": "From",
+     "hint": "مثل 3+4i"
+    },
+    {
+     "kind": "text",
+     "fa": "منهای",
+     "en": "Minus",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMSUB(\"13+4i\",\"5+3i\")",
+    "result": "8+i"
+   },
+   "kw": [
+    "مختلط",
+    "تفریق"
+   ]
+  },
+  {
+   "id": "IMPRODUCT",
+   "cat": "eng.complex",
+   "fa": "ضرب مختلط",
+   "en": "Product",
+   "sum": "چند عدد مختلط را در هم ضرب می‌کند.",
+   "sum_en": "Multiplies complex numbers.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط اول",
+     "en": "First",
+     "hint": "مثل 3+4i"
+    },
+    {
+     "kind": "text",
+     "fa": "عدد مختلط بعدی",
+     "en": "Next",
+     "hint": "مثل 3+4i",
+     "optional": true,
+     "more": true
+    }
+   ],
+   "example": {
+    "formula": "=IMPRODUCT(\"3+4i\",\"5-3i\")",
+    "result": "27+11i"
+   },
+   "kw": [
+    "مختلط",
+    "ضرب"
+   ]
+  },
+  {
+   "id": "IMDIV",
+   "cat": "eng.complex",
+   "fa": "تقسیم مختلط",
+   "en": "Divide",
+   "sum": "یک عدد مختلط را بر دیگری تقسیم می‌کند.",
+   "sum_en": "Divides complex numbers.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "صورت",
+     "en": "Numerator",
+     "hint": "مثل 3+4i"
+    },
+    {
+     "kind": "text",
+     "fa": "مخرج",
+     "en": "Denominator",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMDIV(\"-238+240i\",\"10+24i\")",
+    "result": "5+12i"
+   },
+   "kw": [
+    "مختلط",
+    "تقسیم"
+   ]
+  },
+  {
+   "id": "IMPOWER",
+   "cat": "eng.complex",
+   "fa": "توان مختلط",
+   "en": "Power",
+   "sum": "عدد مختلط را به توان می‌رساند.",
+   "sum_en": "Raises a complex number to a power.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    },
+    {
+     "kind": "number",
+     "fa": "توان",
+     "en": "Power"
+    }
+   ],
+   "example": {
+    "formula": "=IMPOWER(\"2+3i\",3)",
+    "result": "-46+9i"
+   },
+   "kw": [
+    "مختلط",
+    "توان"
+   ]
+  },
+  {
+   "id": "IMSQRT",
+   "cat": "eng.complex",
+   "fa": "جذر مختلط",
+   "en": "Square root",
+   "sum": "جذر عدد مختلط.",
+   "sum_en": "Square root of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMSQRT(\"1+i\")",
+    "result": "1.09868411346781+0.455089860562227i"
+   },
+   "kw": [
+    "مختلط",
+    "جذر"
+   ]
+  },
+  {
+   "id": "IMEXP",
+   "cat": "eng.complex",
+   "fa": "نمایی مختلط",
+   "en": "Exponential",
+   "sum": "e به توان عدد مختلط.",
+   "sum_en": "e raised to a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMEXP(\"1+i\")",
+    "result": "1.46869393991589+2.28735528717884i"
+   },
+   "kw": [
+    "مختلط"
+   ]
+  },
+  {
+   "id": "IMLN",
+   "cat": "eng.complex",
+   "fa": "لگاریتم طبیعی مختلط",
+   "en": "Natural log",
+   "sum": "لگاریتم طبیعی عدد مختلط.",
+   "sum_en": "Natural logarithm of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMLN(\"3+4i\")",
+    "result": "1.6094379124341+0.927295218001612i"
+   },
+   "kw": [
+    "مختلط",
+    "لگاریتم"
+   ]
+  },
+  {
+   "id": "IMLOG10",
+   "cat": "eng.complex",
+   "fa": "لگاریتم ۱۰ مختلط",
+   "en": "Log base 10",
+   "sum": "لگاریتم در مبنای ۱۰ عدد مختلط.",
+   "sum_en": "Base-10 logarithm of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMLOG10(\"3+4i\")",
+    "result": "0.698970004336019+0.402719196273373i"
+   },
+   "kw": [
+    "مختلط",
+    "لگاریتم"
+   ]
+  },
+  {
+   "id": "IMLOG2",
+   "cat": "eng.complex",
+   "fa": "لگاریتم ۲ مختلط",
+   "en": "Log base 2",
+   "sum": "لگاریتم در مبنای ۲ عدد مختلط.",
+   "sum_en": "Base-2 logarithm of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMLOG2(\"3+4i\")",
+    "result": "2.32192809488736+1.33780421245098i"
+   },
+   "kw": [
+    "مختلط",
+    "لگاریتم"
+   ]
+  },
+  {
+   "id": "IMSIN",
+   "cat": "eng.complex",
+   "fa": "سینوس مختلط",
+   "en": "Sine",
+   "sum": "سینوس یک عدد مختلط.",
+   "sum_en": "The sine of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMSIN(\"1+i\")",
+    "result": "1.29845758141598+0.634963914784736i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMCOS",
+   "cat": "eng.complex",
+   "fa": "کسینوس مختلط",
+   "en": "Cosine",
+   "sum": "کسینوس یک عدد مختلط.",
+   "sum_en": "The cosine of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMCOS(\"1+i\")",
+    "result": "0.833730025131149-0.988897705762865i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMTAN",
+   "cat": "eng.complex",
+   "fa": "تانژانت مختلط",
+   "en": "Tangent",
+   "sum": "تانژانت یک عدد مختلط.",
+   "sum_en": "The tangent of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMTAN(\"1+i\")",
+    "result": "0.271752585319512+1.08392332733869i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMSINH",
+   "cat": "eng.complex",
+   "fa": "سینوس هیپربولیک مختلط",
+   "en": "Hyperbolic sine",
+   "sum": "سینوس هیپربولیک یک عدد مختلط.",
+   "sum_en": "The hyperbolic sine of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMSINH(\"1+i\")",
+    "result": "0.634963914784736+1.29845758141598i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMCOSH",
+   "cat": "eng.complex",
+   "fa": "کسینوس هیپربولیک مختلط",
+   "en": "Hyperbolic cosine",
+   "sum": "کسینوس هیپربولیک یک عدد مختلط.",
+   "sum_en": "The hyperbolic cosine of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMCOSH(\"1+i\")",
+    "result": "0.833730025131149+0.988897705762865i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMSEC",
+   "cat": "eng.complex",
+   "fa": "سکانت مختلط",
+   "en": "Secant",
+   "sum": "سکانت یک عدد مختلط.",
+   "sum_en": "The secant of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMSEC(\"1+i\")",
+    "result": "0.498337030555187+0.591083841721045i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMCSC",
+   "cat": "eng.complex",
+   "fa": "کسکانت مختلط",
+   "en": "Cosecant",
+   "sum": "کسکانت یک عدد مختلط.",
+   "sum_en": "The cosecant of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMCSC(\"1+i\")",
+    "result": "0.621518017170428-0.303931001628426i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMCOT",
+   "cat": "eng.complex",
+   "fa": "کتانژانت مختلط",
+   "en": "Cotangent",
+   "sum": "کتانژانت یک عدد مختلط.",
+   "sum_en": "The cotangent of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMCOT(\"1+i\")",
+    "result": "0.217621561854403-0.868014142895925i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMSECH",
+   "cat": "eng.complex",
+   "fa": "سکانت هیپربولیک مختلط",
+   "en": "Hyperbolic secant",
+   "sum": "سکانت هیپربولیک یک عدد مختلط.",
+   "sum_en": "The hyperbolic secant of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMSECH(\"1+i\")",
+    "result": "0.498337030555187-0.591083841721045i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "IMCSCH",
+   "cat": "eng.complex",
+   "fa": "کسکانت هیپربولیک مختلط",
+   "en": "Hyperbolic cosecant",
+   "sum": "کسکانت هیپربولیک یک عدد مختلط.",
+   "sum_en": "The hyperbolic cosecant of a complex number.",
+   "args": [
+    {
+     "kind": "text",
+     "fa": "عدد مختلط",
+     "en": "Complex number",
+     "hint": "مثل 3+4i"
+    }
+   ],
+   "example": {
+    "formula": "=IMCSCH(\"1+i\")",
+    "result": "0.303931001628426-0.621518017170428i"
+   },
+   "kw": [
+    "مختلط",
+    "مثلثاتی"
+   ]
+  },
+  {
+   "id": "BESSELJ",
+   "cat": "math.spec",
+   "fa": "بسل نوع اول",
+   "en": "Bessel J",
+   "sum": "تابع بسل نوع اول Jn(x)؛ در فیزیک و مهندسی (موج و ارتعاش).",
+   "sum_en": "Bessel function of the first kind.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "مرتبه (n)",
+     "en": "Order",
+     "hint": "عدد صحیح ۰ یا بیشتر"
+    }
+   ],
+   "example": {
+    "formula": "=BESSELJ(1.9,2)",
+    "result": 0.329925728
+   },
+   "kw": [
+    "بسل"
+   ]
+  },
+  {
+   "id": "BESSELY",
+   "cat": "math.spec",
+   "fa": "بسل نوع دوم",
+   "en": "Bessel Y",
+   "sum": "تابع بسل نوع دوم Yn(x) (x باید مثبت باشد).",
+   "sum_en": "Bessel function of the second kind.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "مرتبه (n)",
+     "en": "Order",
+     "hint": "عدد صحیح ۰ یا بیشتر"
+    }
+   ],
+   "example": {
+    "formula": "=BESSELY(2.5,1)",
+    "result": 0.145918138
+   },
+   "kw": [
+    "بسل"
+   ]
+  },
+  {
+   "id": "BESSELI",
+   "cat": "math.spec",
+   "fa": "بسل اصلاح‌شده نوع اول",
+   "en": "Modified Bessel I",
+   "sum": "تابع بسل اصلاح‌شدهٔ نوع اول In(x).",
+   "sum_en": "Modified Bessel function of the first kind.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "مرتبه (n)",
+     "en": "Order",
+     "hint": "عدد صحیح ۰ یا بیشتر"
+    }
+   ],
+   "example": {
+    "formula": "=BESSELI(1.5,1)",
+    "result": 0.981666429
+   },
+   "kw": [
+    "بسل"
+   ]
+  },
+  {
+   "id": "BESSELK",
+   "cat": "math.spec",
+   "fa": "بسل اصلاح‌شده نوع دوم",
+   "en": "Modified Bessel K",
+   "sum": "تابع بسل اصلاح‌شدهٔ نوع دوم Kn(x) (x باید مثبت باشد).",
+   "sum_en": "Modified Bessel function of the second kind.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "x",
+     "en": "x"
+    },
+    {
+     "kind": "number",
+     "fa": "مرتبه (n)",
+     "en": "Order",
+     "hint": "عدد صحیح ۰ یا بیشتر"
+    }
+   ],
+   "example": {
+    "formula": "=BESSELK(1.5,1)",
+    "result": 0.2773878
+   },
+   "kw": [
+    "بسل"
+   ]
+  },
+  {
+   "id": "LINEST",
+   "cat": "stats.rel2",
+   "fa": "رگرسیون خطی",
+   "en": "Linear regression",
+   "sum": "بهترین خط (یا صفحه) را از داده‌ها می‌یابد: ضریب‌ها و، اگر بخواهید، خطا و R². ضریب آخرین ستون x اول می‌آید و عرض از مبدأ آخر.",
+   "sum_en": "Least-squares fit with optional statistics.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون y (معلوم)",
+     "en": "Known y"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون(های) x",
+     "en": "Known x",
+     "hint": "چند ستون = چند متغیر؛ خالی = ۱، ۲، ۳، …",
+     "optional": true
+    },
+    {
+     "kind": "choice",
+     "fa": "عرض از مبدأ",
+     "en": "Intercept",
+     "choices": [
+      [
+       "TRUE",
+       "محاسبه شود"
+      ],
+      [
+       "FALSE",
+       "صفر باشد"
+      ]
+     ],
+     "optional": true
+    },
+    {
+     "kind": "choice",
+     "fa": "آمار تکمیلی",
+     "en": "Statistics",
+     "choices": [
+      [
+       "FALSE",
+       "فقط ضریب‌ها"
+      ],
+      [
+       "TRUE",
+       "با خطا، R² و F"
+      ]
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=LINEST(D1:D5,C1:C5)",
+    "result": 0.6,
+    "sample": true
+   },
+   "kw": [
+    "رگرسیون",
+    "خط",
+    "ضریب"
+   ],
+   "spill": true
+  },
+  {
+   "id": "LOGEST",
+   "cat": "stats.rel2",
+   "fa": "رگرسیون نمایی",
+   "en": "Exponential regression",
+   "sum": "منحنی نمایی y = b·m^x را به داده‌ها برازش می‌کند (y باید مثبت باشد).",
+   "sum_en": "Exponential curve fit.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "ستون y (معلوم)",
+     "en": "Known y"
+    },
+    {
+     "kind": "range",
+     "fa": "ستون(های) x",
+     "en": "Known x",
+     "hint": "خالی = ۱، ۲، ۳، …",
+     "optional": true
+    },
+    {
+     "kind": "choice",
+     "fa": "ثابت b",
+     "en": "Constant",
+     "choices": [
+      [
+       "TRUE",
+       "محاسبه شود"
+      ],
+      [
+       "FALSE",
+       "برابر ۱ باشد"
+      ]
+     ],
+     "optional": true
+    },
+    {
+     "kind": "choice",
+     "fa": "آمار تکمیلی",
+     "en": "Statistics",
+     "choices": [
+      [
+       "FALSE",
+       "فقط ضریب‌ها"
+      ],
+      [
+       "TRUE",
+       "با خطا، R² و F"
+      ]
+     ],
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=LOGEST(D1:D5,C1:C5)",
+    "result": 1.201124434,
+    "sample": true
+   },
+   "kw": [
+    "رگرسیون",
+    "نمایی"
+   ],
+   "spill": true
+  },
+  {
+   "id": "F.TEST",
+   "cat": "stats.t",
+   "fa": "آزمون F",
+   "en": "F-test",
+   "sum": "احتمال دو‌طرفهٔ برابر بودن پراکندگی دو گروه داده.",
+   "sum_en": "Two-tailed probability that the variances are equal.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "گروه اول",
+     "en": "First sample"
+    },
+    {
+     "kind": "range",
+     "fa": "گروه دوم",
+     "en": "Second sample"
+    }
+   ],
+   "example": {
+    "formula": "=F.TEST(C1:C5,D1:D5)",
+    "result": 0.6328125
+   },
+   "kw": [
+    "واریانس",
+    "آزمون"
+   ]
   }
  ]
 }
