@@ -45,7 +45,7 @@ Also run natively (no Docker) with the real engine: restart durability, a full b
 - `docker build` of the images and `docker compose up`. Dockerfile syntax and base-image tags (`python:3.12-slim`, `node:22-alpine`, `nginxinc/nginx-unprivileged:1.27-alpine`, `postgres:16-alpine`) are unchecked; tags are not pinned by digest.
 - That the containers really start read-only/non-root, that `internal: true` really blocks egress, healthchecks, the backup container, file ownership between the `api` and `backup` uids on the shared volume.
 - Anything over HTTP/2. Behaviour with a browser (CSP with the built bundle, font loading, cookies).
-- Air-gapped **builds** (the build needs PyPI, npm and image registries; vendoring is a Phase 4 item). Runtime needs no outbound network by design.
+- Air-gapped **builds** (the build needs PyPI, npm and image registries; vendoring is a Phase 4 item). Runtime needs no outbound network by design, with ONE exception: "price from a link" must fetch web pages. With the default `internal: true` backend network that feature cannot work (it reports "price not found"/network error). To use it, give `api` access to a restricted egress path (an outbound proxy that only allows the sites you need) or attach `api` to a second network with outbound access; see docs/SECURITY_MODEL.md for the address checks the server does.
 - Restore from an off-host backup; Postgres major-version upgrades.
 
 `.github/workflows/deploy-stack.yml` runs the real check on every relevant pull request (build, `up --wait`, smoke test, egress probes, non-root check, backup and restore).

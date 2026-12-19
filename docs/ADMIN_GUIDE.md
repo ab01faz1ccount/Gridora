@@ -72,7 +72,7 @@ The script refuses a dump whose checksum does not match and lists files the data
 - Practise a restore on a copy before you need it.
 
 ## 7. Security notes
-- Only nginx publishes ports; the API and the database are on an internal network without outbound access.
+- Only nginx publishes ports; the API and the database are on an internal network without outbound access. Because of this, "price from a link" does not work until you give the API a restricted outbound route (see deploy/README.md); everything else works offline.
 - Containers run as non-root with a read-only filesystem. Keep `.env` private.
 - Uploads are limited to 100 MiB and checked before they are opened; spreadsheet files with active content (macros) are reported, never run.
 - See [SECURITY_MODEL.md](SECURITY_MODEL.md) for the threat model.
