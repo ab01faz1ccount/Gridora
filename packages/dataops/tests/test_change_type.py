@@ -125,3 +125,18 @@ def test_change_type_on_a_sheet_writes_numbers_and_undoes() -> None:
     res = DataOpsExecutor().apply(op, ctx)
     assert res.status == "error" and res.errors[0].code == "type_mismatch" and ctx.writes == 1
     assert bad  # snapshot taken before the corrupting edit stays usable
+
+
+def test_change_type_fixes_a_column_that_mixes_text_and_numbers_but_other_columns_stay_strict() -> None:
+    ctx = FakeExecContext()
+    ctx.fill([[txt("v"), txt("w")], [txt("1,500"), num(1)], [num(2500), num(2)], [txt("abc"), num(3)]])
+    op = Operation(type="change_type", target=SheetRangeTarget(range=ctx.rng(0, 0, 3, 1)),
+                   params={"column": "v", "to": "int64", "on_error": "null"})
+    res = DataOpsExecutor().apply(op, ctx)
+    assert res.status == "ok", res.errors
+    assert ctx.grid[(1, 0)].v == num(1500) and ctx.grid[(2, 0)].v == num(2500)
+    assert (3, 0) not in ctx.grid or ctx.grid[(3, 0)].v is None  # "abc" became empty
+    # the same mix in a column the task is not about is still refused, so nothing else is rewritten
+    ctx.put(2, 1, txt("oops"))
+    again = DataOpsExecutor().apply(op, ctx)
+    assert again.status == "error" and again.errors[0].code == "mixed_column_types"
