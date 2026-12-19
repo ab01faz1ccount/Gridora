@@ -49,3 +49,8 @@ export function autoFormulas(b: RangeBounds, fn: AutoFunction, raw: Raw, rowCoun
   }
   return out;
 }
+
+/** The first result cell that is outside the selection and already holds something (it would be overwritten). */
+export function occupiedTarget(edits: AutoEdit[], b: RangeBounds, raw: Raw): AutoEdit | undefined {
+  return edits.find((e) => (e.r < b.r0 || e.r > b.r1 || e.c < b.c0 || e.c > b.c1) && raw(e.r, e.c) !== "");
+}

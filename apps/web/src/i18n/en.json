@@ -578,6 +578,7 @@
   "auto.MAX": "Max",
   "auto.MIN": "Min",
   "auto.nothing": "No numbers to calculate. Select the numbers, or the empty cell under them.",
+  "auto.occupied": "Cell {cell} under your selection is not empty and would be overwritten. Select an empty cell instead and use AutoSum again.",
   "format.font": "Font",
   "format.fontDefault": "Default font",
   "format.size": "Font size",
