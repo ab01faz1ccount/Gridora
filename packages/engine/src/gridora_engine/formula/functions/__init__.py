@@ -1,6 +1,7 @@
 # Importing the modules registers their functions.
 from . import (  # noqa: F401
     arrays2,
+    complexn,
     datefn,
     financial,
     financial2,
@@ -10,6 +11,7 @@ from . import (  # noqa: F401
     lookup,
     mathfn,
     mathx,
+    regress,
     stats,
     stats2,
     text,
