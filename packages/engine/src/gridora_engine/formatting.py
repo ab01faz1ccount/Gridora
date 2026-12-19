@@ -85,7 +85,7 @@ def _clean(change: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _border_plan(spec: dict[str, Any], rng: Range) -> Any:
+def _border_plan(spec: dict[str, Any], rng: Range, rtl: bool = False) -> Any:
     """For a border request: a function (row, col) -> {side: edge or None} with the sides to set on that cell."""
     preset = spec.get("preset")
     style = spec.get("style") or "thin"
@@ -98,6 +98,8 @@ def _border_plan(spec: dict[str, Any], rng: Range) -> Any:
 
     def sides(r: int, c: int) -> dict[str, Any]:
         top, bottom, left, right = r == rng.r0, r == rng.r1, c == rng.c0, c == rng.c1
+        if rtl:  # columns run right to left: the first column is on the screen's right-hand side
+            left, right = right, left
         if preset == "none":
             return dict.fromkeys(_SIDES)
         if preset == "all":
@@ -126,7 +128,7 @@ def format_cells(engine: GridoraEngine, wb: WorkbookHandle, rng: Range, change: 
         raise validation_failed("format.too_large", "Format at most 50,000 cells at a time.")
     change = dict(change)
     borders = change.pop("borders", None)
-    plan_edges = _border_plan(borders, rng) if borders else None
+    plan_edges = _border_plan(borders, rng, bool(getattr(sheet, "rtl", False))) if borders else None
     change = _clean(change)
     if not change and plan_edges is None:
         raise validation_failed("format.empty", "There is nothing to change.")

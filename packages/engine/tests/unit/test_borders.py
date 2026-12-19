@@ -113,3 +113,16 @@ def test_undo_gives_the_old_look_back(tmp_path):
     assert all(v is None for v in edges(look(eng, h, s, 1, 0)).values())
     eng.apply_delta(h, delta, inverse=False)
     assert edges(look(eng, h, s, 1, 0))["top"] == ("thin", None)
+
+
+def test_in_a_right_to_left_sheet_left_and_right_mean_the_sides_of_the_screen(tmp_path):
+    head = '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>'
+    eng = create_engine({})
+    h, wb, _ = eng.import_xlsx(make_xlsx(tmp_path / "r.xlsx", sheet_doc(ROWS, "", head=head), xl__styles_xml=STYLES))
+    s = wb.sheets[0]
+    assert s.rtl
+    eng.format_cells(h, rng(s, 1, 0, 2, 1), {"borders": {"preset": "outer", "style": "thick", "color": "#00aa00"}})
+    g = ("thick", "#00AA00")
+    # column A (index 0) is on the screen's RIGHT: its outer edge is its right side
+    assert edges(look(eng, h, s, 1, 0)) == {"left": None, "right": g, "top": g, "bottom": None}
+    assert edges(look(eng, h, s, 2, 1)) == {"left": g, "right": None, "top": None, "bottom": g}
