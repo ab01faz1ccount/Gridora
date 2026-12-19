@@ -114,14 +114,14 @@ class _Col:
     errors: int = 0
 
 
-def _assemble(names: list[str], cols: list[_Col], *, lenient: bool, formulas: int, rng: Range, has_header: bool,
+def _assemble(names: list[str], cols: list[_Col], *, lenient: bool | frozenset[str], formulas: int, rng: Range, has_header: bool,
               header_exact: bool, columnar: bool) -> SheetFrame:
     errors = sum(c.errors for c in cols)
     warnings: list[Warning_] = []
     data: dict[str, pl.Series] = {}
     for name, col in zip(names, cols, strict=True):
         kinds, values = col.kinds, col.values
-        if len(kinds) > 1 and lenient:
+        if len(kinds) > 1 and (lenient is True or (isinstance(lenient, frozenset) and name in lenient)):
             assert col.per_row is not None
             values = [_as_text(k, v) for k, v in zip(col.per_row, values, strict=True)]
             warnings.append(Warning_(code="mixed_column_types", severity="warn", location=name,
@@ -132,12 +132,12 @@ def _assemble(names: list[str], cols: list[_Col], *, lenient: bool, formulas: in
                                path=pointer("target"), hint="v1 limitation: convert the column to one type first")
         dtype = _DTYPES[next(iter(kinds))] if kinds else pl.String
         data[name] = pl.Series(name, values, dtype=dtype)
-    if errors and lenient:
+    if errors and lenient is True:
         warnings.append(Warning_(code="error_values_dropped", severity="warn",
                                  message=f"{errors} error value(s) (#N/A, ...) were imported as empty cells"))
     elif errors:
         raise DataOpsError("range_has_error_values", "the range contains error values (#N/A, ...)", path=pointer("target"))
-    if formulas and lenient:
+    if formulas and lenient is True:
         warnings.append(Warning_(code="range_has_formulas", severity="info",
                                  message=f"{formulas} formula cell(s): their current values were imported"))
     frame = pl.DataFrame(data) if data else pl.DataFrame()
@@ -145,7 +145,7 @@ def _assemble(names: list[str], cols: list[_Col], *, lenient: bool, formulas: in
 
 
 # ----------------------------------------------------------------------------------------------- reading
-def _load_rows(ctx: ExecContext, rng: Range, has_header: bool, *, allow_formulas: bool, lenient: bool) -> SheetFrame:
+def _load_rows(ctx: ExecContext, rng: Range, has_header: bool, *, allow_formulas: bool, lenient: bool | frozenset[str]) -> SheetFrame:
     grid = ctx.read_range(rng)
     nrows, ncols = rng.r1 - rng.r0 + 1, rng.c1 - rng.c0 + 1
     grid = [(list(r) + [None] * ncols)[:ncols] for r in grid][:nrows]
@@ -234,7 +234,7 @@ def _col_from_columnar(c: ColumnarColumn, n: int) -> _Col | None:
     return _Col(kinds, out, per_row, errors)
 
 
-def _load_columnar(ctx: ColumnarExecContext, rng: Range, has_header: bool, lenient: bool) -> SheetFrame | None:
+def _load_columnar(ctx: ColumnarExecContext, rng: Range, has_header: bool, lenient: bool | frozenset[str]) -> SheetFrame | None:
     """None means 'use the row-major path' (formulas present, or the context returned a malformed range)."""
     nrows, ncols = rng.r1 - rng.r0 + 1, rng.c1 - rng.c0 + 1
     header_exact = False
@@ -264,8 +264,9 @@ def _load_columnar(ctx: ColumnarExecContext, rng: Range, has_header: bool, lenie
 
 
 def load_sheet_frame(ctx: ExecContext, rng: Range, has_header: bool, *, allow_formulas: bool,
-                     lenient: bool = False, columnar: bool = True) -> SheetFrame:
+                     lenient: bool | frozenset[str] = False, columnar: bool = True) -> SheetFrame:
     """`lenient` (bridge imports only): mixed-type columns become text and error values become empty, with warnings.
+    A set of column names makes only those columns lenient about mixed types (change_type: its job is to fix them).
     `columnar=False` forces the row-major path (used to measure and to test both paths)."""
     if columnar and isinstance(ctx, ColumnarExecContext):
         sf = _load_columnar(ctx, rng, has_header, lenient)

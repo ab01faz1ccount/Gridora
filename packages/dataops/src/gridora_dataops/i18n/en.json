@@ -49,7 +49,7 @@
   "errors.validation_failed.message": "The operation parameters are invalid.",
   "errors.version_conflict.message": "This table version already exists; versions are immutable.",
   "errors.version_unavailable.message": "This table version is no longer available.",
-  "errors.would_overwrite.message": "This operation would overwrite non-empty cells outside the range.",
+  "errors.would_overwrite.message": "The result needs more room than the table has and the columns after it hold data. Right-click the header of the column after the table, choose Insert column a few times to make empty columns, then run it again. Or copy the table to a new sheet.",
   "ops.categories.analyze": "Analyze",
   "ops.categories.calculate": "Calculate",
   "ops.categories.clean": "Clean",
