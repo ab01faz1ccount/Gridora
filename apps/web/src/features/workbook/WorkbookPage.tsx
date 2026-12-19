@@ -50,7 +50,7 @@ import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceAp
 import { PrintPanel } from "@/features/print/PrintPanel";
 import { PickMenu } from "./PickMenu";
 import { FilterMenu, type Criterion, type FilterSpec } from "./FilterMenu";
-import { autoFormulas, type AutoFunction } from "./autoSum";
+import { autoFormulas, occupiedTarget, type AutoFunction } from "./autoSum";
 import { FormatBar, isDateCode } from "./FormatBar";
 import { OperationPanel } from "@/features/operations/OperationPanel";
 import { CondFormatPanel } from "@/features/condformat/CondFormatPanel";
@@ -505,6 +505,9 @@ function WorkbookView({
   const autoFunction = (fn: AutoFunction) => {
     const edits = autoFormulas(b, fn, (r, c) => cellRaw(cache.getCell(r, c).cell), sheet.row_count);
     if (edits.length === 0) return push("info", t("auto.nothing"));
+    // the result goes under the numbers: never on top of something that is already there
+    const taken = occupiedTarget(edits, b, (r, c) => cellRaw(cache.getCell(r, c).cell));
+    if (taken) return push("info", t("auto.occupied", { cell: rangeRef({ r0: taken.r, c0: taken.c, r1: taken.r, c1: taken.c }) }));
     editor.edit(sheet.id, edits.map((e) => editFor(e.r, e.c, e.text, { calendar }))).catch(fail);
   };
   const clear = (rb: typeof b | (typeof b)[]) => {
