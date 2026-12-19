@@ -117,7 +117,7 @@ class DataOpsExecutor:
         return out
 
     def _load_target(self, target: Target, ctx: ExecContext, *, has_header: bool = True, allow_formulas: bool = False,
-                     lenient: bool = False) -> _Source:
+                     lenient: bool | frozenset[str] = False) -> _Source:
         if isinstance(target, SheetRangeTarget):
             sf = load_sheet_frame(ctx, target.range, has_header, allow_formulas=allow_formulas, lenient=lenient,
                                   columnar=self.columnar)
@@ -155,7 +155,9 @@ class DataOpsExecutor:
 
     def _load(self, spec: OperationSpec, params: ParamsModel, op: Operation, ctx: ExecContext) -> _Source:
         allow = (not spec.rewrites_cells) or getattr(params, "formulas", None) == "convert_to_values"
-        return self._load_target(op.target, ctx, has_header=spec.has_header(params), allow_formulas=allow)
+        # change_type exists to fix columns that mix text and numbers, so that column may be mixed
+        fixing = frozenset({params.column}) if op.type == "change_type" and hasattr(params, "column") else False
+        return self._load_target(op.target, ctx, has_header=spec.has_header(params), allow_formulas=allow, lenient=fixing)
 
     def _plan_from(self, spec: OperationSpec, params: ParamsModel, src: _Source,
                    extras: list[_Source]) -> tuple[pl.DataFrame, list[Warning_]]:
