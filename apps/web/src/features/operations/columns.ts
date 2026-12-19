@@ -50,3 +50,18 @@ export function tableTop(cellAt: (r: number, c: number) => Cell | undefined, row
   for (let r = 1; r < Math.min(rows, SCAN_ROWS); r++) if (count(r) >= 2) return r;
   return 0;
 }
+
+/**
+ * The columns of the table a header row belongs to: from the picked columns outwards while the header row has
+ * text. Tasks that reorder or drop whole rows (sort, remove duplicates) must work on all of them, otherwise the
+ * picked column moves and the rest of every row stays behind.
+ */
+export function tableColumns(
+  cellAt: (r: number, c: number) => Cell | undefined, headerRow: number, c0: number, c1: number, cols: number,
+): { c0: number; c1: number } {
+  let a = c0;
+  let b = c1;
+  while (a > 0 && filled(cellAt(headerRow, a - 1))) a--;
+  while (b < cols - 1 && filled(cellAt(headerRow, b + 1))) b++;
+  return { c0: a, c1: b };
+}

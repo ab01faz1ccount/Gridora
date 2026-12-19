@@ -218,6 +218,7 @@
   "opPanel.back": "Back to the list of tasks",
   "opPanel.where": "Selected range: {range}",
   "opPanel.whereWhole": "The whole table of this sheet: {range}",
+  "opPanel.widened": "So that rows are not torn apart, the whole table is used, not only the picked column.",
   "opPanel.moreOptions": "More options",
   "opPanel.choose": "Choose",
   "opPanel.item": "Item {n}",

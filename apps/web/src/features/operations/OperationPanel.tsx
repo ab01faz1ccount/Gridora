@@ -16,7 +16,7 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { AddToTool } from "@/features/tools/AddToTool";
 import type { Json } from "@/features/tools/toolDraft";
-import { columnNames, tableTop } from "./columns";
+import { columnNames, tableColumns, tableTop } from "./columns";
 import { SchemaForm, type FormCtx } from "./SchemaForm";
 import { cleanValue, defaultFor, fieldPath, type Schema, type Value } from "./schemaForm";
 import { opEntries, type OpEntry } from "./searchOps";
@@ -36,6 +36,9 @@ export interface PanelProps {
 }
 
 /** One cell selected means "this whole table": the operation works on the used area of the sheet. */
+/** Tasks that move or remove whole rows. */
+const ROW_TASKS = new Set(["sort", "remove_duplicates"]);
+
 export function targetRange(sheet: SheetMeta, b: RangeBounds) {
   const single = b.r0 === b.r1 && b.c0 === b.c1;
   const r1 = Math.max(0, sheet.row_count - 1);
@@ -130,7 +133,13 @@ function OperationForm({
   const picked = targetRange(sheet, bounds);
   // a title above the table is not part of it: the task starts where the table's header row is
   const top = picked.r0 === 0 ? (void version, tableTop((r, c) => cache.getCell(r, c).cell, sheet.row_count, sheet.col_count)) : 0;
-  const range = top > 0 && top <= picked.r1 ? { ...picked, r0: top } : picked;
+  const lowered = top > 0 && top <= picked.r1 ? { ...picked, r0: top } : picked;
+  // moving or dropping rows on part of the columns would tear every row apart: use the whole table instead
+  const wide = ROW_TASKS.has(entry.type) && !lowered.whole
+    ? (void version, tableColumns((r, c) => cache.getCell(r, c).cell, lowered.r0, lowered.c0, lowered.c1, sheet.col_count))
+    : null;
+  const widened = wide !== null && (wide.c0 !== lowered.c0 || wide.c1 !== lowered.c1);
+  const range = widened ? { ...lowered, ...wide } : lowered;
   const hasHeader = !(isObj(value) && value["has_header"] === false);
   // `version` changes when the header blocks arrive, so the pickers fill in by themselves
   const columns = (void version, columnNames(Math.min(range.c1 - range.c0 + 1, MAX_PICKER_COLUMNS), hasHeader,
@@ -247,6 +256,7 @@ function OperationForm({
       <p className="op-where">
         <span dir="ltr">{t(range.whole ? "opPanel.whereWhole" : "opPanel.where", { range: rangeText })}</span>
       </p>
+      {widened ? <p className="muted" role="status">{t("opPanel.widened")}</p> : null}
       <SchemaForm ctx={ctx} value={value} onChange={change} />
       {loose.length > 0 ? (
         <ul className="field-error" role="alert">{loose.map((e, i) => <li key={i}>{e.message}</li>)}</ul>
