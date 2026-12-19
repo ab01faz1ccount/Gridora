@@ -263,6 +263,15 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/text-boxes"): lambda c, ids: c.put(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/text-boxes", json={"boxes": []}
     ),
+    ("POST", "/api/v1/workbooks/{id}/goal-seek"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/goal-seek",
+        json={
+            "sheet_id": ids["sheet"],
+            "target": {"r": 0, "c": 1},
+            "goal": 1,
+            "changing": {"r": 0, "c": 0},
+        },
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/audit"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/audit"
     ),
