@@ -10,7 +10,9 @@ def test_a_typed_array_expression_fills_the_cells_below(user: Session, kind: str
     d = Doc(user, kind)
     if kind == "stub":
         return
-    d.edit([{"r": r, "c": 4, "value": {"k": "num", "n": r + 1}} for r in range(3)])
-    d.edit([{"r": 0, "c": 5, "formula": "=E1:E3*2"}])
+    seq = d.edit([{"r": r, "c": 4, "value": {"k": "num", "n": r + 1}} for r in range(3)])
+    seq = seq.json()["data"]["history_entry"]["seq"]
+    got = d.edit([{"r": 0, "c": 5, "formula": "=E1:E3*2"}], base_seq=seq)
+    assert got.status_code == 200, got.text
     cells = d.cells()
     assert [cells[(r, 5)]["n"] for r in range(3)] == [2.0, 4.0, 6.0]
