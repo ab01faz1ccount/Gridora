@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.25.0";
+export const CONTRACT_VERSION = "0.26.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -294,7 +294,8 @@ export interface FormatChange {
   halign?: "left" | "center" | "right" | "justify" | null; wrap?: boolean | null;
   borders?: BorderChange | null;
 }
-export interface FormatRequest { base_seq: number; range: Range; change: FormatChange }
+export interface FormatPart { range: Range; change: FormatChange }
+export interface FormatRequest { base_seq: number; range: Range; change: FormatChange; extra?: FormatPart[] }
 export interface SheetLayout {
   sheet_id: string; col_widths: Record<number, number>; row_heights: Record<number, number>;
   hidden_cols: number[]; hidden_rows: number[]; merges: Range[];

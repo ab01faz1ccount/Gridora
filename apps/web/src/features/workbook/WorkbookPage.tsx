@@ -47,6 +47,7 @@ import { fit, newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
 import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
 import { PricePanel } from "@/features/prices/PricePanel";
 import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
+import { TableStylePanel } from "@/features/tablestyle/TableStylePanel";
 import { ShapesPanel } from "@/features/shapes/ShapesPanel";
 import { ShapeLayer } from "@/features/shapes/ShapeLayer";
 import { useShapes } from "@/features/shapes/shapeApi";
@@ -533,7 +534,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -573,6 +574,7 @@ function WorkbookView({
     goalseek: panelTask("goalseek", t("shell.goalseek")),
     sparkline: panelTask("sparkline", t("shell.sparkline")),
     shapes: panelTask("shapes", t("shell.shapes")),
+    tablestyle: panelTask("tablestyle", t("shell.tablestyle")),
     prices: panelTask("prices", t("shell.prices")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")), fileextras: panelTask("fileextras", t("shell.fileextras")) } : {}),
@@ -772,6 +774,11 @@ function WorkbookView({
       {askPrice ? (
         <PriceDialog pending={askPrice} editor={editor} sheet={sheet} onDone={() => setAskPrice(null)}
           onKeepText={(p) => editor.edit(sheet.id, [editFor(p.r, p.c, p.url, { calendar, asText: true })]).catch(fail)} />
+      ) : null}
+      {panel === "tablestyle" ? (
+        <PanelModal label={t("tstyle.title")} onClose={() => setPanel(null)}>
+          <TableStylePanel editor={editor} sheetId={sheet.id} bounds={b} cellAt={(r, c) => cache.getCell(r, c).cell} onClose={() => setPanel(null)} />
+        </PanelModal>
       ) : null}
       {panel === "shapes" ? (
         <PanelModal label={t("shapes.title")} onClose={() => setPanel(null)}>
