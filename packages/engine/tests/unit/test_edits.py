@@ -178,8 +178,15 @@ def test_array_formula_cells_cannot_be_edited_yet_but_shared_groups_can(tmp_path
     d0 = eng.apply_cell_edits(h, s.id, [num(2, 3, 1)])
     assert [read_f(eng, h, s, r, 3) for r in (2, 3, 4)] == [None, None, None]
     assert [snap(eng, h, s).get((r, 3), (None,))[0] for r in (2, 3, 4)] == ['{"k":"num","n":1.0}', None, None]
+    assert d0.arrays_removed == [(2, 3, 4, 3)]
     eng.apply_delta(h, d0, inverse=True)  # undo brings the cells back as they were
     assert [snap(eng, h, s).get((r, 3), (None,))[0] for r in (2, 3, 4)] == ['{"k":"num","n":9.0}', None, '{"k":"num","n":9.0}']
+    assert eng._open[h.id].sheets[0].array_ranges == [(2, 3, 4, 3)]  # it is an array formula again
+    assert reason(lambda: eng.apply_cell_edits(h, s.id, [num(4, 3, 1)])) == "edit.protected_formula_cell"
+    eng.apply_cell_edits(h, s.id, [num(0, 1, 5)])  # B1 changes: the whole array follows, as an array
+    assert [snap(eng, h, s).get((r, 3), (None,))[0] for r in (2, 3, 4)] == ['{"k":"num","n":5.0}'] * 3  # SUM(B1:B2)
+    eng.apply_delta(h, d0, inverse=False)  # redo replaces it again
+    assert eng._open[h.id].sheets[0].array_ranges == []
     d = eng.apply_cell_edits(h, s.id, [num(1, 0, 99)])  # a shared child: the group is un-shared, the master survives
     assert d.after[0].v.n == 99.0 and read_f(eng, h, s, 0, 0) == "=B1*2"
     eng.apply_cell_edits(h, s.id, [num(0, 1, 5), num(4, 4, 2)])  # B1 and E5 are ordinary cells
@@ -303,3 +310,43 @@ def test_a_custom_number_format_is_limited_to_255_characters(tmp_path):
     assert reason(lambda: eng.format_cells(h, rng, {"number_format": 5})) == "format.bad_number_format"
     d = eng.format_cells(h, rng, {"number_format": '#,##0 "ریال"'})
     assert d.styles and d.styles[0].number_format == '#,##0 "ریال"'
+
+
+def _col(eng, h, s, c, rows):
+    return [snap(eng, h, s).get((r, c), (None,))[0] for r in rows]
+
+
+def test_rows_can_be_inserted_and_deleted_around_arrays_and_spills(tmp_path):
+    rows = ('<row r="3"><c r="D3"><f t="array" ref="D3:D5">SUM(B1:B2)</f><v>9</v></c></row>'
+            '<row r="4"><c r="D4"><v>9</v></c></row><row r="5"><c r="D5"><v>9</v></c></row>')
+    eng = create_engine({})
+    h, wb, _ = eng.import_xlsx(xlsx(tmp_path, rows))
+    s = wb.sheets[0]
+    eng.apply_cell_edits(h, s.id, [num(0, 1, 5), num(1, 1, 1), num(0, 5, 1), num(1, 5, 2)])
+    eng.apply_cell_edits(h, s.id, [CellEdit(r=0, c=6, formula="F1:F2*2")])  # typed: spills into G1:G2
+    assert _col(eng, h, s, 6, (0, 1)) == ['{"k":"num","n":2.0}', '{"k":"num","n":4.0}']
+    st = eng._open[h.id].sheets[0]
+
+    def shift(op, at, count=1):
+        return eng.apply_structure_change(h, {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": op,
+                                              "at": at, "count": count})
+
+    d = shift("insert", 0)  # above everything
+    assert st.array_ranges == [(3, 3, 5, 3)]
+    assert _col(eng, h, s, 6, (1, 2)) == ['{"k":"num","n":2.0}', '{"k":"num","n":4.0}']
+    eng.apply_delta(h, d, inverse=True)
+    assert st.array_ranges == [(2, 3, 4, 3)]
+    assert _col(eng, h, s, 6, (0, 1)) == ['{"k":"num","n":2.0}', '{"k":"num","n":4.0}']
+    for op in ("insert", "delete"):
+        with pytest.raises(GridoraEngineError) as e:
+            shift(op, 3)
+        assert e.value.reason == "structure.array_partial" if hasattr(e.value, "reason") else True
+    d2 = shift("delete", 2, 3)  # the whole array goes
+    assert st.array_ranges == []
+    eng.apply_delta(h, d2, inverse=True)  # undo brings it back as an array
+    assert st.array_ranges == [(2, 3, 4, 3)]
+    assert _col(eng, h, s, 3, (2, 3, 4)) == ['{"k":"num","n":6.0}'] * 3
+    d3 = shift("delete", 0)  # the spill's first row goes; the formula is gone with it
+    eng.apply_delta(h, d3, inverse=True)
+    assert _col(eng, h, s, 6, (0, 1)) == ['{"k":"num","n":2.0}', '{"k":"num","n":4.0}']
+    assert st.array_ranges == [(2, 3, 4, 3)]
