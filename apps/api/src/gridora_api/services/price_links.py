@@ -53,8 +53,45 @@ def shift(
     row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int, *, undo: bool
 ) -> None:
     """Links follow an insert or delete of rows/columns (and undo/redo); deleted ones go."""
-    for name in (KEY, "text_boxes"):  # both are anchored to a cell
+    for name in (KEY, "text_boxes"):  # anchored to a cell
         _shift_list(row, name, sheet_id, axis, op, at, count, undo=undo)
+    _shift_sparklines(row, sheet_id, axis, op, at, count, undo=undo)
+
+
+def _edge(pos: int, at: int, count: int, inserting: bool, *, last: bool) -> int:
+    """Where one end of a range lands. A deleted end moves to the nearest line that is left."""
+    if inserting:
+        return pos + count if pos >= at else pos
+    if pos < at:
+        return pos
+    if pos >= at + count:
+        return pos - count
+    return at - 1 if last else at
+
+
+def _shift_sparklines(
+    row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int, *, undo: bool
+) -> None:
+    """A sparkline follows its cell and its values; it goes when either is deleted."""
+    inserting = (op == "insert") != undo
+    a, b, k = ("r0", "r1", "r") if axis == "row" else ("c0", "c1", "c")
+    before = cast("list[dict[str, Any]]", row.meta_json.get("sparklines", []))
+    out: list[dict[str, Any]] = []
+    for item in before:
+        x = dict(item)
+        if x["sheet_id"] == sheet_id:
+            if not inserting and at <= x[k] < at + count:
+                continue
+            x[k] = _edge(x[k], at, count, inserting, last=False)
+            x[a] = _edge(x[a], at, count, inserting, last=False)
+            x[b] = _edge(x[b], at, count, inserting, last=True)
+            if x[b] < x[a]:
+                continue
+        out.append(x)
+    if out != before:
+        meta = dict(row.meta_json)
+        meta["sparklines"] = out
+        row.meta_json = meta
 
 
 def _shift_list(

@@ -14,6 +14,7 @@ from . import (
     price_links,
     shared,
     shares,
+    sparklines,
     suggestions,
     tables,
     text_boxes,
@@ -31,6 +32,7 @@ api_router.include_router(history.router)
 api_router.include_router(operations.router)
 api_router.include_router(price_links.router)
 api_router.include_router(goal_seek.router)
+api_router.include_router(sparklines.router)
 api_router.include_router(text_boxes.router)
 api_router.include_router(tables.router)
 api_router.include_router(charts.router)
