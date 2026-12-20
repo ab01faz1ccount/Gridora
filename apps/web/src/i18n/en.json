@@ -1517,5 +1517,14 @@
   "tstyle.totalLabel": "Total",
   "tstyle.occupied": "Something is written under the table; the total row would erase it. Leave one empty row under the table.",
   "tstyle.apply": "Apply style",
-  "tstyle.done": "Table style applied (Ctrl+Z undoes it)."
+  "tstyle.done": "Table style applied (Ctrl+Z undoes it).",
+  "shell.slicer": "Slicer (filter buttons)",
+  "hub.desc.slicer": "Puts buttons for a column above the sheet; clicking one filters the table at once.",
+  "slicer.title": "Slicer",
+  "slicer.help": "Pick a column to get its values as buttons above the sheet. Click a button to keep only that value; Ctrl-click to choose several. It is the same filter as the header arrow and stays in step with it.",
+  "slicer.card": "Slicer {name}",
+  "slicer.clear": "Clear filter",
+  "slicer.remove": "Remove slicer",
+  "slicer.blank": "(blank)",
+  "slicer.truncated": "Only the first 200 values are shown; use the header arrow for the rest."
 }
