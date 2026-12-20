@@ -97,6 +97,9 @@ class SheetState:
     # evaluated that way (these, plus formulas typed here whose result depends on it).
     arr1: set[int] = field(default_factory=set)
     dyn: set[int] = field(default_factory=set)
+    # Formulas typed here that evaluate with array semantics and fill the cells below them (`=A1:A3*2`).
+    # Unlike `dirty`, this survives row/column changes, which rebuild the calculation graph.
+    spill_keys: set[int] = field(default_factory=set)
     # Cells whose content differs from the file as imported (used by export, E6), and the
     # imported content of each: key -> (tag, val, style, formula text or None).
     dirty: set[int] = field(default_factory=set)

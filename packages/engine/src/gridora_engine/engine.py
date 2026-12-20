@@ -463,7 +463,7 @@ class GridoraEngine:
             if e.formula is None:
                 ftext.pop(k, None)
         self._load_for_edit(sheet, [(k >> 14) for k in final])
-        dissolved = self._dissolve_arrays(sheet, final)
+        dissolved, arrays_gone = self._dissolve_arrays(sheet, final)
         for k in final:
             if self._protected(sheet, k >> 14, k & 0x3FFF):
                 raise validation_failed(
@@ -503,6 +503,8 @@ class GridoraEngine:
             made = sorted({c.s for c in patch.after if c.s and c.s >= table.n_imported})
             if made:
                 patch = patch.model_copy(update={"styles": [to_out(table, i) for i in made]})
+        if arrays_gone:
+            patch = patch.model_copy(update={"arrays_removed": arrays_gone})
         return patch
 
     def _build_patch(
@@ -568,7 +570,27 @@ class GridoraEngine:
             tag, val, style, text = cell_to_internal(state, cell)
             changes.append((cell.r, cell.c, (tag, val, style, text)))
         apply_all(sheet, changes)
+        for r0, c0, r1, c1 in delta.arrays_removed:  # undo makes the array again, redo replaces it again
+            anchor = (r0 << 14) | c0
+            if inverse:
+                if (r0, c0, r1, c1) not in sheet.array_ranges:
+                    sheet.array_ranges.append((r0, c0, r1, c1))
+                sheet.fkind[anchor] = 4
+            else:
+                if (r0, c0, r1, c1) in sheet.array_ranges:
+                    sheet.array_ranges.remove((r0, c0, r1, c1))
+                sheet.fkind.pop(anchor, None)
         self._sync_calc(state, sheet, [(c.r, c.c) for c in cells])
+        calc = state.calc
+        if inverse and delta.arrays_removed and calc is not None and calc.built:
+            for r0, c0, r1, c1 in delta.arrays_removed:
+                fk = (sheet.index << 40) | (r0 << 14) | c0
+                if fk in calc.asts:
+                    calc.candidates.discard(fk)
+                    calc.spill_rects.pop(fk, None)
+                    calc.dyn.discard(fk)
+                    sheet.dyn.discard((r0 << 14) | c0)
+                    calc.array_rect[fk] = (r0, c0, r1, c1)
         if delta.merges_removed:
             self._set_merges(sheet, list(delta.merges_removed), remove=not inverse)
         if delta.merges_added:
@@ -627,11 +649,14 @@ class GridoraEngine:
             lazy.ensure(block << 8, (block << 8) + 1)
 
     @staticmethod
-    def _dissolve_arrays(sheet: SheetState, final: dict[int, CellEdit]) -> list[int]:
+    def _dissolve_arrays(
+        sheet: SheetState, final: dict[int, CellEdit]
+    ) -> tuple[list[int], list[tuple[int, int, int, int]]]:
         """Editing the first cell of an imported (Ctrl+Shift+Enter) array formula replaces the whole
         array: its other cells are emptied (a new formula there spills again by itself, like Excel 365).
-        Changing only another cell of the array stays refused. Returns the formula keys it dissolved."""
+        Changing only another cell of the array stays refused. Returns the formula keys and the ranges."""
         out: list[int] = []
+        gone: list[tuple[int, int, int, int]] = []
         for r0, c0, r1, c1 in list(sheet.array_ranges):
             anchor = (r0 << 14) | c0
             hit = [k for k in final if r0 <= (k >> 14) <= r1 and c0 <= (k & 0x3FFF) <= c1]
@@ -645,7 +670,8 @@ class GridoraEngine:
                     if k != anchor and k not in final:
                         final[k] = CellEdit(r=r, c=c)  # emptied
             out.append((sheet.index << 40) | anchor)
-        return out
+            gone.append((r0, c0, r1, c1))
+        return out, gone
 
     @staticmethod
     def _protected(sheet: SheetState, r: int, c: int) -> bool:

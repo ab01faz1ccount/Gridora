@@ -138,6 +138,7 @@ class Calculator:
         fk = (si << 40) | key
         self._unregister(fk)
         if not text:
+            self.state.sheets[si].spill_keys.discard(key)
             return
         try:
             ast = parse(text)
@@ -162,7 +163,7 @@ class Calculator:
         self._classify_dyn(si, key, fk, ast)
         if any(isinstance(n, Func) and n.name in SPILL_FUNCS for n in walk(ast)):
             self.candidates.add(fk)
-        elif fk in self.dyn and (key & 0xFFFFFFFFFF) in self.state.sheets[si].dirty:
+        elif fk in self.dyn and key in self.state.sheets[si].spill_keys:
             self.candidates.add(fk)  # typed here, like Excel 365: `=A1:A3*2` fills the cells below it
         rects, vol = self._collect(ast, si)
         self.refs[fk] = rects
@@ -180,6 +181,8 @@ class Calculator:
         sheet = self.state.sheets[si]
         if key in sheet.arr1 and key not in sheet.dirty:
             dyn = True
+        elif key in sheet.spill_keys and key not in sheet.dirty:
+            dyn = True  # typed here earlier; the graph was rebuilt (a row or column was inserted or deleted)
         elif key in sheet.dirty and any(isinstance(n, Ref) and (n.r1 > n.r0 or n.c1 > n.c0) for n in walk(ast)):
             r, c = key >> 14, key & 0x3FFF
             a = evaluate_formula(ast, self.env, si, r, c)
@@ -190,6 +193,11 @@ class Calculator:
                 dyn = isinstance(whole, Arr)
         else:
             dyn = False
+        if key in sheet.dirty:
+            if dyn:
+                sheet.spill_keys.add(key)
+            else:
+                sheet.spill_keys.discard(key)
         if dyn:
             self.dyn.add(fk)
             sheet.dyn.add(key)

@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.26.0"
+CONTRACT_VERSION = "0.27.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -397,6 +397,8 @@ class CellPatchDelta(_Base):
     merges_removed: list[tuple[int, int, int, int]] = Field(default_factory=list)
     # v0.17.0: merged ranges this change made; undo takes them away again.
     merges_added: list[tuple[int, int, int, int]] = Field(default_factory=list)
+    # v0.27.0: array-formula ranges (r0, c0, r1, c1) this change replaced; undo makes them arrays again.
+    arrays_removed: list[tuple[int, int, int, int]] = Field(default_factory=list)
 
 
 class TableVersionDelta(_Base):

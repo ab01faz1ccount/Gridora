@@ -23,6 +23,7 @@ from .formula.structure import refers_to, shift_formula, transform_index
 from .model.cellview import cell_to_internal, read_cell
 from .model.edits import apply_all
 from .model.sheet import CHUNK_BYTES
+from .model.values import EMPTY
 from .model.workbook import SheetState, WorkbookState
 from .xlsx.sheetsource import SheetSource
 
@@ -101,13 +102,48 @@ def _check_package(state: WorkbookState, sheet: SheetState) -> None:
 
 
 def _check_loaded(eng: GridoraEngine, state: WorkbookState, sheet: SheetState) -> None:
-    if any(k >= 4 for k in sheet.fkind.values()) or sheet.array_ranges or sheet.arr1 or sheet.dyn:
-        raise _refuse("structure.array_formulas", "This sheet has array formulas or data tables.")
+    if any(k >= 5 for k in sheet.fkind.values()):
+        raise _refuse("structure.array_formulas", "This sheet has data tables.")
+
+
+def _remap_arrays(
+    sheet: SheetState, axis: str, op: str, at: int, count: int
+) -> tuple[list[tuple[int, int, int, int]], list[tuple[int, int, int, int]]]:
+    """Where each array range goes. Returns (ranges that stay, ranges dropped with a deleted block).
+    A row or column inserted or deleted through the middle of an array is refused, like Excel does."""
+    keep: list[tuple[int, int, int, int]] = []
+    gone: list[tuple[int, int, int, int]] = []
+    for r0, c0, r1, c1 in sheet.array_ranges:
+        lo, hi = (r0, r1) if axis == "row" else (c0, c1)
+        if op == "insert":
+            if lo < at <= hi:
+                raise _refuse("structure.array_partial", "Rows or columns cannot be inserted inside an array formula.")
+            nlo, nhi = (lo + count, hi + count) if at <= lo else (lo, hi)
+        else:
+            end = at + count
+            if end <= lo:
+                nlo, nhi = lo - count, hi - count
+            elif at > hi:
+                nlo, nhi = lo, hi
+            elif at <= lo and hi < end:
+                gone.append((r0, c0, r1, c1))
+                continue
+            else:
+                raise _refuse("structure.array_partial", "Part of an array formula cannot be deleted.")
+        keep.append((nlo, c0, nhi, c1) if axis == "row" else (r0, nlo, r1, nhi))
+    return keep, gone
+
+
+def _spill_members(state: WorkbookState, sheet: SheetState) -> set[tuple[int, int]]:
+    """Cells that only hold the spilled output of a formula in another cell."""
     calc = state.calc
-    if calc is not None and calc.built and any(
-        (fk >> 40) == sheet.index for fk in (*calc.candidates, *calc.spill_rects, *calc.blocked_rects)
-    ):
-        raise _refuse("structure.spill", "This sheet has dynamic-array formulas that spill.")
+    out: set[tuple[int, int]] = set()
+    if calc is None or not calc.built:
+        return out
+    for fk, (a, b, e, d) in calc.spill_rects.items():
+        if (fk >> 40) == sheet.index:
+            out.update((r, c) for r in range(a, e + 1) for c in range(b, d + 1) if (r, c) != (a, b))
+    return out
 
 
 # -- store movement ------------------------------------------------------------------------------
@@ -176,7 +212,7 @@ def _removed_cells(
 def _run(
     eng: GridoraEngine, state: WorkbookState, sheet: SheetState, axis: str, op: str, at: int, count: int,
     undo_of: str | None = None,
-) -> tuple[list[Cell], list[tuple[int, Cell]]]:
+) -> tuple[list[Cell], list[tuple[int, Cell]], dict[str, Any]]:
     """Apply one operation. Returns (cells removed, [(sheet index, formula cell as it was)] for formulas the
     rewrite could not make reversible). Does not recalculate."""
     _check_request(eng, axis, op, at, count)
@@ -195,7 +231,11 @@ def _run(
     if b.bytes_used + grow * CHUNK_BYTES > b.max_bytes:
         raise validation_failed("limits.store_bytes_exceeded", "The sheet needs more memory than is allowed.")
 
+    keep_arrays, gone_arrays = _remap_arrays(sheet, axis, op, at, count)
+    members = _spill_members(state, sheet)
     removed = _removed_cells(state, sheet, axis, at, count, rows, cols) if op == "delete" else []
+    if members:
+        removed = [c for c in removed if (c.r, c.c) not in members]
     block_lo, block_hi = at, at + count  # deleted indices [lo, hi)
 
     def inside(r: int, c: int) -> bool:
@@ -244,10 +284,40 @@ def _run(
     for s, changes in pending:
         apply_all(s, changes)
 
+    if members:  # their content is worked out again from the formula that fills them
+        apply_all(sheet, [(r, c, (EMPTY, 0.0, sheet.store.get(r, c)[2], None)) for r, c in sorted(members)])
+    old_arr1, old_spill = set(sheet.arr1), set(sheet.spill_keys)
     _shift_store(sheet.store, axis, op, at, count, rows, cols)
     sheet.formulas.clear()
     sheet.formulas.update(new_target)
     sheet.fkind.clear()
+    sheet.array_ranges[:] = keep_arrays
+    for ar in keep_arrays:
+        sheet.fkind[(ar[0] << 14) | ar[1]] = 4
+
+    def moved(keys: set[int]) -> set[int]:
+        out: set[int] = set()
+        for k in keys:
+            r, c = k >> 14, k & 0x3FFF
+            nr, nc = (transform_index(r, op, at, count), c) if axis == "row" else (r, transform_index(c, op, at, count))
+            if nr is not None and nc is not None:
+                out.add((nr << 14) | nc)
+        return out
+
+    sheet.arr1.clear()
+    sheet.arr1.update(moved(old_arr1))
+    sheet.spill_keys.clear()
+    sheet.spill_keys.update(moved(old_spill))
+    sheet.dyn.clear()
+    extra: dict[str, Any] = {}
+    if gone_arrays:
+        extra["arrays"] = [list(a) for a in gone_arrays]
+    lost_arr1 = sorted(k for k in old_arr1 if inside(k >> 14, k & 0x3FFF))
+    lost_spill = sorted(k for k in old_spill if inside(k >> 14, k & 0x3FFF))
+    if lost_arr1:
+        extra["arr1"] = lost_arr1
+    if lost_spill:
+        extra["spillkeys"] = lost_spill
     sheet.shared_si.clear()
     sheet._shared_cache = None  # type: ignore[attr-defined]
     sheet.dirty.clear()
@@ -256,7 +326,7 @@ def _run(
     sheet.restructured = True
     _log(sheet, axis, op, at, count, undo_of)
     state.calc = None  # the dependency graph is rebuilt from the formula texts when next needed
-    return removed, lost
+    return removed, lost, extra
 
 
 def _log(sheet: SheetState, axis: str, op: str, at: int, count: int, undo_of: str | None) -> None:
@@ -309,12 +379,13 @@ def shift_axis(
     sheet = state.sheet(sheet_id)
     if sheet is None:
         raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
-    removed, lost = _run(eng, state, sheet, axis, op, at, count)
+    removed, lost, extra = _run(eng, state, sheet, axis, op, at, count)
     _recalculate(eng, state)
     return SheetStructureDelta(sheet_id=sheet_id, change={
         "type": "axis_shift", "axis": axis, "op": op, "at": at, "count": count,
         "removed": [_dump(c) for c in removed],
         "lost": [{"sheet": si, "cell": _dump(c)} for si, c in lost],
+        **extra,
     })
 
 
@@ -348,6 +419,12 @@ def apply_structure(eng: GridoraEngine, wb: WorkbookHandle, delta: SheetStructur
             tag, val, style, text = cell_to_internal(state, cell)
             changes.append((cell.r, cell.c, (tag, val, style, text)))
         apply_all(sheet, changes)
+    for ar in ch.get("arrays", []):  # array formulas that were inside the deleted block
+        rng = (int(ar[0]), int(ar[1]), int(ar[2]), int(ar[3]))
+        sheet.array_ranges.append(rng)
+        sheet.fkind[(rng[0] << 14) | rng[1]] = 4
+    sheet.arr1.update(int(k) for k in ch.get("arr1", []))
+    sheet.spill_keys.update(int(k) for k in ch.get("spillkeys", []))
     for si, cell in lost:  # formulas whose references the deletion/clipping could not give back
         if not 0 <= si < len(state.sheets):
             continue

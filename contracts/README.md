@@ -25,6 +25,7 @@ Install for local development: `pip install -e contracts/python`. Run tests: `py
 - **0.8.0 (cont.)** — saved-tool lifecycle: `Tool.version` / `updated_at` (optimistic concurrency on PUT, readable history via `GET /tools/{id}/versions`), `ToolInput.default`, `tool_version` on both run requests.
 - **0.8.0 (cont.)** — `TableCreatedResult` (a table-making operation on a workbook answers with the new table, not a history entry); `DELETE /tables/{id}`; `result_ref` of a table operation / table tool run is the new table's id when the operation creates one.
 - **0.20.0** — borders: `BorderEdge`, `BorderChange` (presets all/outer/top/bottom/left/right/inside/none), `FormatChange.borders`, `StyleInfo.border_left/right/top/bottom`; the engine reads the file's borders and writes new ones to `<borders>`.
+- **0.27.0** — `CellPatchDelta.arrays_removed`: array-formula ranges a cell edit replaced; undo restores them as arrays (redo replaces them again).
 - **0.26.0** — `FormatRequest.extra`: more ranges, each with its own `FormatChange` (a table's header, banded rows, total row), formatted in the same single history entry; they must not overlap.
 - **0.25.0** — `SheetOpRequest.op` gains `"copy"` (a copy of a sheet in the same workbook; one undoable history entry).
 - **0.24.0** — `FileComment`, `FileExtras` (comments and external-workbook links of an opened xlsx, read only), `GET /workbooks/{id}/file-extras`, optional `FileExtrasEngine.get_file_extras`.
