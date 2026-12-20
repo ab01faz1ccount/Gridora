@@ -162,6 +162,8 @@ class Calculator:
         self._classify_dyn(si, key, fk, ast)
         if any(isinstance(n, Func) and n.name in SPILL_FUNCS for n in walk(ast)):
             self.candidates.add(fk)
+        elif fk in self.dyn and (key & 0xFFFFFFFFFF) in self.state.sheets[si].dirty:
+            self.candidates.add(fk)  # typed here, like Excel 365: `=A1:A3*2` fills the cells below it
         rects, vol = self._collect(ast, si)
         self.refs[fk] = rects
         if vol:
@@ -183,6 +185,9 @@ class Calculator:
             a = evaluate_formula(ast, self.env, si, r, c)
             b = evaluate_formula(ast, self.env, si, r, c, array=True)
             dyn = not (type(a) is type(b) and a == b)
+            if not dyn:  # the first cell alone looks the same, but the whole result may be a block that spills
+                whole = evaluate_dynamic(ast, self.env, si, r, c, array=True)
+                dyn = isinstance(whole, Arr)
         else:
             dyn = False
         if dyn:
@@ -197,6 +202,7 @@ class Calculator:
         if (fk >> 40) < len(self.state.sheets):
             self.state.sheets[fk >> 40].dyn.discard(fk & ((1 << 40) - 1))
         self.candidates.discard(fk)
+        self.array_rect.pop(fk, None)
         self.blocked_rects.pop(fk, None)
         gone = self.spill_rects.pop(fk, None)
         if gone is not None:
@@ -629,7 +635,7 @@ class Calculator:
 
     def _evaluate_dynamic(self, fk: int) -> list[tuple[int, int, int, Snap]]:
         s, r, c = split_fk(fk)
-        value = evaluate_dynamic(self.asts[fk], self.env, s, r, c)
+        value = evaluate_dynamic(self.asts[fk], self.env, s, r, c, array=fk in self.dyn)
         out: list[tuple[int, int, int, Snap]] = []
         old = self.spill_rects.get(fk)
         if isinstance(value, Arr):
@@ -663,7 +669,7 @@ class Calculator:
         if fk in self.spill_rects or fk in self.array_rect or fk in self.frozen or fk not in self.asts:
             return
         s, r, c = split_fk(fk)
-        value = evaluate_dynamic(self.asts[fk], self.env, s, r, c)
+        value = evaluate_dynamic(self.asts[fk], self.env, s, r, c, array=fk in self.dyn)
         if not isinstance(value, Arr):
             return
         sheet = self.state.sheets[s]

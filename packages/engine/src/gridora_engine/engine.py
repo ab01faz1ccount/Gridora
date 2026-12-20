@@ -463,15 +463,18 @@ class GridoraEngine:
             if e.formula is None:
                 ftext.pop(k, None)
         self._load_for_edit(sheet, [(k >> 14) for k in final])
+        dissolved = self._dissolve_arrays(sheet, final)
         for k in final:
             if self._protected(sheet, k >> 14, k & 0x3FFF):
                 raise validation_failed(
                     "edit.protected_formula_cell",
                     "This cell belongs to an array formula or data table and cannot be edited yet.",
                 )
-        calc = self._calc(state) if (ftext or self._has_formulas(state)) else None
+        calc = self._calc(state) if (ftext or dissolved or self._has_formulas(state)) else None
         if calc is not None:
             calc.ensure_built()
+            for fk in dissolved:
+                calc.array_rect.pop(fk, None)
             calc.unshare(sheet.index, list(final))
         before: dict[tuple[int, int, int], Cell] = {}
         changes: list[tuple[int, int, Snap]] = []
@@ -622,6 +625,27 @@ class GridoraEngine:
             return
         for block in sorted({r >> 8 for r in rows}):
             lazy.ensure(block << 8, (block << 8) + 1)
+
+    @staticmethod
+    def _dissolve_arrays(sheet: SheetState, final: dict[int, CellEdit]) -> list[int]:
+        """Editing the first cell of an imported (Ctrl+Shift+Enter) array formula replaces the whole
+        array: its other cells are emptied (a new formula there spills again by itself, like Excel 365).
+        Changing only another cell of the array stays refused. Returns the formula keys it dissolved."""
+        out: list[int] = []
+        for r0, c0, r1, c1 in list(sheet.array_ranges):
+            anchor = (r0 << 14) | c0
+            hit = [k for k in final if r0 <= (k >> 14) <= r1 and c0 <= (k & 0x3FFF) <= c1]
+            if not hit or anchor not in final:
+                continue
+            sheet.array_ranges.remove((r0, c0, r1, c1))
+            sheet.fkind.pop(anchor, None)
+            for r in range(r0, r1 + 1):
+                for c in range(c0, c1 + 1):
+                    k = (r << 14) | c
+                    if k != anchor and k not in final:
+                        final[k] = CellEdit(r=r, c=c)  # emptied
+            out.append((sheet.index << 40) | anchor)
+        return out
 
     @staticmethod
     def _protected(sheet: SheetState, r: int, c: int) -> bool:

@@ -224,3 +224,13 @@ def test_number_format_conditions_text_sections_and_literal_only_sections(tmp_pa
     for i, (f, want) in enumerate(cases.items()):
         eng.apply_cell_edits(h, s.id, [fx(20 + i, 0, f)])
         assert val(eng, h, s, 20 + i, 0) == want, f
+
+
+def test_a_typed_array_expression_spills_like_excel_365(tmp_path):
+    eng, h, s = book(tmp_path)  # A1 = 2, B1 = A1*10
+    eng.apply_cell_edits(h, s.id, [nm(1, 0, 5), nm(2, 0, 7), fx(0, 4, "A1:A3*2")])
+    assert _col(eng, h, s, 4)[:3] == [4.0, 10.0, 14.0]
+    eng.apply_cell_edits(h, s.id, [nm(1, 0, 6)])  # follows its inputs
+    assert _col(eng, h, s, 4)[:3] == [4.0, 12.0, 14.0]
+    eng.apply_cell_edits(h, s.id, [fx(0, 5, "SUM(A1:A3*2)")])  # a scalar result stays one cell
+    assert val(eng, h, s, 0, 5) == 30.0 and val(eng, h, s, 1, 5) is None

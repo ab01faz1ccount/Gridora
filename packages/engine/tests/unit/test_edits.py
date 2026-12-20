@@ -173,11 +173,26 @@ def test_array_formula_cells_cannot_be_edited_yet_but_shared_groups_can(tmp_path
     eng = create_engine({})
     h, wb, _ = eng.import_xlsx(xlsx(tmp_path, rows))
     s = wb.sheets[0]
-    for r, c in [(2, 3), (4, 3)]:  # array master, array member
-        assert reason(lambda r=r, c=c: eng.apply_cell_edits(h, s.id, [num(r, c, 1)])) == "edit.protected_formula_cell"
+    # a member alone stays refused; editing the master replaces the whole array (its other cells are emptied)
+    assert reason(lambda: eng.apply_cell_edits(h, s.id, [num(4, 3, 1)])) == "edit.protected_formula_cell"
+    d0 = eng.apply_cell_edits(h, s.id, [num(2, 3, 1)])
+    assert [read_f(eng, h, s, r, 3) for r in (2, 3, 4)] == [None, None, None]
+    assert [snap(eng, h, s).get((r, 3), (None,))[0] for r in (2, 3, 4)] == ['{"k":"num","n":1.0}', None, None]
+    eng.apply_delta(h, d0, inverse=True)  # undo brings the cells back as they were
+    assert [snap(eng, h, s).get((r, 3), (None,))[0] for r in (2, 3, 4)] == ['{"k":"num","n":9.0}', None, '{"k":"num","n":9.0}']
     d = eng.apply_cell_edits(h, s.id, [num(1, 0, 99)])  # a shared child: the group is un-shared, the master survives
     assert d.after[0].v.n == 99.0 and read_f(eng, h, s, 0, 0) == "=B1*2"
     eng.apply_cell_edits(h, s.id, [num(0, 1, 5), num(4, 4, 2)])  # B1 and E5 are ordinary cells
+
+
+def test_clearing_the_master_of_an_array_formula_clears_the_whole_array(tmp_path):
+    rows = ('<row r="3"><c r="D3"><f t="array" ref="D3:D5">SUM(B1:B2)</f><v>9</v></c></row>'
+            '<row r="4"><c r="D4"><v>9</v></c></row><row r="5"><c r="D5"><v>9</v></c></row>')
+    eng = create_engine({})
+    h, wb, _ = eng.import_xlsx(xlsx(tmp_path, rows))
+    s = wb.sheets[0]
+    eng.apply_cell_edits(h, s.id, [CellEdit(r=2, c=3)])
+    assert [snap(eng, h, s).get((r, 3), (None,))[0] for r in (2, 3, 4)] == [None, None, None]
 
 
 def test_edit_in_unparsed_block_loads_it_first_and_is_not_clobbered(tmp_path):
