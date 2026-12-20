@@ -47,6 +47,9 @@ import { fit, newBox, useTextBoxes } from "@/features/textbox/textBoxApi";
 import { PriceDialog, type Pending } from "@/features/prices/PriceDialog";
 import { PricePanel } from "@/features/prices/PricePanel";
 import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
+import { ShapesPanel } from "@/features/shapes/ShapesPanel";
+import { ShapeLayer } from "@/features/shapes/ShapeLayer";
+import { useShapes } from "@/features/shapes/shapeApi";
 import { SparklinePanel } from "@/features/sparklines/SparklinePanel";
 import { SparklineLayer } from "@/features/sparklines/SparklineLayer";
 import { useSparklines } from "@/features/sparklines/sparkApi";
@@ -334,6 +337,8 @@ function WorkbookView({
   };
   const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor.workbookId, sheet.id);
   const sparks = useSparklines(editor.workbookId, sheet.id);
+  const shapeList = useShapes(editor.workbookId, sheet.id);
+  const [shapeSel, setShapeSel] = useState<string | null>(null);
   const [boxSel, setBoxSel] = useState<string | null>(null);
   const objects = useSheetObjects(editor.workbookId, sheet.id, version);
   const allCharts = useCharts(editor.workbookId);
@@ -528,7 +533,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -567,6 +572,7 @@ function WorkbookView({
     print: panelTask("print", t("shell.print")),
     goalseek: panelTask("goalseek", t("shell.goalseek")),
     sparkline: panelTask("sparkline", t("shell.sparkline")),
+    shapes: panelTask("shapes", t("shell.shapes")),
     prices: panelTask("prices", t("shell.prices")),
     tools: panelTask("tools", t("shell.tools")),
     ...(hasReport ? { report: panelTask("report", t("shell.report")), fileextras: panelTask("fileextras", t("shell.fileextras")) } : {}),
@@ -767,6 +773,12 @@ function WorkbookView({
         <PriceDialog pending={askPrice} editor={editor} sheet={sheet} onDone={() => setAskPrice(null)}
           onKeepText={(p) => editor.edit(sheet.id, [editFor(p.r, p.c, p.url, { calendar, asText: true })]).catch(fail)} />
       ) : null}
+      {panel === "shapes" ? (
+        <PanelModal label={t("shapes.title")} onClose={() => setPanel(null)}>
+          <ShapesPanel at={{ r: active.r, c: active.c }} shapes={shapeList.shapes} save={shapeList.save}
+            onAdded={(id) => { setShapeSel(id); setBoxSel(null); setChartSel(null); }} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
       {panel === "sparkline" ? (
         <PanelModal label={t("spark.title")} onClose={() => setPanel(null)}>
           <SparklinePanel bounds={b} rtl={sheet.rtl} items={sparks.items} save={sparks.save} onClose={() => setPanel(null)} />
@@ -875,6 +887,8 @@ function WorkbookView({
               ) : null;
             })}
             <SparklineLayer items={sparks.items} rtl={sheet.rtl} place={place} locate={locate} cellAt={(r, c) => (void version, cache.getCell(r, c).cell)} />
+            <ShapeLayer shapes={shapeList.shapes} rtl={sheet.rtl} selected={shapeSel} place={place} onSelect={(id) => { setShapeSel(id); if (id) { setBoxSel(null); setChartSel(null); } }}
+              onChange={(next) => void shapeList.save(next)} />
             <TextBoxLayer boxes={textBoxes} rtl={sheet.rtl} selected={boxSel} place={place} onSelect={setBoxSel} onChange={saveBoxes}
               onContext={onBoxContext} typingRequest={typingReq} />
             </>

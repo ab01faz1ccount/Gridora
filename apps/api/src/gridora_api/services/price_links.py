@@ -53,7 +53,7 @@ def shift(
     row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int, *, undo: bool
 ) -> None:
     """Links follow an insert or delete of rows/columns (and undo/redo); deleted ones go."""
-    for name in (KEY, "text_boxes"):  # anchored to a cell
+    for name in (KEY, "text_boxes", "shapes"):  # anchored to a cell
         _shift_list(row, name, sheet_id, axis, op, at, count, undo=undo)
     _shift_sparklines(row, sheet_id, axis, op, at, count, undo=undo)
 
@@ -117,9 +117,10 @@ def _shift_list(
                 x[key] = pos + count
             elif not inserting and pos >= at:
                 if pos < at + count:
-                    if (
-                        name == "text_boxes"
-                    ):  # a text box does not vanish with its row: it moves to the line's start
+                    if name in (
+                        "text_boxes",
+                        "shapes",
+                    ):  # a box or shape does not vanish with its row: it moves to the line's start
                         x[key] = at
                         out.append(x)
                     continue

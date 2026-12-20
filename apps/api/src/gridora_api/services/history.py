@@ -635,13 +635,13 @@ async def list_entries(
     return [entry_out(h) for h in page], (str(page[-1].seq) if more and page else None)
 
 
+# What lives in the row's metadata beside the workbook itself (views, links, objects on the sheet).
+SIDECARS = ("filters", "price_links", "text_boxes", "sparklines", "shapes", "file_sheets")
+
+
 def meta_workbook(row: WorkbookRow) -> Workbook:
     return Workbook.model_validate(
-        {
-            k: v
-            for k, v in row.meta_json.items()
-            if k not in ("filters", "price_links", "text_boxes", "sparklines", "file_sheets")
-        }
+        {k: v for k, v in row.meta_json.items() if k not in SIDECARS}
     )  # views and price links are kept beside it
 
 
