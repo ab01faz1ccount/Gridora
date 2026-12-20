@@ -423,3 +423,4 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .gv-emptyhint { position: absolute; inset-block-start: 3.5rem; inset-inline: 0; z-index: 8; display: grid; justify-items: center; pointer-events: none; padding-inline: 1rem; }
 .gv-emptyhint .empty-state { pointer-events: auto; max-inline-size: 34rem; background: var(--surface, #fff); box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
 .gv-emptyhint .op-row { flex-wrap: wrap; justify-content: center; }
+.gv-spark { position: absolute; z-index: 3; pointer-events: none; }

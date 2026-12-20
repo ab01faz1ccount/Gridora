@@ -1,0 +1,97 @@
+"""Sparklines: a tiny chart in a cell, drawn from a row or column of values."""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal, cast
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field, model_validator
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ...core.envelope import Envelope, ok
+from ...core.errors import DomainError
+from ...db.session import get_db
+from ...services import history as history_service
+from ...services import workbooks as wb_service
+from ...services.auth import AuthContext
+from ..deps import auth
+
+router = APIRouter(tags=["sparklines"])
+Ctx = Annotated[AuthContext, Depends(auth)]
+Db = Annotated[AsyncSession, Depends(get_db)]
+
+KEY = "sparklines"
+MAX_ITEMS = 200
+MAX_POINTS = 500
+
+
+class Sparkline(BaseModel):
+    id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
+    r: int = Field(ge=0, le=1_048_575)  # the cell it is drawn in
+    c: int = Field(ge=0, le=16_383)
+    r0: int = Field(ge=0, le=1_048_575)  # the values it shows: one row or one column
+    c0: int = Field(ge=0, le=16_383)
+    r1: int = Field(ge=0, le=1_048_575)
+    c1: int = Field(ge=0, le=16_383)
+    kind: Literal["line", "column", "winloss"] = "line"
+    color: str = Field(default="#1a5fb4", pattern=r"^#[0-9a-fA-F]{6}$")
+
+    @model_validator(mode="after")
+    def _one_line(self) -> Sparkline:
+        if self.r1 < self.r0 or self.c1 < self.c0:
+            raise ValueError("the range must run forwards")
+        if self.r1 != self.r0 and self.c1 != self.c0:
+            raise ValueError("the range must be a single row or a single column")
+        if (self.r1 - self.r0 + 1) * (self.c1 - self.c0 + 1) > MAX_POINTS:
+            raise ValueError("too many values")
+        return self
+
+
+class Sparklines(BaseModel):
+    sparklines: list[Sparkline] = Field(max_length=MAX_ITEMS)
+
+
+def _mine(raw: list[dict[str, Any]], sheet_id: str) -> list[Sparkline]:
+    return [
+        Sparkline.model_validate({k: v for k, v in x.items() if k != "sheet_id"})
+        for x in raw
+        if x["sheet_id"] == sheet_id
+    ]
+
+
+async def _row(request: Request, ctx: AuthContext, db: AsyncSession, id: str, sheet_id: str) -> Any:
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    return row
+
+
+@router.get("/workbooks/{id}/sheets/{sheet_id}/sparklines", response_model=Envelope[Sparklines])
+async def list_sparklines(
+    id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
+) -> Envelope[Sparklines]:
+    row = await _row(request, ctx, db, id, sheet_id)
+    return ok(
+        request,
+        Sparklines(
+            sparklines=_mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)
+        ),
+    )
+
+
+@router.put("/workbooks/{id}/sheets/{sheet_id}/sparklines", response_model=Envelope[Sparklines])
+async def put_sparklines(
+    id: str, sheet_id: str, body: Sparklines, request: Request, ctx: Ctx, db: Db
+) -> Envelope[Sparklines]:
+    """Replace the sheet's sparklines. They are part of the page, not of the cell history."""
+    row = await _row(request, ctx, db, id, sheet_id)
+    others = [
+        x
+        for x in cast("list[dict[str, Any]]", row.meta_json.get(KEY, []))
+        if x["sheet_id"] != sheet_id
+    ]
+    meta = dict(row.meta_json)
+    meta[KEY] = [*others, *({**b.model_dump(), "sheet_id": sheet_id} for b in body.sparklines)]
+    row.meta_json = meta
+    await db.commit()
+    return ok(request, body)

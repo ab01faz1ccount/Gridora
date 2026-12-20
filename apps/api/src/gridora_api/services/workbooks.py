@@ -184,7 +184,7 @@ def workbook_meta(row: WorkbookRow) -> Workbook:
         {
             k: v
             for k, v in row.meta_json.items()
-            if k not in ("filters", "price_links", "text_boxes", "file_sheets")
+            if k not in ("filters", "price_links", "text_boxes", "sparklines", "file_sheets")
         }
     )  # views and price links are kept beside it
 

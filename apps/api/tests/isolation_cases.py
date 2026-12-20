@@ -272,6 +272,12 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
             "changing": {"r": 0, "c": 0},
         },
     ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/sparklines"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/sparklines"
+    ),
+    ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/sparklines"): lambda c, ids: c.put(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/sparklines", json={"sparklines": []}
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/audit"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/audit"
     ),
