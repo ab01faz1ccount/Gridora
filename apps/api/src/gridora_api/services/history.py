@@ -679,7 +679,7 @@ async def list_entries(
 
 
 # What lives in the row's metadata beside the workbook itself (views, links, objects on the sheet).
-SIDECARS = ("filters", "price_links", "text_boxes", "sparklines", "shapes", "file_sheets")
+SIDECARS = ("filters", "price_links", "text_boxes", "sparklines", "shapes", "pivots", "file_sheets")
 
 
 def meta_workbook(row: WorkbookRow) -> Workbook:

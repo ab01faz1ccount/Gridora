@@ -278,6 +278,22 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/sparklines"): lambda c, ids: c.put(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/sparklines", json={"sparklines": []}
     ),
+    ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/pivots"): lambda c, ids: c.get(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/pivots"
+    ),
+    ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/pivots"): lambda c, ids: c.put(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/pivots", json={"pivots": []}
+    ),
+    ("POST", "/api/v1/workbooks/{id}/sheets/{sheet_id}/pivots/fields"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/pivots/fields",
+        json={"r0": 0, "c0": 0, "r1": 1, "c1": 1},
+    ),
+    ("POST", "/api/v1/workbooks/{id}/sheets/{sheet_id}/pivots/{pivot_id}/refresh"): (
+        lambda c, ids: c.post(
+            f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/pivots/p1/refresh",
+            json={"base_seq": 0},
+        )
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/shapes"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/shapes"
     ),

@@ -56,6 +56,7 @@ def shift(
     for name in (KEY, "text_boxes", "shapes"):  # anchored to a cell
         _shift_list(row, name, sheet_id, axis, op, at, count, undo=undo)
     _shift_sparklines(row, sheet_id, axis, op, at, count, undo=undo)
+    _shift_pivots(row, sheet_id, axis, op, at, count, undo=undo)
 
 
 def _edge(pos: int, at: int, count: int, inserting: bool, *, last: bool) -> int:
@@ -91,6 +92,33 @@ def _shift_sparklines(
     if out != before:
         meta = dict(row.meta_json)
         meta["sparklines"] = out
+        row.meta_json = meta
+
+
+def _shift_pivots(
+    row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int, *, undo: bool
+) -> None:
+    """A pivot follows its source range and its result area; it goes when its source is deleted."""
+    inserting = (op == "insert") != undo
+    r = axis == "row"
+    before = cast("list[dict[str, Any]]", row.meta_json.get("pivots", []))
+    out: list[dict[str, Any]] = []
+    for item in before:
+        x = dict(item)
+        if x["sheet_id"] == sheet_id:
+            lo, hi = ("r0", "r1") if r else ("c0", "c1")
+            x[lo] = _edge(x[lo], at, count, inserting, last=False)
+            x[hi] = _edge(x[hi], at, count, inserting, last=True)
+            if x[hi] < x[lo] or (x[hi] == x[lo] and r):
+                continue
+            o0, o1 = ("out_r", "out_r1") if r else ("out_c", "out_c1")
+            x[o0] = _edge(x[o0], at, count, inserting, last=False)
+            if x.get(o1) is not None:
+                x[o1] = max(x[o0], _edge(x[o1], at, count, inserting, last=True))
+        out.append(x)
+    if out != before:
+        meta = dict(row.meta_json)
+        meta["pivots"] = out
         row.meta_json = meta
 
 

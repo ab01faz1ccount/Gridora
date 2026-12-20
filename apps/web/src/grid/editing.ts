@@ -86,6 +86,12 @@ export class WorkbookEditor {
     private readonly onChanged: () => void = () => {},
   ) {}
 
+  /** Set by the page: told which cells a successful edit wrote (pivots refresh when their source changes). */
+  private edited: ((sheetId: string, edits: readonly CellEdit[]) => void) | null = null;
+  watchEdits(fn: ((sheetId: string, edits: readonly CellEdit[]) => void) | null): void {
+    this.edited = fn;
+  }
+
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -194,6 +200,7 @@ export class WorkbookEditor {
         this.history = afterEdit(this.history, res.history_entry.seq);
         this.apply(res);
         this.onChanged();
+        this.edited?.(sheetId, edits);
       } catch (e) {
         await this.resync(e);
         throw e;

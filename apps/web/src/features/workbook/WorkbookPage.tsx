@@ -58,6 +58,8 @@ import { useShapes } from "@/features/shapes/shapeApi";
 import { SparklinePanel } from "@/features/sparklines/SparklinePanel";
 import { SparklineLayer } from "@/features/sparklines/SparklineLayer";
 import { useSparklines } from "@/features/sparklines/sparkApi";
+import { PivotPanel } from "@/features/pivotreport/PivotPanel";
+import { loadFields, refreshPath, touches, usePivots, type Pivot, type RefreshAnswer } from "@/features/pivotreport/pivotApi";
 import { GoalSeekPanel } from "@/features/goalseek/GoalSeekPanel";
 import { PrintPanel } from "@/features/print/PrintPanel";
 import { PickMenu } from "./PickMenu";
@@ -342,6 +344,24 @@ function WorkbookView({
   };
   const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor.workbookId, sheet.id);
   const sparks = useSparklines(editor.workbookId, sheet.id);
+  const pivots = usePivots(editor.workbookId, sheet.id);
+  const refreshPivot = async (p: Pivot) => {
+    await editor.writeWrapped<RefreshAnswer & { result: null }>(refreshPath(editor.workbookId, sheet.id, p.id),
+      (base_seq) => ({ base_seq, grand: t("pivot.grand"), blank: t("pivot.blank") }));
+    await pivots.reload();
+  };
+  const pivotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    // a pivot that is set to follow its data refreshes shortly after an edit inside its source range
+    editor.watchEdits((sid, edits) => {
+      if (sid !== sheet.id) return;
+      const hit = pivots.items.filter((p) => p.auto && p.out_r1 !== null && touches(p, edits));
+      if (hit.length === 0) return;
+      if (pivotTimer.current) clearTimeout(pivotTimer.current);
+      pivotTimer.current = setTimeout(() => { hit.forEach((p) => void refreshPivot(p).catch(() => undefined)); }, 500);
+    });
+    return () => editor.watchEdits(null);
+  });
   const shapeList = useShapes(editor.workbookId, sheet.id);
   const [shapeSel, setShapeSel] = useState<string | null>(null);
   const [boxSel, setBoxSel] = useState<string | null>(null);
@@ -551,7 +571,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline" | "pivotreport", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -590,6 +610,7 @@ function WorkbookView({
     print: panelTask("print", t("shell.print")),
     goalseek: panelTask("goalseek", t("shell.goalseek")),
     sparkline: panelTask("sparkline", t("shell.sparkline")),
+    pivotreport: panelTask("pivotreport", t("shell.pivotReport")),
     shapes: panelTask("shapes", t("shell.shapes")),
     tablestyle: panelTask("tablestyle", t("shell.tablestyle")),
     timeline: { label: t("shell.timeline"), pressed: panel === "timeline", disabled: filterQ.isError, title: filterQ.isError ? t("filter.unsupported") : undefined,
@@ -819,6 +840,14 @@ function WorkbookView({
         <PanelModal label={t("shapes.title")} onClose={() => setPanel(null)}>
           <ShapesPanel at={{ r: active.r, c: active.c }} shapes={shapeList.shapes} save={shapeList.save}
             onAdded={(id) => { setShapeSel(id); setBoxSel(null); setChartSel(null); }} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
+      {panel === "pivotreport" ? (
+        <PanelModal label={t("pivot.title")} onClose={() => setPanel(null)}>
+          <PivotPanel bounds={b} items={pivots.items}
+            fieldsOf={async (r) => (await loadFields(editor.workbookId, sheet.id, r, t("pivot.blank"))).fields}
+            build={async (p: Pivot) => { await pivots.save([...pivots.items.filter((x) => x.id !== p.id), p]); await refreshPivot(p); }}
+            remove={(id) => pivots.save(pivots.items.filter((x) => x.id !== id))} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "sparkline" ? (
