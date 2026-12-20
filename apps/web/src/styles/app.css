@@ -434,4 +434,9 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .gv-slicer-chip { border: 1px solid var(--border); border-radius: 6px; padding-block: 3px; padding-inline: 10px; background: var(--surface); color: inherit; cursor: pointer; font: inherit; }
 .gv-slicer-chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); border-color: var(--accent); }
 .gv-slicer-chip[data-dim="1"] { opacity: 0.45; }
+.gv-timeline { max-inline-size: 100%; }
+.gv-timeline-strip { display: flex; gap: 4px; overflow-x: auto; padding-block-end: 4px; }
+.gv-timeline-cell { display: inline-flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.gv-timeline-year { font-size: 0.75rem; opacity: 0.7; min-block-size: 1em; }
+.gv-slicer-chip:disabled { opacity: 0.3; cursor: default; }
 @media print { .gv-slicer-bar { display: none; } }

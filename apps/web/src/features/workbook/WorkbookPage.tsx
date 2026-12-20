@@ -49,6 +49,7 @@ import { PricePanel } from "@/features/prices/PricePanel";
 import { isUrl, removePriceLink, usePriceLinks } from "@/features/prices/priceApi";
 import { readSlicers, writeSlicers } from "@/features/slicer/slicerStore";
 import { SlicerBar } from "@/features/slicer/SlicerBar";
+import { TimelineBar } from "@/features/slicer/TimelineBar";
 import { SlicerPanel } from "@/features/slicer/SlicerPanel";
 import { TableStylePanel } from "@/features/tablestyle/TableStylePanel";
 import { ShapesPanel } from "@/features/shapes/ShapesPanel";
@@ -491,6 +492,12 @@ function WorkbookView({
     setSlicerState({ key: slicerKey, cols: next });
     writeSlicers(editor.workbookId, sheet.id, next);
   };
+  const [timelineState, setTimelineState] = useState<{ key: string; cols: number[] }>({ key: slicerKey, cols: readSlicers(editor.workbookId, sheet.id, "timelines") });
+  const timelineCols = timelineState.key === slicerKey ? timelineState.cols : readSlicers(editor.workbookId, sheet.id, "timelines");
+  const saveTimelines = (next: number[]) => {
+    setTimelineState({ key: slicerKey, cols: next });
+    writeSlicers(editor.workbookId, sheet.id, next, "timelines");
+  };
   const filterRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     filterRef.current = () => void toggleFilter();
@@ -544,7 +551,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -585,6 +592,8 @@ function WorkbookView({
     sparkline: panelTask("sparkline", t("shell.sparkline")),
     shapes: panelTask("shapes", t("shell.shapes")),
     tablestyle: panelTask("tablestyle", t("shell.tablestyle")),
+    timeline: { label: t("shell.timeline"), pressed: panel === "timeline", disabled: filterQ.isError, title: filterQ.isError ? t("filter.unsupported") : undefined,
+      onClick: () => { if (panel === "timeline") { setPanel(null); return; } void (filterSpec ? Promise.resolve() : toggleFilter()).then(() => setPanel("timeline")); } },
     slicer: { label: t("shell.slicer"), pressed: panel === "slicer", disabled: filterQ.isError, title: filterQ.isError ? t("filter.unsupported") : undefined,
       onClick: () => { if (panel === "slicer") { setPanel(null); return; } void (filterSpec ? Promise.resolve() : toggleFilter()).then(() => setPanel("slicer")); } },
     prices: panelTask("prices", t("shell.prices")),
@@ -787,6 +796,13 @@ function WorkbookView({
         <PriceDialog pending={askPrice} editor={editor} sheet={sheet} onDone={() => setAskPrice(null)}
           onKeepText={(p) => editor.edit(sheet.id, [editFor(p.r, p.c, p.url, { calendar, asText: true })]).catch(fail)} />
       ) : null}
+      {panel === "timeline" && filterSpec ? (
+        <PanelModal label={t("timeline.title")} onClose={() => setPanel(null)}>
+          <SlicerPanel timeline c0={filterSpec.range.c0} c1={filterSpec.range.c1} taken={timelineCols}
+            nameOf={(c) => { const v = cache.getCell(filterSpec.range.r0, c).cell?.v; return v ? (v.k === "str" ? v.s : v.k === "num" ? String(v.n) : "") : ""; }}
+            onPick={(c) => { saveTimelines([...timelineCols, c]); setPanel(null); }} onClose={() => setPanel(null)} />
+        </PanelModal>
+      ) : null}
       {panel === "slicer" && filterSpec ? (
         <PanelModal label={t("slicer.title")} onClose={() => setPanel(null)}>
           <SlicerPanel c0={filterSpec.range.c0} c1={filterSpec.range.c1} taken={slicerCols}
@@ -890,6 +906,12 @@ function WorkbookView({
         {sheet.row_count === 0 && !hintClosed ? (
           <EmptySheetHint onType={() => { setHintClosed(true); gridRef.current?.goTo(0, 0); gridRef.current?.focus(); }}
             onTools={() => setHub(true)} onImport={() => navigate("/home")} onClose={() => setHintClosed(true)} />
+        ) : null}
+        {filterSpec ? (
+          <TimelineBar workbookId={editor.workbookId} sheetId={sheet.id} version={JSON.stringify(filterSpec.columns)}
+            cols={timelineCols.filter((c) => c >= filterSpec.range.c0 && c <= filterSpec.range.c1)}
+            titleOf={(c) => { const v = cache.getCell(filterSpec.range.r0, c).cell?.v; return v ? (v.k === "str" ? v.s : v.k === "num" ? String(v.n) : "") : ""; }}
+            onApply={(c, crit) => applyColumn(c, crit)} onRemove={(c) => saveTimelines(timelineCols.filter((x) => x !== c))} />
         ) : null}
         {filterSpec ? (
           <SlicerBar workbookId={editor.workbookId} sheetId={sheet.id} version={JSON.stringify(filterSpec.columns)}

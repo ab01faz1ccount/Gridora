@@ -10,18 +10,19 @@ interface Props {
   taken: number[];
   onPick: (c: number) => void;
   onClose: () => void;
+  timeline?: boolean;
 }
 
-export function SlicerPanel({ c0, c1, nameOf, taken, onPick, onClose }: Props) {
+export function SlicerPanel({ c0, c1, nameOf, taken, onPick, onClose, timeline }: Props) {
   const t = useT();
   const cols = Array.from({ length: Math.min(c1 - c0 + 1, 60) }, (_, i) => c0 + i);
   return (
     <section className="panel" aria-labelledby="slicer-title">
       <header className="panel-head">
-        <h2 id="slicer-title">{t("slicer.title")}</h2>
+        <h2 id="slicer-title">{t(timeline ? "timeline.title" : "slicer.title")}</h2>
         <Button onClick={onClose} aria-label={t("shell.panelClose")}>{t("shell.panelClose")}</Button>
       </header>
-      <p className="muted">{t("slicer.help")}</p>
+      <p className="muted">{t(timeline ? "timeline.help" : "slicer.help")}</p>
       <ul className="plain-list">
         {cols.map((c) => (
           <li key={c}>
