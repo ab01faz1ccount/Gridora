@@ -9,11 +9,11 @@ export type TaskKey =
   | "operations" | "tables" | "filter" | "find" | "freeze" | "structure" | "validation" | "condformat" | "rowheight" | "share" | "borders"
   | "functions" | "charts" | "pivot" | "group"
   | "history" | "explain" | "health" | "report" | "fileextras"
-  | "export" | "print" | "tools" | "prices" | "textbox" | "goalseek" | "sparkline" | "shapes";
+  | "export" | "print" | "tools" | "prices" | "textbox" | "goalseek" | "sparkline" | "shapes" | "tablestyle";
 
 /** Which tasks sit in which area, in the order they are shown. Every task appears in exactly one area. */
 export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
-  data: ["operations", "tables", "filter", "find", "freeze", "structure", "validation", "prices", "textbox"],
+  data: ["operations", "tables", "tablestyle", "filter", "find", "freeze", "structure", "validation", "prices", "textbox"],
   analyze: ["functions", "charts", "pivot", "group", "goalseek", "sparkline", "shapes"],
   format: ["borders", "condformat", "rowheight"],
   review: ["history", "explain", "health", "report", "fileextras"],
@@ -24,7 +24,7 @@ export const TASK_ICONS: Record<TaskKey, IconName> = {
   operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat", rowheight: "structure", share: "export", borders: "tables",
   functions: "fx", charts: "charts", pivot: "tables", group: "structure",
   history: "history", explain: "explain", health: "health", report: "report", fileextras: "report",
-  export: "export", print: "export", tools: "tools", prices: "tools", textbox: "structure", goalseek: "fx", sparkline: "charts", shapes: "structure",
+  export: "export", print: "export", tools: "tools", prices: "tools", textbox: "structure", goalseek: "fx", sparkline: "charts", shapes: "structure", tablestyle: "tables",
 };
 
 

@@ -264,6 +264,33 @@ async def apply_edits(
     )
 
 
+def _check_parts(parts: list[tuple[Range, Any]], sheet_id: str) -> None:
+    """Every range is on this sheet and no two overlap (so that undo restores each cell once)."""
+    seen: list[Range] = []
+    for rg, _ in parts:
+        if rg.sheet_id != sheet_id:
+            raise DomainError("validation_failed", "The range must be on this sheet.")
+        for o in seen:
+            if rg.r0 <= o.r1 and o.r0 <= rg.r1 and rg.c0 <= o.c1 and o.c0 <= rg.c1:
+                raise DomainError("validation_failed", "The ranges must not overlap.")
+        seen.append(rg)
+
+
+def _join_patches(deltas: list[Any]) -> Any:
+    """Several cell patches of one sheet as a single one (their cells are disjoint)."""
+    first = deltas[0]
+    if len(deltas) == 1:
+        return first
+    styles = {s.id: s for d in deltas for s in d.styles}
+    return first.model_copy(
+        update={
+            "before": [c for d in deltas for c in d.before],
+            "after": [c for d in deltas for c in d.after],
+            "styles": [styles[k] for k in sorted(styles)],
+        }
+    )
+
+
 async def apply_format(
     db: AsyncSession,
     services: Services,
@@ -275,16 +302,32 @@ async def apply_format(
 ) -> CellsChangedResult:
     """Change the look of a range: one history entry; cells come back with their new format ids."""
     await check_capacity(db, row, req.base_seq)
-    rng = req.range.model_copy(update={"sheet_id": entry.to_engine(sheet_id)})
+    eng_sheet = entry.to_engine(sheet_id)
+    parts = [(req.range, req.change), *((x.range, x.change) for x in req.extra)]
+    _check_parts(parts, sheet_id)
+    deltas = []
+    try:
+        for rg, ch in parts:
+            deltas.append(
+                await copies.call(
+                    entry,
+                    cast(Any, services.engine).format_cells,
+                    entry.handle,
+                    rg.model_copy(update={"sheet_id": eng_sheet}),
+                    ch.model_dump(exclude_unset=True),
+                )
+            )
+    except BaseException:
+        if deltas:  # an earlier part is already on the working copy: rebuild it from what is saved
+            copies.drop(str(row.id))
+        raise
+    engine_delta = _join_patches(deltas)
     change = req.change.model_dump(exclude_unset=True)
-    engine_delta = await copies.call(
-        entry, cast(Any, services.engine).format_cells, entry.handle, rng, change
-    )
     delta = _public_delta(engine_delta, entry)
     op = Operation(
         type="format_cells",
         target=SheetRangeTarget(range=req.range),
-        params={"properties": sorted(change)},
+        params={"properties": sorted(change), "extra_ranges": len(req.extra)},
     )
     h = await record_entry(db, copies, row, op, delta, "history.format_cells")
     await commit_or_drop(db, copies, row.id)

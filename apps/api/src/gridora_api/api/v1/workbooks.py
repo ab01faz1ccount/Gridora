@@ -656,7 +656,7 @@ async def fill_range(
         raise DomainError("not_found")
     _need_find_fill(st)
     if body.source.sheet_id != sheet_id or body.target.sheet_id != sheet_id:
-        raise DomainError("validation_error", "The fill ranges must be on this sheet.")
+        raise DomainError("validation_failed", "The fill ranges must be on this sheet.")
     entry = await wb_service.ensure_open(
         db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
     )
@@ -705,7 +705,7 @@ async def get_styles(
     try:
         wanted = sorted({int(x) for x in ids.split(",") if x.strip()})[:500]
     except ValueError:
-        raise DomainError("validation_error", "ids must be whole numbers.") from None
+        raise DomainError("validation_failed", "ids must be whole numbers.") from None
     entry = await wb_service.ensure_open(
         db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
     )
@@ -726,7 +726,7 @@ async def format_range(
         raise DomainError("not_found")
     _need_formatting(st)
     if body.range.sheet_id != sheet_id:
-        raise DomainError("validation_error", "The range must be on this sheet.")
+        raise DomainError("validation_failed", "The range must be on this sheet.")
     entry = await wb_service.ensure_open(
         db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
     )

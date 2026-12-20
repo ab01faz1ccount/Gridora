@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.25.0"
+CONTRACT_VERSION = "0.26.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -1105,10 +1105,20 @@ class FormatChange(_Base):
     borders: Optional[BorderChange] = None    # v0.20.0
 
 
+class FormatPart(_Base):
+    """v0.26.0: one more range with its own change, done in the same history entry as the request's main one."""
+
+    range: Range
+    change: FormatChange
+
+
 class FormatRequest(_Base):
     base_seq: Optional[int] = None
     range: Range
     change: FormatChange
+    # v0.26.0: more ranges (a table's header, every second row, the total row ...) in the same single history entry.
+    # They must not overlap each other or `range`; at most 500.
+    extra: list[FormatPart] = Field(default_factory=list, max_length=500)
 
 
 class FillRequest(_Base):  # v0.7.0
