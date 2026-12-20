@@ -77,7 +77,7 @@
   "error.reason.nothing_to_undo": "There is nothing to undo.",
   "error.reason.nothing_to_redo": "There is nothing to redo.",
   "error.reason.formulas_unsupported": "Formulas are not supported yet. Only numbers and text can be entered.",
-  "error.reason.protected_formula_cell": "This cell belongs to a shared formula and cannot be edited yet.",
+  "error.reason.protected_formula_cell": "This cell is part of an array formula. To change it, edit or clear the first cell of that formula; the whole formula is replaced together.",
   "error.reason.out_of_range": "This cell is outside the allowed range of the sheet.",
   "error.reason.filterHasTable": "This sheet has an Excel table, which has its own filter arrows; use those.",
   "error.reason.filterLocked": "This filter has conditions that can only be changed in Excel; remove it first.",
