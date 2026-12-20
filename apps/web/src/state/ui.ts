@@ -7,7 +7,7 @@ export interface Toast {
   text: string;
 }
 
-export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | "fileextras" | "goalseek" | "sparkline" | null;
+export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | null;
 
 /** A suggested task: the operation panel opens on it with its parameters already filled in. */
 /** `range` (optional): the cells the operation reads, instead of the current selection. */

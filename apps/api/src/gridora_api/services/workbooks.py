@@ -181,11 +181,7 @@ async def ensure_open(
 
 def workbook_meta(row: WorkbookRow) -> Workbook:
     return Workbook.model_validate(
-        {
-            k: v
-            for k, v in row.meta_json.items()
-            if k not in ("filters", "price_links", "text_boxes", "sparklines", "file_sheets")
-        }
+        {k: v for k, v in row.meta_json.items() if k not in history_service.SIDECARS}
     )  # views and price links are kept beside it
 
 
