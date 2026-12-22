@@ -9,11 +9,10 @@ describe("paste mode", () => {
     writeMode(null);
     expect(readMode()).toBeNull();
   });
-  it("knows our own copy by its text and sheet", () => {
+  it("knows our own copy by its text, whatever sheet it came from", () => {
     const c = { sheetId: "s", bounds: { r0: 0, c0: 0, r1: 1, c1: 1 }, text: "a\tb" };
-    expect(isOwnCopy(c, "s", "a\tb")).toBe(true);
-    expect(isOwnCopy(c, "s", "other")).toBe(false);
-    expect(isOwnCopy(c, "t", "a\tb")).toBe(false);
-    expect(isOwnCopy(null, "s", "a")).toBe(false);
+    expect(isOwnCopy(c, "a\tb")).toBe(true);
+    expect(isOwnCopy(c, "other")).toBe(false);
+    expect(isOwnCopy(null, "a")).toBe(false);
   });
 });

@@ -44,3 +44,37 @@ def test_look_is_copied_cell_by_cell_and_tiled(user: Session, kind: str) -> None
     assert s[(0, 2)] == s[(2, 2)] and s[(1, 2)] == s[(3, 2)] and s[(0, 2)] != s[(1, 2)]
     assert cells[(0, 2)]["v"]["n"] == 1  # the value stays
     assert len(d.history().json()["data"]) >= 3  # one history entry for the paste
+
+
+def test_look_can_come_from_another_sheet(user: Session, kind: str) -> None:
+    d = Doc(user, kind)
+    if kind == "stub":
+        return
+    base = f"/api/v1/workbooks/{d.wb}"
+    seq = d.edit([{"r": 0, "c": 0, "value": {"k": "num", "n": 5}}]).json()["data"]["history_entry"][
+        "seq"
+    ]
+    r = user.post(
+        f"{base}/sheets/{d.sheet}/format",
+        json={"base_seq": seq, "range": _rng(d, 0, 0, 0, 0), "change": {"bold": True}},
+    )
+    seq = r.json()["data"]["history_entry"]["seq"]
+    r = user.post(f"{base}/sheet-ops", json={"base_seq": seq, "op": "add", "name": "Other"})
+    assert r.status_code == 200, r.text
+    meta = user.get(base).json()["data"]
+    other = next(s["id"] for s in meta["sheets"] if s["id"] != d.sheet)
+    seq = r.json()["data"]["history_entry"]["seq"]
+    target = {"sheet_id": other, "r0": 2, "c0": 1, "r1": 2, "c1": 1}
+    r = user.post(
+        f"{base}/sheets/{other}/paste-format",
+        json={"base_seq": seq, "source": _rng(d, 0, 0, 0, 0), "target": target},
+    )
+    assert r.status_code == 200, r.text
+    cell = r.json()["data"]["cells"][0]
+    assert cell["s"] and r.json()["data"]["sheet_id"] == other
+    # a target on another sheet than the URL's is refused
+    r = user.post(
+        f"{base}/sheets/{d.sheet}/paste-format",
+        json={"base_seq": seq + 1, "source": _rng(d, 0, 0, 0, 0), "target": target},
+    )
+    assert r.status_code == 400

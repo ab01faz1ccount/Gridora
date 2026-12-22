@@ -1607,5 +1607,5 @@
   "paste.remember": "Always do this from now on",
   "paste.reset": "To be asked again, use Choose what to paste... in the right-click menu.",
   "ctx.pasteSpecial": "Choose what to paste...",
-  "paste.noCopy": "Copy some cells in this sheet first."
+  "paste.noCopy": "Copy some cells in this workbook first."
 }
