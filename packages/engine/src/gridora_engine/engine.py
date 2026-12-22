@@ -4,6 +4,7 @@ Handles are NOT thread-safe; apps/api serializes access per document.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,7 +55,7 @@ from .formatting import format_cells as _format_cells
 from .formula.parser import FormulaSyntaxError
 from .formula.parser import parse as parse_formula
 from .limits import ResourceLimits
-from .model.cellview import cell_to_internal, internal_value, make_cell, read_cell
+from .model.cellview import _own_date_style, cell_to_internal, internal_value, make_cell, read_cell
 from .model.columnar import apply_range_snapshot, read_columnar, write_columnar
 from .model.edits import Snap, apply_all, key_of, set_cell
 from .model.values import ERR
@@ -65,6 +66,9 @@ from .xlsx.importer import import_xlsx_file
 _ERR_NAME = 2  # index of #NAME? in model.values.ERR_CODES
 _KNOWN_CONFIG = {"limits", "csv_neutralize_formulas", "csv_export_encoding", "calendar"}
 _EXPORT_ENCODINGS = {"utf-8-sig", "utf-8", "windows-1256"}
+
+
+_DATE_FN = re.compile(r"^\s*(TODAY|NOW|DATE|EDATE|EOMONTH|DATEVALUE|WORKDAY|WORKDAY\.INTL)\s*\(", re.IGNORECASE)
 
 
 @dataclass
@@ -483,7 +487,14 @@ class GridoraEngine:
             before[(sheet.index, r, c)] = read_cell(state, sheet, r, c)
             _tag, _val, style = sheet.store.get(r, c)
             tag, val, style = internal_value(state, e.value, style, make_date_style=True)
-            changes.append((r, c, (tag, val, style, ftext.get(k))))
+            ft = ftext.get(k)
+            if ft is not None and _DATE_FN.match(ft):  # like Excel: a formula that gives a date shows as one
+                tbl = state.styles
+                if tbl is None or not (0 < style < len(tbl.xf_is_date) and tbl.xf_is_date[style]):
+                    made_style = _own_date_style(state, style)
+                    if made_style is not None:
+                        style = made_style
+            changes.append((r, c, (tag, val, style, ft)))
         apply_all(sheet, changes)
         extra: list[tuple[int, int, int, Snap]] = []
         if calc is not None:

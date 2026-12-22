@@ -6,12 +6,16 @@ import { createShare, listShares, revokeShare } from "@/api/panels";
 import { errorKey } from "@/api/errors";
 import { Button } from "@/components/Button";
 import { useT } from "@/i18n";
+import { formatDate } from "@/i18n/format";
+import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 
 const EXPIRY = [["never", null], ["7", 7], ["30", 30], ["90", 90]] as const;
 
 export function SharePanel({ workbookId, onClose }: { workbookId: string; onClose: () => void }) {
   const t = useT();
+  const { locale, digits, calendar } = usePrefs();
+  const shown = (iso: string) => formatDate(iso, { calendar, digits, locale });
   const qc = useQueryClient();
   const [expiry, setExpiry] = useState<string>("never");
   const [url, setUrl] = useState<string | null>(null);
@@ -60,8 +64,8 @@ export function SharePanel({ workbookId, onClose }: { workbookId: string; onClos
         <ul className="share-links">
           {(links.data ?? []).map((l) => (
             <li key={l.id}>
-              <span>{new Date(l.created_at).toLocaleDateString()}</span>{" "}
-              <span className="muted">{l.expires_at ? t("share.until", { date: new Date(l.expires_at).toLocaleDateString() }) : t("share.noExpiry")}</span>{" "}
+              <span>{shown(l.created_at)}</span>{" "}
+              <span className="muted">{l.expires_at ? t("share.until", { date: shown(l.expires_at) }) : t("share.noExpiry")}</span>{" "}
               <Button onClick={() => stop.mutate(l.id)} disabled={stop.isPending}>{t("share.stop")}</Button>
             </li>
           ))}

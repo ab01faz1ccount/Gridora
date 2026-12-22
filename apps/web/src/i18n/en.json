@@ -1597,5 +1597,6 @@
   "error.reason.pivot_result_too_large": "The result would be too large; use fewer fields or a filter.",
   "error.reason.pivot_bad_source": "The data range is not valid.",
   "error.reason.pivot_too_large": "The data range is too large.",
-  "error.reason.pivot_output_has_formula": "The result area contains a formula; move the result to an empty place."
+  "error.reason.pivot_output_has_formula": "The result area contains a formula; move the result to an empty place.",
+  "pivot.removeConfirm": "Remove this pivot definition? The numbers already written in the sheet stay."
 }

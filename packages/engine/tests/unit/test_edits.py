@@ -350,3 +350,14 @@ def test_rows_can_be_inserted_and_deleted_around_arrays_and_spills(tmp_path):
     eng.apply_delta(h, d3, inverse=True)
     assert _col(eng, h, s, 6, (0, 1)) == ['{"k":"num","n":2.0}', '{"k":"num","n":4.0}']
     assert st.array_ranges == [(2, 3, 4, 3)]
+
+
+def test_a_formula_that_gives_a_date_shows_as_a_date(tmp_path):
+    rows = '<row r="1"><c r="A1"><v>1</v></c></row>'
+    eng = create_engine({})
+    h, wb, _ = eng.import_xlsx(xlsx(tmp_path, rows))
+    s = wb.sheets[0]
+    eng.apply_cell_edits(h, s.id, [CellEdit(r=2, c=0, formula="DATE(1404,1,5)"), CellEdit(r=3, c=0, formula="1+1")])
+    win = read_window(eng, h, s)
+    assert win[(2, 0)].v.k == "date" and win[(2, 0)].t == "14"
+    assert win[(3, 0)].v.k == "num"

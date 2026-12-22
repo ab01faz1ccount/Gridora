@@ -1,5 +1,5 @@
+from gridora_api.services.pivot_report import Day, Filter, Spec, ValueSpec, build, jalali
 from gridora_api.services.pivot_report import Field as F
-from gridora_api.services.pivot_report import Filter, Spec, ValueSpec, build, jalali
 
 HEAD = ["city", "kind", "n"]
 BODY = [
@@ -34,7 +34,7 @@ def test_no_column_field_and_count_avg():
         )
     )
     assert t[0] == ["city", "n", "n", "Total / n", "Total / n"]
-    assert t[2][1:3] == [3.0, 11 / 3]
+    assert t[2][1:3] == [3.0, 3.6667]
 
 
 def test_filter_and_no_totals():
@@ -67,7 +67,12 @@ def test_jalali_dates_and_grouping():
     assert jalali("2026-01-05") == (1404, 10, 15)
     assert jalali("2024-03-19") == (1402, 12, 29)
     assert jalali("2024-03-20") == (1403, 1, 1)
-    body = [["2025-03-25", 1.0], ["2025-03-30", 2.0], ["2025-06-25", 4.0], [None, 8.0]]
+    body = [
+        [Day("2025-03-25"), 1.0],
+        [Day("2025-03-30"), 2.0],
+        [Day("2025-06-25"), 4.0],
+        [None, 8.0],
+    ]
     t = build(
         ["d", "v"],
         body,
@@ -82,3 +87,41 @@ def test_jalali_dates_and_grouping():
         blank="-",
     )
     assert t == [["d", "v"], ["1404/01", 3.0], ["1404/04", 4.0], ["-", 8.0]]
+
+
+def test_names_and_rounding_and_plain_dates():
+    body = [[Day("2025-03-25"), 1.0], [Day("2025-03-25"), 2.0], [Day("2025-03-25"), 2.0]]
+    names = tuple(f"M{i}" for i in range(1, 13))
+    t = build(
+        ["d", "v"],
+        body,
+        Spec(
+            rows=(F(0, "month"),),
+            cols=(),
+            values=(ValueSpec(1, "avg"),),
+            total_rows=False,
+            total_cols=False,
+        ),
+        grand="T",
+        blank="-",
+        months=names,
+    )
+    assert t[1] == ["01 M1", 1.6667]
+    t = build(
+        ["d", "v"],
+        body,
+        Spec(rows=(F(0),), cols=(), values=(ValueSpec(1),), total_rows=False, total_cols=False),
+        grand="T",
+        blank="-",
+    )
+    assert (
+        t[1][0] == "1404/01/05"
+    )  # a real date shows as Jalali; text that looks like a date stays as typed
+    t = build(
+        ["d", "v"],
+        [["2025-03-25", 1.0]],
+        Spec(rows=(F(0),), cols=(), values=(ValueSpec(1),), total_rows=False, total_cols=False),
+        grand="T",
+        blank="-",
+    )
+    assert t[1][0] == "2025-03-25"
