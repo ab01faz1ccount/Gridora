@@ -14360,6 +14360,259 @@
     "واریانس",
     "آزمون"
    ]
+  },
+  {
+   "id": "FORECAST.ETS",
+   "cat": "stats.relation",
+   "fa": "پیش‌بینی هموارسازی نمایی",
+   "en": "Forecast (ETS)",
+   "sum": "آینده را با روند و فصل‌های داده‌های گذشته پیش‌بینی می‌کند (مناسب فروش ماهانه و داده‌های فصلی).",
+   "sum_en": "Predicts a future value from the trend and seasons of past data.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ یا شماره هدف",
+     "en": "Target date"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارها",
+     "en": "Values"
+    },
+    {
+     "kind": "range",
+     "fa": "زمان‌ها",
+     "en": "Timeline"
+    },
+    {
+     "kind": "number",
+     "fa": "طول فصل",
+     "en": "Seasonality",
+     "hint": "۱ خودکار، ۰ بدون فصل، یا تعداد دوره",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "پر کردن جاهای خالی",
+     "en": "Completion",
+     "hint": "۱ پر کند (پیش‌فرض)، ۰ صفر بگذارد",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "ادغام تکراری‌ها",
+     "en": "Aggregation",
+     "hint": "۱ میانگین، ۷ جمع، ...",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FORECAST.ETS(6,D1:D5,C1:C5,0)",
+    "result": 5.796606213205334,
+    "sample": true
+   },
+   "kw": [
+    "پیش بینی",
+    "forecast",
+    "فصلی",
+    "هموارسازی"
+   ]
+  },
+  {
+   "id": "FORECAST.ETS.CONFINT",
+   "cat": "stats.relation",
+   "fa": "بازه اطمینان پیش‌بینی",
+   "en": "Forecast interval",
+   "sum": "نصف پهنای بازه اطمینان پیش‌بینی را می‌دهد؛ پیش‌بینی ± این عدد.",
+   "sum_en": "Half-width of the confidence interval of an ETS forecast.",
+   "args": [
+    {
+     "kind": "number",
+     "fa": "تاریخ یا شماره هدف",
+     "en": "Target date"
+    },
+    {
+     "kind": "range",
+     "fa": "مقدارها",
+     "en": "Values"
+    },
+    {
+     "kind": "range",
+     "fa": "زمان‌ها",
+     "en": "Timeline"
+    },
+    {
+     "kind": "number",
+     "fa": "سطح اطمینان",
+     "en": "Confidence",
+     "hint": "مثلاً ۰٫۹۵",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "طول فصل",
+     "en": "Seasonality",
+     "hint": "۱ خودکار، ۰ بدون فصل، یا تعداد دوره",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "پر کردن جاهای خالی",
+     "en": "Completion",
+     "hint": "۱ پر کند (پیش‌فرض)، ۰ صفر بگذارد",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "ادغام تکراری‌ها",
+     "en": "Aggregation",
+     "hint": "۱ میانگین، ۷ جمع، ...",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FORECAST.ETS.CONFINT(6,D1:D5,C1:C5,0.95,0)",
+    "result": 2.7813045571191277,
+    "sample": true
+   },
+   "kw": [
+    "بازه اطمینان",
+    "forecast",
+    "confidence"
+   ]
+  },
+  {
+   "id": "FORECAST.ETS.SEASONALITY",
+   "cat": "stats.relation",
+   "fa": "طول فصل داده‌ها",
+   "en": "Seasonality length",
+   "sum": "طول الگوی تکرارشونده (فصل) را در داده‌ها پیدا می‌کند؛ ۱ یعنی فصلی نیست.",
+   "sum_en": "Finds the length of the repeating pattern; 1 means none.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدارها",
+     "en": "Values"
+    },
+    {
+     "kind": "range",
+     "fa": "زمان‌ها",
+     "en": "Timeline"
+    },
+    {
+     "kind": "number",
+     "fa": "پر کردن جاهای خالی",
+     "en": "Completion",
+     "hint": "۱ پر کند (پیش‌فرض)، ۰ صفر بگذارد",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "ادغام تکراری‌ها",
+     "en": "Aggregation",
+     "hint": "۱ میانگین، ۷ جمع، ...",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FORECAST.ETS.SEASONALITY(D1:D5,C1:C5)",
+    "result": 1,
+    "sample": true
+   },
+   "kw": [
+    "فصل",
+    "seasonality"
+   ]
+  },
+  {
+   "id": "FORECAST.ETS.STAT",
+   "cat": "stats.relation",
+   "fa": "آمار پیش‌بینی",
+   "en": "Forecast statistics",
+   "sum": "یکی از آمارهای مدل پیش‌بینی را می‌دهد: ضرایب، خطاها (۶ میانگین خطا، ۷ ریشه میانگین مربع خطا) یا گام زمانی (۸).",
+   "sum_en": "One statistic of the ETS model: constants, errors or step size.",
+   "args": [
+    {
+     "kind": "range",
+     "fa": "مقدارها",
+     "en": "Values"
+    },
+    {
+     "kind": "range",
+     "fa": "زمان‌ها",
+     "en": "Timeline"
+    },
+    {
+     "kind": "choice",
+     "fa": "کدام آمار",
+     "en": "Statistic",
+     "choices": [
+      {
+       "v": "1",
+       "fa": "آلفا"
+      },
+      {
+       "v": "2",
+       "fa": "بتا"
+      },
+      {
+       "v": "3",
+       "fa": "گاما"
+      },
+      {
+       "v": "4",
+       "fa": "MASE"
+      },
+      {
+       "v": "5",
+       "fa": "SMAPE"
+      },
+      {
+       "v": "6",
+       "fa": "میانگین خطای مطلق"
+      },
+      {
+       "v": "7",
+       "fa": "ریشه میانگین مربع خطا"
+      },
+      {
+       "v": "8",
+       "fa": "گام زمانی"
+      }
+     ]
+    },
+    {
+     "kind": "number",
+     "fa": "طول فصل",
+     "en": "Seasonality",
+     "hint": "۱ خودکار، ۰ بدون فصل، یا تعداد دوره",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "پر کردن جاهای خالی",
+     "en": "Completion",
+     "hint": "۱ پر کند (پیش‌فرض)، ۰ صفر بگذارد",
+     "optional": true
+    },
+    {
+     "kind": "number",
+     "fa": "ادغام تکراری‌ها",
+     "en": "Aggregation",
+     "hint": "۱ میانگین، ۷ جمع، ...",
+     "optional": true
+    }
+   ],
+   "example": {
+    "formula": "=FORECAST.ETS.STAT(D1:D5,C1:C5,6,0)",
+    "result": 0.879092170666667,
+    "sample": true
+   },
+   "kw": [
+    "آمار",
+    "خطا",
+    "forecast"
+   ]
   }
  ]
 }
