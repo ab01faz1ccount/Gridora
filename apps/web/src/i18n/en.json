@@ -1598,5 +1598,14 @@
   "error.reason.pivot_bad_source": "The data range is not valid.",
   "error.reason.pivot_too_large": "The data range is too large.",
   "error.reason.pivot_output_has_formula": "The result area contains a formula; move the result to an empty place.",
-  "pivot.removeConfirm": "Remove this pivot definition? The numbers already written in the sheet stay."
+  "pivot.removeConfirm": "Remove this pivot definition? The numbers already written in the sheet stay.",
+  "paste.title": "What should be pasted?",
+  "paste.help": "The cells you copied carry both values and looks (colours, bold, italic, borders, number format). Each cell is pasted in its own place and order.",
+  "paste.both": "Values and looks (both)",
+  "paste.values": "Values only (text and numbers)",
+  "paste.formats": "Looks only (colours, bold, italic, borders ...)",
+  "paste.remember": "Always do this from now on",
+  "paste.reset": "To be asked again, use Choose what to paste... in the right-click menu.",
+  "ctx.pasteSpecial": "Choose what to paste...",
+  "paste.noCopy": "Copy some cells in this sheet first."
 }

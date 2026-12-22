@@ -52,6 +52,7 @@ from .errors import (
 )
 from .formatting import ensure_from_delta, table_of, to_out
 from .formatting import format_cells as _format_cells
+from .formatting import paste_formats as _paste_formats
 from .formula.parser import FormulaSyntaxError
 from .formula.parser import parse as parse_formula
 from .limits import ResourceLimits
@@ -435,6 +436,10 @@ class GridoraEngine:
 
     def format_cells(self, wb: WorkbookHandle, rng: Range, change: dict[str, Any]) -> Delta:
         return _format_cells(self, wb, rng, change)
+
+    def paste_formats(self, wb: WorkbookHandle, src: Range, dst: Range) -> Delta:
+        """v0.28.0 (extension): the look of `src` onto `dst`, cell by cell."""
+        return _paste_formats(self, wb, src, dst)
 
     def apply_cell_edits(self, wb: WorkbookHandle, sheet_id: str, edits: list[CellEdit]) -> Delta:
         state, sheet = self._sheet(wb, sheet_id)

@@ -29,6 +29,7 @@ from gridora_contracts.models import (
     HistoryEntry,
     MergeRequest,
     Operation,
+    PasteFormatRequest,
     Range,
     SheetCells,
     SheetOpRequest,
@@ -328,6 +329,38 @@ async def apply_format(
         type="format_cells",
         target=SheetRangeTarget(range=req.range),
         params={"properties": sorted(change), "extra_ranges": len(req.extra)},
+    )
+    h = await record_entry(db, copies, row, op, delta, "history.format_cells")
+    await commit_or_drop(db, copies, row.id)
+    return CellsChangedResult(
+        history_entry=entry_out(h), sheet_id=sheet_id, cells=_cells_of(delta, after=True), others=[]
+    )
+
+
+async def apply_paste_format(
+    db: AsyncSession,
+    services: Services,
+    copies: WorkingCopies,
+    row: WorkbookRow,
+    entry: Entry,
+    sheet_id: str,
+    req: PasteFormatRequest,
+) -> CellsChangedResult:
+    """Copy the look of one range onto another, cell by cell: one history entry."""
+    await check_capacity(db, row, req.base_seq)
+    eng_sheet = entry.to_engine(sheet_id)
+    engine_delta = await copies.call(
+        entry,
+        cast(Any, services.engine).paste_formats,
+        entry.handle,
+        req.source.model_copy(update={"sheet_id": eng_sheet}),
+        req.target.model_copy(update={"sheet_id": eng_sheet}),
+    )
+    delta = _public_delta(engine_delta, entry)
+    op = Operation(
+        type="format_cells",
+        target=SheetRangeTarget(range=req.target),
+        params={"properties": ["paste_format"], "extra_ranges": 0},
     )
     h = await record_entry(db, copies, row, op, delta, "history.format_cells")
     await commit_or_drop(db, copies, row.id)

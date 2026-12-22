@@ -150,3 +150,34 @@ def format_cells(engine: GridoraEngine, wb: WorkbookHandle, rng: Range, change: 
     used = {c.s for c in after if c.s} | {c.s for c in before if c.s}
     made = [to_out(table, i) for i in sorted(used) if i >= table.n_imported]
     return CellPatchDelta(sheet_id=sheet.id, before=before, after=after, styles=made)
+
+
+def paste_formats(engine: GridoraEngine, wb: WorkbookHandle, src: Range, dst: Range) -> CellPatchDelta:
+    """Copy each source cell's look (its format id, so fonts, colours, borders and number format all come along)
+    onto the target, cell by cell in the same order. Values and formulas of the target stay."""
+    state, sheet = engine._sheet(wb, dst.sheet_id)
+    lim = engine.limits
+    for g in (src, dst):
+        if not (0 <= g.r0 <= g.r1 < lim.max_rows and 0 <= g.c0 <= g.c1 < lim.max_cols):
+            raise validation_failed("format.out_of_range", "The range lies outside the sheet.")
+    sh, sw = src.r1 - src.r0 + 1, src.c1 - src.c0 + 1
+    th, tw = dst.r1 - dst.r0 + 1, dst.c1 - dst.c0 + 1
+    tiled = (th > sh or tw > sw) and th % sh == 0 and tw % sw == 0
+    h, w = (th, tw) if tiled else (min(sh, lim.max_rows - dst.r0), min(sw, lim.max_cols - dst.c0))
+    if h * w > MAX_FORMAT_CELLS:
+        raise validation_failed("format.too_large", "Format at most 50,000 cells at a time.")
+    engine._load_for_edit(sheet, [*range(src.r0, src.r1 + 1), *range(dst.r0, dst.r0 + h)])
+    looks = {
+        (i, j): snapshot(sheet, src.r0 + i, src.c0 + j)[2] for i in range(sh) for j in range(sw)
+    }
+    cells = [(dst.r0 + i, dst.c0 + j, looks[(i % sh, j % sw)]) for i in range(h) for j in range(w)]
+    before = [read_cell(state, sheet, r, c) for r, c, _s in cells]
+    for r, c, style in cells:
+        tag, val, old, text = snapshot(sheet, r, c)
+        if old != style:
+            set_cell(sheet, r, c, (tag, val, style, text))
+    after = [read_cell(state, sheet, r, c) for r, c, _s in cells]
+    table = table_of(state)
+    used = {c.s for c in after if c.s} | {c.s for c in before if c.s}
+    made = [to_out(table, i) for i in sorted(used) if i >= table.n_imported]
+    return CellPatchDelta(sheet_id=sheet.id, before=before, after=after, styles=made)
