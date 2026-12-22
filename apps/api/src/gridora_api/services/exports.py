@@ -23,6 +23,7 @@ from gridora_contracts.models import (
     ExportRequest,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from ..core.errors import DomainError
 from ..db.models import DataTableRow, StoredFile, WorkbookRow
@@ -33,6 +34,7 @@ from . import history as history_service
 from . import sheet_list as sheet_list_service
 from . import tables as table_service
 from . import workbooks as wb_service
+from .xlsx_extras import SheetExtras, add_extras
 
 _UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
@@ -50,6 +52,20 @@ def _sha256(path: Path) -> tuple[str, int]:
             h.update(chunk)
             n += len(chunk)
     return h.hexdigest(), n
+
+
+def _add_page_objects(row: WorkbookRow, path: Path) -> None:
+    """Sparklines, shapes, pictures and text boxes live beside the sheet: write them in the file."""
+    meta = row.meta_json
+    names = {s.id: s.name for s in wb_service.workbook_meta(row).sheets}
+    per: dict[str, SheetExtras] = {}
+    for key in ("sparklines", "shapes", "text_boxes"):
+        for item in meta.get(key, []):
+            name = names.get(item.get("sheet_id", ""))
+            if name is None:
+                continue
+            getattr(per.setdefault(name, SheetExtras(name)), key).append(item)
+    add_extras(path, list(per.values()))
 
 
 async def _write(
@@ -73,6 +89,7 @@ async def _write(
     try:
         if fmt == "xlsx":
             report = await st.copies.call(entry, st.services.engine.export_xlsx, entry.handle, tmp)
+            await run_in_threadpool(_add_page_objects, row, tmp)
         else:
             meta = wb_service.workbook_meta(row)
             sheets = {s.id: s for s in meta.sheets}
