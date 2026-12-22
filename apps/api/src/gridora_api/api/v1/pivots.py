@@ -105,6 +105,9 @@ class RefreshRequest(BaseModel):
     base_seq: int
     grand: str = Field(default="Total", max_length=40)
     blank: str = Field(default="(blank)", max_length=40)
+    months: list[str] = Field(
+        default_factory=list, max_length=12
+    )  # the 12 Jalali month names, for date groups
 
 
 class RefreshResult(BaseModel):
@@ -147,7 +150,7 @@ def _plain(cell: Cell | None) -> Any:
     if isinstance(v, BoolValue):
         return v.b
     if isinstance(v, DateValue):
-        return v.iso
+        return pr.Day(v.iso)
     return None  # errors and empty cells count as blank
 
 
@@ -284,7 +287,14 @@ async def refresh_pivot(
         total_rows=p.total_rows,
         total_cols=p.total_cols,
     )
-    table = pr.build(header, data, spec, grand=body.grand, blank=body.blank)
+    table = pr.build(
+        header,
+        data,
+        spec,
+        grand=body.grand,
+        blank=body.blank,
+        months=tuple(body.months) if len(body.months) == 12 else (),
+    )
     h, w = len(table), max(len(x) for x in table)
     if h * w > MAX_OUT_CELLS:
         raise _bad(

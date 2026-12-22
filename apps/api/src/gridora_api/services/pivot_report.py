@@ -56,17 +56,18 @@ def jalali(iso: str) -> tuple[int, int, int] | None:
     return jy, jm, jd
 
 
-def group_label(v: Any, g: Group, blank: str) -> str:
+def group_label(v: Any, g: Group, blank: str, months: tuple[str, ...] = ()) -> str:
     if g is None:
         return label(v, blank)
-    j = jalali(v) if isinstance(v, str) else None
+    j = jalali(v) if isinstance(v, Day) else None
     if j is None:
         return blank if v is None or v == "" else label(v, blank)
     if g == "year":
         return f"{j[0]}"
+    name = f" {months[j[1] - 1]}" if len(months) == 12 else ""
     if g == "month":
-        return f"{j[1]:02d}"
-    return f"{j[0]}/{j[1]:02d}"
+        return f"{j[1]:02d}{name}"
+    return f"{j[0]}/{j[1]:02d}{name}"
 
 
 @dataclass(frozen=True)
@@ -91,10 +92,17 @@ class Spec:
     total_cols: bool = True  # a grand total row at the bottom
 
 
+class Day(str):
+    """A real date cell (ISO text); plain text that only looks like a date is not one."""
+
+
 def label(v: Any, blank: str) -> str:
-    """How a cell value is shown as a group name."""
+    """How a cell value is shown as a group name. Dates show as Jalali."""
     if v is None or v == "":
         return blank
+    if isinstance(v, Day):
+        j = jalali(v)
+        return f"{j[0]}/{j[1]:02d}/{j[2]:02d}" if j else str(v)
     if isinstance(v, bool):
         return "TRUE" if v else "FALSE"
     if isinstance(v, float) and v == int(v) and abs(v) < 1e15:
@@ -125,7 +133,7 @@ def _agg(fn: Fn, nums: list[float], nonblank: int) -> float | None:
     if fn == "sum":
         return float(sum(nums))
     if fn == "avg":
-        return sum(nums) / len(nums)
+        return round(sum(nums) / len(nums), 4)
     return min(nums) if fn == "min" else max(nums)
 
 
@@ -136,6 +144,7 @@ def build(
     *,
     grand: str,
     blank: str,
+    months: tuple[str, ...] = (),
 ) -> list[list[Scalar]]:
     """The finished table, header rows first. `body` rows hold float, str, bool or None."""
     kept = []
@@ -144,10 +153,10 @@ def build(
             kept.append(rec)
 
     def rkey(rec: list[Any]) -> tuple[str, ...]:
-        return tuple(group_label(rec[f.field], f.group, blank) for f in spec.rows)
+        return tuple(group_label(rec[f.field], f.group, blank, months) for f in spec.rows)
 
     def ckey(rec: list[Any]) -> tuple[str, ...]:
-        return tuple(group_label(rec[f.field], f.group, blank) for f in spec.cols)
+        return tuple(group_label(rec[f.field], f.group, blank, months) for f in spec.cols)
 
     cells: dict[tuple[tuple[str, ...], tuple[str, ...]], list[list[Any]]] = {}
     for rec in kept:

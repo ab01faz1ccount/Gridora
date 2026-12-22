@@ -347,7 +347,8 @@ function WorkbookView({
   const pivots = usePivots(editor.workbookId, sheet.id);
   const refreshPivot = async (p: Pivot) => {
     await editor.writeWrapped<RefreshAnswer & { result: null }>(refreshPath(editor.workbookId, sheet.id, p.id),
-      (base_seq) => ({ base_seq, grand: t("pivot.grand"), blank: t("pivot.blank") }));
+      (base_seq) => ({ base_seq, grand: t("pivot.grand"), blank: t("pivot.blank"),
+        months: Array.from({ length: 12 }, (_, i) => t(`timeline.month.${i + 1}` as MessageKey)) }));
     await pivots.reload();
   };
   const pivotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

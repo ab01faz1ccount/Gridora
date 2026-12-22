@@ -165,7 +165,7 @@ export function PivotPanel({ bounds, items, fieldsOf, build, remove, onClose }: 
               <li key={p.id}>
                 <span dir="ltr">{span(p)} → {addr(p.out_r, p.out_c)}</span>
                 <Button onClick={() => void load(span(p), fromPivot(p))}>{t("pivot.edit")}</Button>
-                <Button onClick={() => void remove(p.id).catch(fail)}>{t("pivot.remove")}</Button>
+                <Button onClick={() => { if (window.confirm(t("pivot.removeConfirm"))) void remove(p.id).catch(fail); }}>{t("pivot.remove")}</Button>
               </li>
             ))}
           </ul>
