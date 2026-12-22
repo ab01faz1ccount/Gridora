@@ -63,7 +63,7 @@ export interface GridHandle {
   copy(): Promise<boolean>;
   cut(): Promise<boolean>;
   /** Paste text (tab/newline separated) at the selection, as Ctrl+V would. */
-  paste(text: string): void;
+  paste(text: string, force?: boolean): void;
 }
 
 /** What was asked for a menu on the grid: where (cell, whole column, whole row, the corner) and at which screen point. */
@@ -126,6 +126,10 @@ export interface GridProps {
   onPaste?: (edits: CellEdit[]) => void;
   /** Copy/cut/paste could not be done: not all cells are loaded, or too many cells. */
   onClipboardProblem?: (reason: "notLoaded" | "tooLarge") => void;
+  /** Cells were copied (or cut): where they were and the text that went to the clipboard. */
+  onCopied?: (b: RangeBounds, text: string) => void;
+  /** Text is about to be pasted; return true when the page handled it (it asks what to paste first). */
+  onPasteText?: (text: string, sel: RangeBounds) => boolean;
   /** Looks of the cells' format ids (font, colours ...); without it cells are drawn plain. */
   styles?: StyleStore;
   /** Merged ranges (0-based, both ends included): the top-left cell is drawn over the whole range, the others not at all. */
@@ -290,7 +294,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 
 export function Grid({
   source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
-  onEdit, assist, onClear, onUndo, onRedo, onPaste, onClipboardProblem, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight, onContextRequest,
+  onEdit, assist, onClear, onUndo, onRedo, onPaste, onClipboardProblem, onCopied, onPasteText, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight, onContextRequest,
 }: GridProps) {
   const t = useT();
   const prefs = usePrefs();
@@ -577,6 +581,7 @@ export function Grid({
     }
     e.clipboardData.setData("text/plain", res.text);
     e.preventDefault();
+    onCopied?.(bounds, res.text);
     return true;
   };
   const onCopy = (e: ReactClipboardEvent<HTMLDivElement>) => {
@@ -588,8 +593,9 @@ export function Grid({
     // Cut copies and clears at once (undo brings the cells back); nothing is cleared if the copy failed
     if (copySelection(e)) onClear?.(bounds);
   };
-  const pasteText = useCallback((text: string) => {
+  const pasteText = useCallback((text: string, force = false) => {
     if (!onPaste) return;
+    if (!force && onPasteText?.(text, boundsOf(sel))) return;
     const res = pasteEdits(text, boundsOf(sel), (r, c) => ({
       calendar: prefs.calendar,
       asText: styles?.get(cache.getCell(r, c).cell?.s)?.number_format === "@", // a Text cell keeps what is pasted as text
@@ -601,7 +607,7 @@ export function Grid({
     const r = res.range;
     update({ active: { r: r.r0, c: r.c0 }, anchor: { r: r.r0, c: r.c0 }, focus: { r: r.r1, c: r.c1 } });
     onPaste(res.edits);
-  }, [onPaste, sel, prefs.calendar, styles, cache, update, onClipboardProblem]);
+  }, [onPaste, onPasteText, sel, prefs.calendar, styles, cache, update, onClipboardProblem]);
   // from a menu there is no copy event on the grid, so the text goes to the clipboard directly
   const copyToClipboard = useCallback(async (): Promise<boolean> => {
     const res = toTsv(cache, boundsOf(sel), hidden?.length ? rows.isHidden : undefined);
@@ -611,11 +617,12 @@ export function Grid({
     }
     try {
       await navigator.clipboard.writeText(res.text);
+      onCopied?.(boundsOf(sel), res.text);
       return true;
     } catch {
       return false;
     }
-  }, [cache, sel, hidden, rows, onClipboardProblem]);
+  }, [cache, sel, hidden, rows, onClipboardProblem, onCopied]);
   useImperativeHandle(handleRef, () => ({
     focus: () => scrollerRef.current?.focus({ preventScroll: true }),
     copy: copyToClipboard,

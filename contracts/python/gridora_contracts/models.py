@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.27.0"
+CONTRACT_VERSION = "0.28.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -1121,6 +1121,16 @@ class FormatRequest(_Base):
     # v0.26.0: more ranges (a table's header, every second row, the total row ...) in the same single history entry.
     # They must not overlap each other or `range`; at most 500.
     extra: list[FormatPart] = Field(default_factory=list, max_length=500)
+
+
+class PasteFormatRequest(_Base):
+    """v0.28.0: give `target` the look (every cell's own format, borders included) of `source`, cell by cell in the
+    same order; values stay. A target that is an exact multiple of the source size is tiled; otherwise `source`
+    is placed at the target's top-left cell. Same sheet. One undoable history entry."""
+
+    base_seq: int
+    source: Range
+    target: Range
 
 
 class FillRequest(_Base):  # v0.7.0

@@ -278,6 +278,14 @@ ISOLATION_CASES: dict[tuple[str, str], Case] = {
     ("PUT", "/api/v1/workbooks/{id}/sheets/{sheet_id}/sparklines"): lambda c, ids: c.put(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/sparklines", json={"sparklines": []}
     ),
+    ("POST", "/api/v1/workbooks/{id}/sheets/{sheet_id}/paste-format"): lambda c, ids: c.post(
+        f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/paste-format",
+        json={
+            "base_seq": 0,
+            "source": {"sheet_id": ids["sheet"], "r0": 0, "c0": 0, "r1": 0, "c1": 0},
+            "target": {"sheet_id": ids["sheet"], "r0": 1, "c0": 0, "r1": 1, "c1": 0},
+        },
+    ),
     ("GET", "/api/v1/workbooks/{id}/sheets/{sheet_id}/pivots"): lambda c, ids: c.get(
         f"/api/v1/workbooks/{ids['wb']}/sheets/{ids['sheet']}/pivots"
     ),

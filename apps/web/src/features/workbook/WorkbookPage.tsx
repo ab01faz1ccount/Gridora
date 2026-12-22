@@ -14,7 +14,7 @@ import { sheetDataSource } from "@/grid/datasource";
 import { WorkbookEditor } from "@/grid/editing";
 import { editFor } from "@/grid/parseInput";
 import { columnLetters } from "@/grid/geometry";
-import { allBounds, boundsOf, single, type FillPlan, type Selection } from "@/grid/selection";
+import { allBounds, boundsOf, single, type FillPlan, type RangeBounds, type Selection } from "@/grid/selection";
 import { cellRaw, summarize } from "@/grid/summary";
 import { CompatPanel } from "@/features/import/CompatPanel";
 import { StyleStore } from "@/grid/styles";
@@ -85,6 +85,8 @@ import { parseDateText } from "@/i18n/calendars";
 import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
+import { PasteChoice } from "@/features/paste/PasteChoice";
+import { isOwnCopy, readMode, type Copied, type PasteMode } from "@/features/paste/pasteMode";
 
 /** The selected cells as an address: B2 or B2:C9. */
 const rangeRef = (b: { r0: number; c0: number; r1: number; c1: number }): string =>
@@ -417,6 +419,38 @@ function WorkbookView({
   const paste = (edits: CellEdit[]) => {
     editor.edit(sheet.id, edits).catch(fail);
   };
+  // Cells copied here: pasting them back asks what should come along (values, look, or both).
+  const copied = useRef<Copied | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const onCopied = (bounds: RangeBounds, text: string) => { copied.current = { sheetId: sheet.id, bounds, text }; };
+  const runPaste = (mode: PasteMode, text: string) => {
+    const src = copied.current;
+    const sel = boundsOf(selNow.current);
+    const look = () => {
+      if (!src) return;
+      const rg = (x: RangeBounds) => ({ sheet_id: sheet.id, r0: x.r0, c0: x.c0, r1: x.r1, c1: x.c1 });
+      editor
+        .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/paste-format`, (base_seq) => ({
+          base_seq, source: rg(src.bounds), target: rg(sel),
+        }))
+        .catch(fail);
+    };
+    if (mode !== "formats") gridRef.current?.paste(text, true);
+    if (mode !== "values") look();
+  };
+  const onPasteText = (text: string): boolean => {
+    if (!isOwnCopy(copied.current, sheet.id, text)) return false;
+    const m = readMode();
+    if (m) runPaste(m, text);
+    else setAsking(text);
+    return true;
+  };
+  const pasteSpecial = () => {
+    navigator.clipboard.readText().then((text) => {
+      if (isOwnCopy(copied.current, sheet.id, text)) setAsking(text);
+      else push("info", t("paste.noCopy"));
+    }).catch(() => push("info", t("ctx.pasteFailed")));
+  };
   const fill = (plan: FillPlan) => {
     const range = (x: typeof b) => ({ sheet_id: sheet.id, r0: x.r0, c0: x.c0, r1: x.r1, c1: x.c1 });
     editor
@@ -636,6 +670,7 @@ function WorkbookView({
         paste: () => {
           navigator.clipboard.readText().then((text) => gridRef.current?.paste(text)).catch(() => push("info", t("ctx.pasteFailed")));
         },
+        pasteSpecial,
         clear: () => clear(boundsOf(selNow.current)),
         restructure,
         freezeHere: () => freeze("here"),
@@ -949,10 +984,13 @@ function WorkbookView({
             titleOf={(c) => { const v = cache.getCell(filterSpec.range.r0, c).cell?.v; return v ? (v.k === "str" ? v.s : v.k === "num" ? String(v.n) : "") : ""; }}
             onApply={(c, crit) => applyColumn(c, crit)} onRemove={(c) => saveSlicers(slicerCols.filter((x) => x !== c))} />
         ) : null}
+        {asking !== null ? (
+          <PasteChoice onClose={() => setAsking(null)} onPick={(m) => { const x = asking; setAsking(null); runPaste(m, x); }} />
+        ) : null}
         <Grid assist={assist} onContextRequest={onGridContext} source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
           onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
           onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
-          onPaste={paste} onClipboardProblem={clipboardProblem}
+          onPaste={paste} onClipboardProblem={clipboardProblem} onCopied={onCopied} onPasteText={onPasteText}
           hidden={hiddenRows}
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
             active: new Set(Object.keys(filterSpec.columns).map(Number)) } : undefined}

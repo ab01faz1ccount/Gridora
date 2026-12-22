@@ -11,6 +11,7 @@ export interface MenuActions {
   copy(): void;
   cut(): void;
   paste(): void;
+  pasteSpecial(): void;
   clear(): void;
   restructure(how: "insertRowAbove" | "insertRowBelow" | "deleteRows" | "insertColLeft" | "insertColRight" | "deleteCols"): void;
   freezeHere(): void;
@@ -37,6 +38,7 @@ function clipboard({ t, actions }: MenuInput): MenuEntry[] {
     item("cut", t("ctx.cut"), actions.cut, { hint: "Ctrl+X" }),
     item("copy", t("ctx.copy"), actions.copy, { hint: "Ctrl+C" }),
     item("paste", t("ctx.paste"), actions.paste, { hint: "Ctrl+V" }),
+    item("pasteSpecial", t("ctx.pasteSpecial"), actions.pasteSpecial),
     item("clear", t("ctx.clear"), actions.clear, { hint: "Del" }),
   ];
 }

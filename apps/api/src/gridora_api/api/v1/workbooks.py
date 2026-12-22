@@ -39,6 +39,7 @@ from gridora_contracts.models import (
     Job,
     MergeList,
     MergeRequest,
+    PasteFormatRequest,
     Range,
     SetCalendarRequest,
     SetConditionalFormatRequest,
@@ -731,6 +732,29 @@ async def format_range(
         db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
     )
     result = await history_service.apply_format(
+        db, st.services, st.copies, row, entry, sheet_id, body
+    )
+    return ok(request, result)
+
+
+@router.post(
+    "/workbooks/{id}/sheets/{sheet_id}/paste-format", response_model=Envelope[CellsChangedResult]
+)
+async def paste_format(
+    id: str, sheet_id: str, body: PasteFormatRequest, request: Request, ctx: Ctx, db: Db
+) -> Envelope[CellsChangedResult]:
+    """Paste only the look (fonts, colours, borders, number format) of one range onto another."""
+    st = request.app.state
+    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    _need_formatting(st)
+    if body.source.sheet_id != sheet_id or body.target.sheet_id != sheet_id:
+        raise DomainError("validation_failed", "Both ranges must be on this sheet.")
+    entry = await wb_service.ensure_open(
+        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+    )
+    result = await history_service.apply_paste_format(
         db, st.services, st.copies, row, entry, sheet_id, body
     )
     return ok(request, result)
