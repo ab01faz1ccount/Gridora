@@ -41,7 +41,8 @@ export function cellDisplay(cell: Cell | undefined, p: DisplayPrefs): CellDispla
       if (cell?.d) return { text: localizeDigits(cell.d, p.digits), kind: "num" };
       return { text: formatNumber(v.n, p.digits, 10, false), kind: "num" };
     case "str":
-      return { text: v.s, kind: "str" };
+      // what a formula builds as text (TEXT, CONCAT ...) has Latin digits: show them in the chosen digit set
+      return { text: cell?.f ? localizeDigits(v.s, p.digits) : v.s, kind: "str" };
     case "bool":
       return { text: v.b ? p.trueText : p.falseText, kind: "bool" };
     case "err":

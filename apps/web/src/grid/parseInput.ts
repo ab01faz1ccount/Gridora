@@ -1,4 +1,5 @@
 import type { CellEdit } from "@contracts";
+import { normalizeFormula } from "@/features/formula/persianNames";
 import { parseDateText } from "@/i18n/calendars";
 import { normalizeNumericInput } from "@/i18n/format";
 import type { Calendar } from "@/state/prefs";
@@ -34,7 +35,7 @@ export interface ParseOptions {
 export function parseCellInput(text: string, opts: ParseOptions = {}): EditPayload {
   if (text === "") return {};
   if (opts.asText) return { value: { k: "str", s: text } };
-  if (text.startsWith("=")) return { formula: text };
+  if (text.startsWith("=")) return { formula: normalizeFormula(text) };
   if (text.startsWith("'")) return { value: { k: "str", s: text.slice(1) } };
   const upper = text.trim().toUpperCase();
   if (upper === "TRUE") return { value: { k: "bool", b: true } };
