@@ -23,9 +23,10 @@ describe("parseCellInput", () => {
     expect(parseCellInput("False")).toEqual({ value: { k: "bool", b: false } });
   });
 
-  it("a leading = makes a formula, untouched", () => {
+  it("a leading = makes a formula (Persian digits and function names become the ones the engine reads)", () => {
     expect(parseCellInput("=SUM(A1:A3)")).toEqual({ formula: "=SUM(A1:A3)" });
-    expect(parseCellInput("=۱+۲")).toEqual({ formula: "=۱+۲" });
+    expect(parseCellInput("=۱+۲")).toEqual({ formula: "=1+2" })
+    expect(parseCellInput("=جمع(A1:A3)")).toEqual({ formula: "=SUM(A1:A3)" });
   });
 
   it("a leading apostrophe forces text", () => {
