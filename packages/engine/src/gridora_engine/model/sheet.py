@@ -68,7 +68,7 @@ class SheetStore:
         key = c * _KEY_ROWS + (r >> CHUNK_SHIFT)
         ch = self.chunks.get(key)
         if ch is None:
-            if tag == EMPTY:
+            if tag == EMPTY and style == 0:
                 return
             self._budget.charge_chunk()
             ch = self.chunks[key] = Chunk()
@@ -76,6 +76,7 @@ class SheetStore:
         old = ch.tags[i]
         if old == EMPTY:
             if tag == EMPTY:
+                ch.styles[i] = style  # an empty cell can still carry a look
                 return
             self._budget.add_cell()
             self._cells += 1

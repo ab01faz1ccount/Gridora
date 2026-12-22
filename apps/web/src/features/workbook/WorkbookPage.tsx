@@ -86,7 +86,7 @@ import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { PasteChoice } from "@/features/paste/PasteChoice";
-import { isOwnCopy, readMode, type Copied, type PasteMode } from "@/features/paste/pasteMode";
+import { isOwnCopy, lastCopy, readMode, rememberCopy, type PasteMode } from "@/features/paste/pasteMode";
 
 /** The selected cells as an address: B2 or B2:C9. */
 const rangeRef = (b: { r0: number; c0: number; r1: number; c1: number }): string =>
@@ -420,18 +420,17 @@ function WorkbookView({
     editor.edit(sheet.id, edits).catch(fail);
   };
   // Cells copied here: pasting them back asks what should come along (values, look, or both).
-  const copied = useRef<Copied | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
-  const onCopied = (bounds: RangeBounds, text: string) => { copied.current = { sheetId: sheet.id, bounds, text }; };
+  const onCopied = (bounds: RangeBounds, text: string) => rememberCopy(editor.workbookId, { sheetId: sheet.id, bounds, text });
   const runPaste = (mode: PasteMode, text: string) => {
-    const src = copied.current;
+    const src = lastCopy(editor.workbookId);
     const sel = boundsOf(selNow.current);
     const look = () => {
       if (!src) return;
-      const rg = (x: RangeBounds) => ({ sheet_id: sheet.id, r0: x.r0, c0: x.c0, r1: x.r1, c1: x.c1 });
+      const rg = (x: RangeBounds, sheetId: string) => ({ sheet_id: sheetId, r0: x.r0, c0: x.c0, r1: x.r1, c1: x.c1 });
       editor
         .write(`/workbooks/${editor.workbookId}/sheets/${sheet.id}/paste-format`, (base_seq) => ({
-          base_seq, source: rg(src.bounds), target: rg(sel),
+          base_seq, source: rg(src.bounds, src.sheetId), target: rg(sel, sheet.id),
         }))
         .catch(fail);
     };
@@ -439,7 +438,7 @@ function WorkbookView({
     if (mode !== "values") look();
   };
   const onPasteText = (text: string): boolean => {
-    if (!isOwnCopy(copied.current, sheet.id, text)) return false;
+    if (!isOwnCopy(lastCopy(editor.workbookId), text)) return false;
     const m = readMode();
     if (m) runPaste(m, text);
     else setAsking(text);
@@ -447,7 +446,7 @@ function WorkbookView({
   };
   const pasteSpecial = () => {
     navigator.clipboard.readText().then((text) => {
-      if (isOwnCopy(copied.current, sheet.id, text)) setAsking(text);
+      if (isOwnCopy(lastCopy(editor.workbookId), text)) setAsking(text);
       else push("info", t("paste.noCopy"));
     }).catch(() => push("info", t("ctx.pasteFailed")));
   };

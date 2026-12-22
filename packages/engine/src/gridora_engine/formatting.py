@@ -156,6 +156,7 @@ def paste_formats(engine: GridoraEngine, wb: WorkbookHandle, src: Range, dst: Ra
     """Copy each source cell's look (its format id, so fonts, colours, borders and number format all come along)
     onto the target, cell by cell in the same order. Values and formulas of the target stay."""
     state, sheet = engine._sheet(wb, dst.sheet_id)
+    _state, src_sheet = engine._sheet(wb, src.sheet_id)  # may be another sheet of the same workbook
     lim = engine.limits
     for g in (src, dst):
         if not (0 <= g.r0 <= g.r1 < lim.max_rows and 0 <= g.c0 <= g.c1 < lim.max_cols):
@@ -166,9 +167,10 @@ def paste_formats(engine: GridoraEngine, wb: WorkbookHandle, src: Range, dst: Ra
     h, w = (th, tw) if tiled else (min(sh, lim.max_rows - dst.r0), min(sw, lim.max_cols - dst.c0))
     if h * w > MAX_FORMAT_CELLS:
         raise validation_failed("format.too_large", "Format at most 50,000 cells at a time.")
-    engine._load_for_edit(sheet, [*range(src.r0, src.r1 + 1), *range(dst.r0, dst.r0 + h)])
+    engine._load_for_edit(src_sheet, list(range(src.r0, src.r1 + 1)))
+    engine._load_for_edit(sheet, list(range(dst.r0, dst.r0 + h)))
     looks = {
-        (i, j): snapshot(sheet, src.r0 + i, src.c0 + j)[2] for i in range(sh) for j in range(sw)
+        (i, j): snapshot(src_sheet, src.r0 + i, src.c0 + j)[2] for i in range(sh) for j in range(sw)
     }
     cells = [(dst.r0 + i, dst.c0 + j, looks[(i % sh, j % sw)]) for i in range(h) for j in range(w)]
     before = [read_cell(state, sheet, r, c) for r, c, _s in cells]

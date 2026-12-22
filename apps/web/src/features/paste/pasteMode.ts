@@ -23,9 +23,13 @@ export function writeMode(m: PasteMode | null): void {
   }
 }
 
-/** What was last copied from this sheet: where it was and the text that went to the clipboard. */
+/** What was last copied in this workbook (any sheet): where it was and the text that went to the clipboard. */
 export interface Copied { sheetId: string; bounds: RangeBounds; text: string }
 
-/** Pasting what we copied ourselves (the clipboard text is the same): the look is still known. */
-export const isOwnCopy = (c: Copied | null, sheetId: string, text: string): c is Copied =>
-  c !== null && c.sheetId === sheetId && c.text === text;
+/** Pasting what we copied ourselves (the clipboard text is the same, even from another sheet): the look is still known. */
+export const isOwnCopy = (c: Copied | null, text: string): c is Copied => c !== null && c.text === text;
+
+// Kept outside the page: switching sheet remounts it, and a copy must survive that.
+let last: (Copied & { workbookId: string }) | null = null;
+export const rememberCopy = (workbookId: string, c: Copied): void => { last = { ...c, workbookId }; };
+export const lastCopy = (workbookId: string): Copied | null => (last && last.workbookId === workbookId ? last : null);

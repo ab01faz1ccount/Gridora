@@ -1126,7 +1126,7 @@ class FormatRequest(_Base):
 class PasteFormatRequest(_Base):
     """v0.28.0: give `target` the look (every cell's own format, borders included) of `source`, cell by cell in the
     same order; values stay. A target that is an exact multiple of the source size is tiled; otherwise `source`
-    is placed at the target's top-left cell. Same sheet. One undoable history entry."""
+    is placed at the target's top-left cell. `source` may be on another sheet of the same workbook. One undoable history entry."""
 
     base_seq: int
     source: Range

@@ -353,7 +353,7 @@ async def apply_paste_format(
         entry,
         cast(Any, services.engine).paste_formats,
         entry.handle,
-        req.source.model_copy(update={"sheet_id": eng_sheet}),
+        req.source.model_copy(update={"sheet_id": entry.to_engine(req.source.sheet_id)}),
         req.target.model_copy(update={"sheet_id": eng_sheet}),
     )
     delta = _public_delta(engine_delta, entry)

@@ -749,8 +749,9 @@ async def paste_format(
     if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
         raise DomainError("not_found")
     _need_formatting(st)
-    if body.source.sheet_id != sheet_id or body.target.sheet_id != sheet_id:
-        raise DomainError("validation_failed", "Both ranges must be on this sheet.")
+    known = {s.id for s in wb_service.workbook_meta(row).sheets}
+    if body.target.sheet_id != sheet_id or body.source.sheet_id not in known:
+        raise DomainError("validation_failed", "The target must be on this sheet.")
     entry = await wb_service.ensure_open(
         db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
     )
