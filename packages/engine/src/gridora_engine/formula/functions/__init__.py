@@ -5,6 +5,7 @@ from . import (  # noqa: F401
     datefn,
     financial,
     financial2,
+    forecast_ets,
     info,
     lambdas,
     logical,
