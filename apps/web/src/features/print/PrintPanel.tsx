@@ -11,6 +11,8 @@ import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { DEFAULT_SETUP, PAPER_MM, type Fit, type Orientation, type Paper, type PageSetup } from "./pageSetup";
 import { printDocument } from "./printFrame";
+import type { Shape } from "@/features/shapes/shapeApi";
+import type { TextBox } from "@/features/textbox/textBoxApi";
 import { buildSheetHtml, type PrintData } from "./sheetHtml";
 
 const MAX_ROWS = 5000, MAX_COLS = 60, CHUNK = 500;
@@ -22,12 +24,14 @@ interface Props {
   hiddenRows: ReadonlyArray<readonly [number, number]>;
   rowHeights: Readonly<Record<number, number>>;
   merges: readonly { r0: number; c0: number; r1: number; c1: number }[];
+  shapes?: readonly Shape[];
+  boxes?: readonly TextBox[];
   onClose: () => void;
 }
 
 type What = "selection" | "all";
 
-export function PrintPanel({ workbookId, sheet, bounds, hiddenRows, rowHeights, merges, onClose }: Props) {
+export function PrintPanel({ workbookId, sheet, bounds, hiddenRows, rowHeights, merges, shapes, boxes, onClose }: Props) {
   const t = useT();
   const prefs = usePrefs();
   const push = useUi((s) => s.pushToast);
@@ -60,7 +64,7 @@ export function PrintPanel({ workbookId, sheet, bounds, hiddenRows, rowHeights, 
       }
       const hidden = new Set<number>();
       for (const [a, b] of hiddenRows) for (let r = Math.max(a, r0); r <= Math.min(b, r1); r++) hidden.add(r);
-      const data: PrintData = { r0, c0, rows, cols, cells, styles, rtl: sheet.rtl, title: sheet.name, hiddenRows: hidden, rowHeights, merges,
+      const data: PrintData = { r0, c0, rows, cols, cells, styles, rtl: sheet.rtl, title: sheet.name, hiddenRows: hidden, rowHeights, merges, shapes, boxes,
         pageWord: t("print.pageWord"), ofWord: t("print.ofWord") };
       const { html } = buildSheetHtml(data, setup, {
         digits: prefs.digits, calendar: prefs.calendar, locale: prefs.locale, trueText: t("grid.true"), falseText: t("grid.false"),

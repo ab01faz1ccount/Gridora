@@ -73,3 +73,26 @@ describe("header, footer and page numbers", () => {
     expect(rule).toContain('"a\\" } body { x: y\\\\"');
   });
 });
+
+describe("shapes and text boxes on paper", () => {
+  const rect = { id: "a", kind: "rect", r: 1, c: 1, dx: 5, dy: 7, w: 50, h: 30, fill: "#dbeafe", stroke: "#1a5fb4", width: 2, data: "" } as const;
+  const box = { id: "b", r: 0, c: 0, dx: 0, dy: 0, w: 100, h: 40, text: "a<b>\nx", size: 12, bold: true, color: "#cc0000" };
+  it("are placed at their anchor cell, from the table's start edge and top", () => {
+    const { html } = buildSheetHtml(data({ shapes: [rect], boxes: [box] }), { ...DEFAULT_SETUP, headings: false }, DISPLAY);
+    // column 0 is at least 56px wide, row 0 is 24px high: the rectangle sits under and after them, plus its own offset
+    const m = /class="obj" style="top:(\d+)px;inset-inline-start:(\d+)px;inline-size:50px/.exec(html);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBe(24 + 7);
+    expect(Number(m![2])).toBeGreaterThanOrEqual(56 + 5);
+    expect(html).toContain("a&lt;b&gt;<br>x");
+    expect(html).toContain("<rect ");
+  });
+  it("leave out what is anchored outside the printed range", () => {
+    const { html } = buildSheetHtml(data({ shapes: [{ ...rect, r: 40 }] }), DEFAULT_SETUP, DISPLAY);
+    expect(html).not.toContain('class="obj"');
+  });
+  it("leave room for the headings when they are printed", () => {
+    const a = buildSheetHtml(data({ boxes: [box] }), { ...DEFAULT_SETUP, headings: true }, DISPLAY).html;
+    expect(/top:(\d+)px/.exec(a.slice(a.indexOf('class="obj'))) ?.[1]).toBe("24");
+  });
+});

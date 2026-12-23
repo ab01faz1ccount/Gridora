@@ -3,6 +3,9 @@ import type { Cell, StyleInfo } from "@contracts";
 import { columnLetters } from "@/grid/geometry";
 import { cellDisplay, type DisplayPrefs } from "@/grid/cellText";
 import { styleCss } from "@/grid/styles";
+import type { Shape } from "@/features/shapes/shapeApi";
+import type { TextBox } from "@/features/textbox/textBoxApi";
+import { objectsHtml } from "./objectsHtml";
 import { pageRule, planPage, type PageSetup } from "./pageSetup";
 
 export interface PrintData {
@@ -15,6 +18,9 @@ export interface PrintData {
   hiddenRows?: ReadonlySet<number>;
   rowHeights?: Readonly<Record<number, number>>;
   merges?: readonly { r0: number; c0: number; r1: number; c1: number }[];
+  /** shapes, pictures and text boxes laid over the sheet */
+  shapes?: readonly Shape[];
+  boxes?: readonly TextBox[];
   /** the words of "Page 3 of 7" in the interface language */
   pageWord?: string;
   ofWord?: string;
@@ -78,6 +84,13 @@ export function buildSheetHtml(d: PrintData, setup: PageSetup, display: DisplayP
     }
     body += tr + "</tr>";
   });
+  const rowTops = new Map<number, number>();
+  let y = 0;
+  for (const r of rows) { rowTops.set(r, y); y += d.rowHeights?.[r] ?? ROW_H; }
+  const over = objectsHtml(
+    { r0: d.r0, c0: d.c0, rows: d.rows, cols: d.cols, widths, rowTops, headW, headH: setup.headings ? ROW_H : 0 },
+    d.shapes ?? [], d.boxes ?? [],
+  );
   const colgroup = (setup.headings ? `<col style="width:${headW}px">` : "") + widths.map((w) => `<col style="width:${w}px">`).join("");
   let head = "";
   if (setup.headings) {
@@ -93,13 +106,15 @@ export function buildSheetHtml(d: PrintData, setup: PageSetup, display: DisplayP
 ${pageRule(setup, plan, display.digits, d.pageWord ?? "Page", d.ofWord ?? "of")}
 html, body { margin: 0; padding: 0; background: #fff; color: #000; }
 body { font-family: Vazirmatn, Tahoma, Arial, sans-serif; font-size: 13px; }
-.sheet { zoom: ${plan.scale}; }
+.sheet { zoom: ${plan.scale}; position: relative; }
+.obj { position: absolute; z-index: 2; }
+.box { border: 1px solid #bfbfbf; padding: 4px 6px; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; }
 table { border-collapse: collapse; table-layout: fixed; inline-size: ${contentW}px; }
 td, th { border: ${border}; padding: 2px 6px; overflow: hidden; text-overflow: clip; vertical-align: middle; white-space: pre-wrap; word-break: break-word; box-sizing: border-box; }
 th.h { background: #eee; font-weight: 600; text-align: center; color: #333; border: 1px solid #bbb; }
 tr { break-inside: avoid; page-break-inside: avoid; }
 thead { display: table-header-group; }
 @media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-</style></head><body><div class="sheet"><table><colgroup>${colgroup}</colgroup>${thead}<tbody>${tbody}</tbody></table></div></body></html>`;
+</style></head><body><div class="sheet"><table><colgroup>${colgroup}</colgroup>${thead}<tbody>${tbody}</tbody></table>${over}</div></body></html>`;
   return { html, orientation: plan.orientation, scale: plan.scale };
 }
