@@ -1,0 +1,56 @@
+/* Centering, motion and light. Loaded last. The grid keeps its Excel look; the chrome around it gets depth and movement.
+   Rules: animate transform/opacity only, 120-280ms, one easing; everything is switched off by prefers-reduced-motion (tokens.css). */
+
+/* ---- icons always sit exactly in the middle of their box ---- */
+.ico { display: block; }
+button:has(> .ico:only-child), a:has(> .ico:only-child), .file-history, .gv-filter-btn, .goo-btn, .toast-close,
+.gv-textbox-bar button, .action-badge, .file-icon, .cp-btn {
+  display: inline-grid; place-items: center; padding: 0; line-height: 0; }
+.btn:has(> .ico:only-child) { padding-inline: 0; inline-size: var(--h-md); }
+.btn-sm:has(> .ico:only-child) { inline-size: var(--h-sm); }
+.file-history { inline-size: 30px; block-size: 30px; }
+.file-history .ico { inline-size: 16px; block-size: 16px; }
+.hub-item > .hub-icon, .hub-search > .hub-icon { align-self: center; }
+
+/* ---- light: a soft top highlight on raised surfaces, a lime halo only where something is primary or focused ---- */
+.card, .file-card, .action-card, .popup, .dialog, .menu, .toast { box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+.action-card:hover, .action-card:focus-visible, .file-card:hover, .file-card:focus-within {
+  box-shadow: var(--shadow-2), inset 0 1px 0 #fff, 0 0 0 3px rgba(199, 255, 46, 0.35); }
+.btn-primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 2px rgba(10, 10, 10, 0.25); }
+.btn-primary:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 3px rgba(199, 255, 46, 0.45); }
+.action-badge { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 14px rgba(120, 160, 0, 0.28); }
+.topbar { box-shadow: 0 1px 0 rgba(199, 255, 46, 0.25), 0 4px 14px rgba(10, 10, 10, 0.18); }
+
+/* ---- entrances ---- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--sgn, 1) * 16px)); } to { opacity: 1; transform: none; } }
+.home-hero, .home-actions { animation: rise 320ms var(--ease) both; }
+.home-actions { animation-delay: 60ms; }
+.file-card { animation: rise 280ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 12) * 28ms + 120ms); }
+.file-grid > li:nth-child(1) { --i: 0; } .file-grid > li:nth-child(2) { --i: 1; } .file-grid > li:nth-child(3) { --i: 2; }
+.file-grid > li:nth-child(4) { --i: 3; } .file-grid > li:nth-child(5) { --i: 4; } .file-grid > li:nth-child(6) { --i: 5; }
+.file-grid > li:nth-child(7) { --i: 6; } .file-grid > li:nth-child(8) { --i: 7; } .file-grid > li:nth-child(n+9) { --i: 8; }
+.overlay { animation: fade var(--dur-2) var(--ease) both; }
+.overlay > .dialog, .overlay > .panel-modal, .overlay section.panel { animation: pop var(--dur-2) var(--ease) both; }
+.toast { animation: slide-in 240ms var(--ease) both; }
+.menu, .wbs-pick-menu { animation: pop var(--dur-1) var(--ease) both; transform-origin: top; }
+.hub-item { animation: rise 200ms var(--ease) both; }
+
+/* ---- feedback on touch ---- */
+.hub-item, .menu-item, .file-open, .action-card { transition: background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease), border-color var(--dur-1) var(--ease); }
+.action-card:active, .file-card:active { transform: translateY(0) scale(0.99); }
+.hub-item:active:not(:disabled) { transform: scale(0.99); }
+.hub-item:hover:not(:disabled) { transform: translateX(calc(var(--sgn, 1) * -2px)); }
+[dir="ltr"] .hub-item:hover:not(:disabled) { transform: translateX(2px); }
+
+/* ---- the sheet: a selected cell and the ribbon of buttons feel alive without changing the grid's look ---- */
+.gv-formatbar .btn, .wbs-format .btn { transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }
+.btn[aria-pressed="true"] { animation: pop var(--dur-1) var(--ease); }
+.wbs-top, .wbs-format { animation: fade var(--dur-2) var(--ease) both; }
+.gv-sheet-tab, .wbs-tabs button { transition: background var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
+@keyframes cell-pulse { 0% { box-shadow: 0 0 0 0 rgba(199, 255, 46, 0.9); } 100% { box-shadow: 0 0 0 8px rgba(199, 255, 46, 0); } }
+.gv-active { animation: cell-pulse 360ms var(--ease) 1; }
+.cp-btn { inline-size: var(--h-md); block-size: var(--h-md); padding: 5px; }
+.wbs-format { align-items: center; }
