@@ -3,11 +3,10 @@
 
 /* ---- icons always sit exactly in the middle of their box ---- */
 .ico { display: block; }
-button:has(> .ico:only-child), a:has(> .ico:only-child), .file-history, .gv-filter-btn, .goo-btn, .toast-close,
+
+.btn-icon, .nav-home, .file-history, .gv-filter-btn, .goo-btn, .toast-close,
 .gv-textbox-bar button, .action-badge, .file-icon, .cp-btn {
   display: inline-grid; place-items: center; padding: 0; line-height: 0; }
-.btn:has(> .ico:only-child) { padding-inline: 0; inline-size: var(--h-md); }
-.btn-sm:has(> .ico:only-child) { inline-size: var(--h-sm); }
 .file-history { inline-size: 30px; block-size: 30px; }
 .file-history .ico { inline-size: 16px; block-size: 16px; }
 .hub-item > .hub-icon, .hub-search > .hub-icon { align-self: center; }
@@ -54,3 +53,52 @@ button:has(> .ico:only-child), a:has(> .ico:only-child), .file-history, .gv-filt
 .gv-active { animation: cell-pulse 360ms var(--ease) 1; }
 .cp-btn { inline-size: var(--h-md); block-size: var(--h-md); padding: 5px; }
 .wbs-format { align-items: center; }
+
+/* ---- popups: a stable frame. The popup keeps one width and one top edge; long content scrolls inside it, never the page ---- */
+.popup-overlay { overflow: hidden; padding-block: 4vh; }
+.popup { max-block-size: 92vh; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.popup-stack:has(.popup-wide) { inline-size: min(1080px, 100%); }
+.popup-stack:has(.popup-below) .popup:not(.popup-below) { max-block-size: 62vh; }
+.popup-below { max-block-size: 28vh; }
+
+/* chart builder: settings on one side, a preview that stays put on the other */
+.cb { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.cb-main { display: grid; gap: var(--gap); min-inline-size: 0; }
+.cb-side { min-inline-size: 0; }
+.cb-side .cb-section { position: relative; min-block-size: 360px; background: var(--surface-2); border-color: transparent; border-radius: var(--r-lg); }
+.cb-status { position: absolute; inset-block-start: var(--s-2); inset-inline-end: var(--s-3); margin: 0; padding: 2px 10px; border-radius: var(--r-pill);
+  background: var(--ink); color: var(--lime); font-size: var(--fs-xs); animation: fade var(--dur-1) var(--ease) both; }
+@media (min-width: 900px) {
+  .popup-wide .cb { grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr); }
+  .popup-wide .cb-side { position: sticky; inset-block-start: 0; }
+}
+.cb-kind { display: inline-flex; align-items: center; gap: 4px; transition: background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }
+.cb-kind .ico { display: inline-block; inline-size: 14px; block-size: 14px; }
+.cb-kind:hover { background: var(--surface-2); }
+.cb-kind:active { transform: scale(0.97); }
+.cb-kind[aria-checked="true"] { background: var(--ink); color: var(--lime); border-color: var(--ink); }
+.cb-kind[aria-checked="true"]:hover { background: var(--ink); }
+
+/* ---- charts: calmer lines, soft rounded marks, a dark tooltip, bars that grow in ---- */
+.chart-grid { stroke-dasharray: 2 4; }
+.chart-axis { stroke-width: 1; }
+.chart-tip { background: var(--ink); color: var(--on-chrome); border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-2); }
+.chart-tip-key { color: var(--on-chrome-muted); }
+.chart-tip-foot { color: var(--on-chrome-muted); }
+.chart-legend-item { border-radius: var(--r-pill); }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.chart-svg rect[data-mk^="b"], .chart-svg rect[data-mk^="g"] { transform-box: fill-box; transform-origin: 50% 100%; }
+.chart-svg .chart-hole { transition: none; }
+.chart-svg rect[data-mk^="b"], .chart-svg rect[data-mk^="g"] { animation: bar-grow 420ms var(--ease) both; }
+.chart-svg path.chart-mark, .chart-svg path.chart-line { stroke-linecap: round; stroke-linejoin: round; }
+.chart-big, .chart-scroll { border-radius: var(--r-lg); }
+@media (prefers-reduced-motion: reduce) { .chart-svg rect[data-mk^="b"], .chart-svg rect[data-mk^="g"] { animation: none; } }
+
+/* ---- data tables in panels and pages: opaque sticky header, calm row hover, numbers that line up ---- */
+table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+table th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface); text-align: start; font-weight: var(--fw-bold); font-size: var(--fs-sm);
+  color: var(--muted-strong); border-block-end: 1px solid var(--border); padding-block: var(--s-2); padding-inline: var(--s-3); }
+table td { padding-block: var(--s-2); padding-inline: var(--s-3); border-block-end: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+table tbody tr { transition: background var(--dur-1) var(--ease); }
+table tbody tr:hover { background: color-mix(in srgb, var(--lime) 14%, transparent); }
+.gv-host table th, .gv-host table td { padding: 0; border: 0; background: none; position: static; }
