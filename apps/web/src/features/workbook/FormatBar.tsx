@@ -1,5 +1,6 @@
 // Format toolbar: bold/italic/underline/strikethrough, font, size, colours, alignment, wrap and number format for the
 // selected cells. It shows the look of the active cell; every button sends one change (one undo step).
+import { Icon } from "@/components/Icon";
 import type { FormatChange, StyleInfo } from "@contracts";
 import { useState } from "react";
 import { Button } from "@/components/Button";
@@ -67,17 +68,17 @@ export function FormatBar({ look, onChange, onAuto, onMerge, disabled }: {
       <ColorPicker label={t("format.textColor")} initial="#000000" disabled={disabled} onPick={(hex) => onChange({ font_color: hex })} />
       <ColorPicker label={t("format.fillColor")} initial="#FFE066" disabled={disabled} onPick={(hex) => onChange({ fill_color: hex })} />
       <Button onClick={() => onChange({ fill_color: null, font_color: null })} aria-label={t("format.noColors")}
-        title={t("format.noColors")} disabled={disabled}>◌</Button>
+        title={t("format.noColors")} disabled={disabled}><Icon name="noFill" /></Button>
       {(["left", "center", "right"] as const).map((a) => (
         <Button key={a} onClick={() => onChange({ halign: look?.halign === a ? null : a })} aria-pressed={look?.halign === a}
           aria-label={t(ALIGN_KEY[a])} title={t(ALIGN_KEY[a])} disabled={disabled}>
-          {a === "left" ? "⇤" : a === "center" ? "↔" : "⇥"}
+          <Icon name={a === "left" ? "alignLeft" : a === "center" ? "alignCenter" : "alignRight"} />
         </Button>
       ))}
       <Button onClick={() => onChange({ wrap: !look?.wrap })} aria-pressed={look?.wrap ?? false} aria-label={t("format.wrap")}
-        title={t("format.wrap")} disabled={disabled}>↵</Button>
+        title={t("format.wrap")} disabled={disabled}><Icon name="wrap" /></Button>
       {onMerge ? (
-        <Button onClick={onMerge} aria-label={t("format.merge")} title={t("format.merge")} disabled={disabled}>⊞</Button>
+        <Button onClick={onMerge} aria-label={t("format.merge")} title={t("format.merge")} disabled={disabled}><Icon name="merge" /></Button>
       ) : null}
       <select aria-label={t("format.numberFormat")} value={showCode ? "custom" : nf} disabled={disabled}
         onChange={(e) => {

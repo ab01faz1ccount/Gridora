@@ -21,10 +21,12 @@ export const AREAS: Record<AreaKey, readonly TaskKey[]> = {
 };
 
 export const TASK_ICONS: Record<TaskKey, IconName> = {
-  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat", rowheight: "structure", share: "export", borders: "tables",
-  functions: "fx", charts: "charts", pivot: "tables", pivotreport: "tables", group: "structure",
-  history: "history", explain: "explain", health: "health", report: "report", fileextras: "report",
-  export: "export", print: "export", tools: "tools", prices: "tools", textbox: "structure", goalseek: "fx", sparkline: "charts", shapes: "structure", tablestyle: "tables", slicer: "filter", timeline: "filter",
+  operations: "tools", tables: "tables", filter: "filter", find: "find", freeze: "freeze", structure: "structure", validation: "validation", condformat: "condformat",
+  rowheight: "rowheight", share: "share", borders: "borders",
+  functions: "fx", charts: "charts", pivot: "pivot", pivotreport: "pivotreport", group: "group",
+  history: "history", explain: "explain", health: "health", report: "report", fileextras: "fileextras",
+  export: "export", print: "print", tools: "tools", prices: "prices", textbox: "textbox", goalseek: "goalseek", sparkline: "sparkline", shapes: "shapes",
+  tablestyle: "tablestyle", slicer: "slicer", timeline: "timeline",
 };
 
 

@@ -172,3 +172,28 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 .fnlib-form .field { grid-template-columns: minmax(0, 1fr); }
 .fnlib-input { flex-wrap: wrap; }
 .fnlib-input input { flex: 1 1 9rem; }
+
+/* ---- icons: one drawing style (24 grid, 1.75 stroke, round caps), one colour (currentColor) ---- */
+.ico { inline-size: 1.15em; block-size: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+[dir="rtl"] .ico-flip { transform: scaleX(-1); }
+.btn .ico, .file-history .ico { inline-size: 18px; block-size: 18px; }
+.gv-filter-btn .ico, .gv-textbox-bar .ico { inline-size: 13px; block-size: 13px; }
+.gv-filter-btn { display: grid; place-items: center; }
+/* icon-only controls share five states: rest, hover, pressed (held down), on (aria-pressed), disabled, plus the keyboard focus ring */
+.btn-icon, .file-history, .nav-link, .gv-filter-btn { color: var(--muted-strong); }
+.btn-icon:hover:not(:disabled), .file-history:hover:not(:disabled) { color: var(--text); background: var(--surface-2); border-color: var(--ink); }
+.btn:active:not(:disabled) .ico, .file-history:active .ico { transform: scale(0.88); }
+.btn[aria-pressed="true"] .ico { color: inherit; }
+.btn:disabled, .file-history:disabled, .gv-filter-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.file-delete:hover, .file-delete:focus-visible { color: var(--bad); border-color: var(--bad); background: var(--bad-bg); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--lime); border-color: var(--ink); box-shadow: none; }
+.hub-item:hover .hub-icon, .hub-item:focus-visible .hub-icon { color: var(--hi); transform: scale(1.08); }
+.hub-icon { inline-size: 22px; block-size: 22px; color: var(--muted-strong); }
+.action-badge .ico { inline-size: 28px; block-size: 28px; }
+.file-icon .ico { inline-size: 22px; block-size: 22px; }
+.action-arrow .ico { inline-size: 22px; block-size: 22px; }
+.action-card:hover .action-arrow .ico { transform: translateX(-4px); }
+[dir="ltr"] .action-card:hover .action-arrow .ico { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .action-card:hover .action-arrow .ico { transform: none; } }
+.hub-search input:focus-visible { outline: none; box-shadow: none; border: 0; }

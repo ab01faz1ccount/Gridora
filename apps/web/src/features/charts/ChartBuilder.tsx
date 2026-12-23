@@ -1,6 +1,7 @@
 // The Chart Builder: data -> chart type -> columns -> live preview -> optional settings -> save.
 // Simple by default: the profile fills the obvious choices, the preview updates as you change them, and
 // everything advanced sits in one collapsed section that shows only what the chosen chart type can use.
+import { Icon } from "@/components/Icon";
 import type { ChartColumnProfile, ChartSpec } from "@contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -477,7 +478,7 @@ function Gallery({ kinds, current, onPick, star }: { kinds: Kind[]; current: Kin
       {kinds.map((k) => (
         <button key={k} type="button" role="radio" aria-checked={current === k} className="cb-kind" onClick={() => onPick(k)}
           title={t(`charts.kindHint.${k}` as MessageKey)}>
-          {star ? "★ " : ""}{t(`charts.type.${k}` as MessageKey)}
+          {star ? <><Icon name="star" label={t("charts.recommended")} />{" "}</> : null}{t(`charts.type.${k}` as MessageKey)}
         </button>
       ))}
     </div>
@@ -552,7 +553,7 @@ function Filters({ draft, cols, onChange, problem }: { draft: Draft; cols: Chart
               <input value={f.value} onChange={(e) => update(i, { value: e.target.value })} dir="auto" placeholder={t("charts.filter.value")} />
             </label>
           ) : null}
-          <Button onClick={() => onChange(draft.filters.filter((_, k) => k !== i))} aria-label={t("charts.filter.remove")}>×</Button>
+          <Button onClick={() => onChange(draft.filters.filter((_, k) => k !== i))} aria-label={t("charts.filter.remove")}><Icon name="close" /></Button>
         </div>
       ))}
       {draft.filters.length < 5 ? <Button onClick={() => onChange([...draft.filters, { column: null, op: "eq", value: "" }])}>{t("charts.filter.add")}</Button> : null}

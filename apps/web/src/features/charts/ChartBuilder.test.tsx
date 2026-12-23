@@ -45,7 +45,7 @@ describe("ChartBuilder", () => {
     expect(lastPreview(api).series).toEqual([
       { name: "sales", value_col: 1, category_col: 0, aggregate: "sum" }, { name: "age", value_col: 2, category_col: 0, aggregate: "avg" },
     ]);
-    expect(screen.getByRole("radio", { name: /★ Bars/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Recommended Bars/ })).toBeChecked();
   });
 
   it("each chosen column gets its own way of combining rows, with the sensible default", async () => {
@@ -190,7 +190,7 @@ describe("ChartBuilder", () => {
     routes();
     wrap(<ChartBuilder documentId="w1" sources={SOURCES} onSaved={() => {}} onCancel={() => {}} />);
     await screen.findByRole("img", { name: "bar" });
-    expect(screen.getByRole("radio", { name: /★ Scatter/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Recommended Scatter/ })).toBeInTheDocument();
     for (const name of ["Line", "Area", "Pie"]) expect(screen.getAllByRole("radio", { name: new RegExp(`^${name}$`) }).length).toBeGreaterThan(0);
   });
 

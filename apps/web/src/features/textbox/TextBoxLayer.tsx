@@ -1,4 +1,5 @@
 // The text boxes of a sheet, drawn over the cells: drag to move, drag the corner to resize, double-click to type.
+import { Icon } from "@/components/Icon";
 import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useT } from "@/i18n";
 import { COLORS, fit, MIN_H, MIN_W, type TextBox } from "./textBoxApi";
@@ -79,7 +80,7 @@ export function TextBoxLayer({ boxes, rtl, selected, place, onSelect, onChange, 
                   {COLORS.map((c) => (
                     <button key={c} type="button" className="gv-textbox-swatch" style={{ background: c }} aria-label={c} aria-pressed={b.color === c} onClick={() => update({ ...b, color: c })} />
                   ))}
-                  <button type="button" aria-label={t("textbox.delete")} onClick={() => { onChange(boxes.filter((x) => x.id !== b.id)); onSelect(null); }}>✕</button>
+                  <button type="button" aria-label={t("textbox.delete")} onClick={() => { onChange(boxes.filter((x) => x.id !== b.id)); onSelect(null); }}><Icon name="trash" /></button>
                 </div>
                 <div className="gv-textbox-grip" onPointerDown={down(b, "size")} onPointerMove={move} onPointerUp={up} />
               </>

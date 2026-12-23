@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import type { Workspace } from "@contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
@@ -145,14 +146,14 @@ export function HomePage() {
 
       <div className="home-actions">
         <button type="button" className="action-card" onClick={() => setNaming(t("newFile.defaultName"))}>
-          <span className="action-badge" aria-hidden="true">＋</span>
+          <span className="action-badge" aria-hidden="true"><Icon name="plus" /></span>
           <span className="action-text"><strong>{t("home.new")}</strong><span className="muted">{t("home.newSub")}</span></span>
-          <span className="action-arrow" aria-hidden="true">{t("home.arrow")}</span>
+          <span className="action-arrow" aria-hidden="true"><Icon name="chevronNext" className="ico-flip" /></span>
         </button>
         <button type="button" className="action-card" onClick={() => input.current?.click()}>
-          <span className="action-badge" aria-hidden="true">⇪</span>
+          <span className="action-badge" aria-hidden="true"><Icon name="upload" /></span>
           <span className="action-text"><strong>{t("home.import")}</strong><span className="muted">{t("home.importSub")}</span></span>
-          <span className="action-arrow" aria-hidden="true">{t("home.arrow")}</span>
+          <span className="action-arrow" aria-hidden="true"><Icon name="chevronNext" className="ico-flip" /></span>
         </button>
         <input ref={input} type="file" accept=".xlsx,.csv" multiple hidden aria-label={t("import.choose")}
           onChange={(e) => void onUpload(e.target.files)} />
@@ -190,7 +191,7 @@ export function HomePage() {
             <li key={r.file.id} className="file-card">
               <button type="button" className="file-open" onClick={() => void open(r)}
                 aria-label={t("home.cardOpen", { name: r.file.display_name })}>
-                <span className="file-icon" aria-hidden="true">▦</span>
+                <span className="file-icon" aria-hidden="true"><Icon name="sheetFile" /></span>
                 <strong className="file-name" dir="auto" title={r.file.display_name}><bdi>{r.file.display_name}</bdi></strong>
                 <span className="muted file-meta">
                   {formatSize(r.file.size_bytes, digits)} · {formatDate(r.file.created_at, { calendar, digits, locale })}
@@ -199,11 +200,11 @@ export function HomePage() {
               </button>
               <div className="file-actions">
                 <button type="button" className="file-history" onClick={() => void showHistory(r)}
-                  aria-label={t("home.historyOf", { name: r.file.display_name })} title={t("home.history")}>◷</button>
+                  aria-label={t("home.historyOf", { name: r.file.display_name })} title={t("home.history")}><Icon name="clock" /></button>
                 <button type="button" className="file-history" onClick={() => setRenaming({ item: r, name: stem(r.file.display_name) })}
-                  aria-label={t("home.renameOf", { name: r.file.display_name })} title={t("home.rename")}>✎</button>
+                  aria-label={t("home.renameOf", { name: r.file.display_name })} title={t("home.rename")}><Icon name="edit" /></button>
                 <button type="button" className="file-history file-delete" onClick={() => setDeleting(r)}
-                  aria-label={t("home.deleteOf", { name: r.file.display_name })} title={t("home.delete")}>✕</button>
+                  aria-label={t("home.deleteOf", { name: r.file.display_name })} title={t("home.delete")}><Icon name="trash" /></button>
               </div>
             </li>
           ))}

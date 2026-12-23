@@ -2,6 +2,7 @@
 // from the browser. Only the visible window (+ overscan) is rendered; cells arrive in blocks from
 // the BlockCache. The sheet's own direction (`rtl`) decides column order and arrow-key meaning,
 // independent of the UI language.
+import { Icon } from "@/components/Icon";
 import {
   memo,
   useCallback,
@@ -914,7 +915,7 @@ export function Grid({
           style={{ top: top + 3, insetInlineStart: left(c) + cols.size(c) - 20 }}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => onFilterOpen(c, e.currentTarget.getBoundingClientRect())}>
-          ▾
+          <Icon name="chevronDown" />
         </button>,
       );
     }
@@ -1005,7 +1006,7 @@ export function Grid({
                   style={{ top: rows.offset(sel.active.r) - rows.offset(rr.first) + 3,
                     insetInlineStart: cols.offset(sel.active.c) - cols.offset(cr.first) + cols.size(sel.active.c) - 20 }}
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => onPickerOpen(sel.active.r, sel.active.c, e.currentTarget.getBoundingClientRect())}>▾</button>
+                  onClick={(e) => onPickerOpen(sel.active.r, sel.active.c, e.currentTarget.getBoundingClientRect())}><Icon name="chevronDown" /></button>
               ) : null}
               {onFill && !editing && bounds.r1 >= rr.first && bounds.r1 <= rr.last && bounds.c1 >= cr.first && bounds.c1 <= cr.last ? (
                 <div className="gv-fill-handle" data-fill-handle="" aria-hidden="true" onPointerDown={startFill}

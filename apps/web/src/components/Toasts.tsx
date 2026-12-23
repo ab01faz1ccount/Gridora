@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { useEffect } from "react";
 import { useT } from "@/i18n";
 import { useUi, type Toast } from "@/state/ui";
@@ -14,7 +15,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <span>{toast.text}</span>
       <button type="button" className="toast-close" onClick={() => dismiss(toast.id)}
         aria-label={t("common.dismiss")}>
-        ×
+        <Icon name="close" />
       </button>
     </div>
   );
