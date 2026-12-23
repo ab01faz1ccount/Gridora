@@ -899,7 +899,7 @@ function WorkbookView({
       {panel === "print" ? (
         <PanelModal label={t("print.title")} onClose={() => setPanel(null)}>
           <PrintPanel workbookId={editor.workbookId} sheet={sheet} bounds={b} hiddenRows={hiddenRows} rowHeights={rowHeights} merges={merges}
-            onClose={() => setPanel(null)} />
+            shapes={shapeList.shapes} boxes={textBoxes} onClose={() => setPanel(null)} />
         </PanelModal>
       ) : null}
       {panel === "export" ? (
