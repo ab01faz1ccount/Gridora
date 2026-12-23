@@ -222,7 +222,7 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
       <section className="cb-section" aria-label={t("charts.step.preview")} aria-live="polite">
         <h3>{t("charts.step.preview")}</h3>
         {!ready ? <p className="muted">{t("charts.previewEmpty")}</p> : null}
-        {ready && preview.isFetching ? <p className="muted" role="status">{t("charts.previewing")}</p> : null}
+        {ready && preview.isFetching ? <p className="muted cb-status" role="status">{t("charts.previewing")}</p> : null}
         {ready && preview.data && !(preview.isError) ? <ChartView spec={spec} data={preview.data} /> : null}
         {problem && (problem.field === "other" || problem.field === "source" || !visibleField(problem.field)) ? <ProblemText problem={problem} onFix={fix} /> : null}
       </section>
@@ -445,12 +445,14 @@ export function ChartBuilder({ documentId, sources, initial, onSaved, onCancel, 
 
   return (
     <form className="panel cb" onSubmit={(e) => { e.preventDefault(); if (ready) save(); }}>
-      {sourceBlock}
-      {typeBlock}
-      {fieldsBlock}
-      {previewBlock}
-      {moreBlock}
-      {actions}
+      <div className="cb-main">
+        {sourceBlock}
+        {typeBlock}
+        {fieldsBlock}
+        {moreBlock}
+        {actions}
+      </div>
+      <div className="cb-side">{previewBlock}</div>
     </form>
   );
 }
