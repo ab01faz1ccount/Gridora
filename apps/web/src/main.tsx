@@ -10,6 +10,7 @@ import "@/styles/app.css";
 import "@/styles/brand.css";
 import "@/styles/chart.css";
 import "@/styles/ui.css";
+import "@/styles/motion.css";
 
 
 const queryClient = new QueryClient({
