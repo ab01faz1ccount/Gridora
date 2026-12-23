@@ -102,3 +102,25 @@ table td { padding-block: var(--s-2); padding-inline: var(--s-3); border-block-e
 table tbody tr { transition: background var(--dur-1) var(--ease); }
 table tbody tr:hover { background: color-mix(in srgb, var(--lime) 14%, transparent); }
 .gv-host table th, .gv-host table td { padding: 0; border: 0; background: none; position: static; }
+
+/* ---- phones: the ribbon is one scrolling row instead of five wrapped ones; names keep their start; popups use the full width ---- */
+@media (max-width: 640px) {
+  .wbs-format { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: var(--s-1); }
+  .wbs-format::-webkit-scrollbar { display: none; }
+  .wbs-format > * { flex: none; }
+  .wbs-name { unicode-bidi: plaintext; max-inline-size: none; flex: 1; min-inline-size: 0; }
+  .inline-form { flex-wrap: wrap; align-items: stretch; }
+  .inline-form .field { flex: 1 1 100%; }
+  .inline-form .btn { flex: 1 1 100%; }
+  .panel-actions .btn { flex: 1 1 auto; }
+  .popup-overlay { padding: 0; padding-block-start: 2vh; }
+  .popup { border-end-start-radius: 0; border-end-end-radius: 0; padding: var(--s-4); max-block-size: 98vh; }
+  .popup-stack { min-block-size: 0; }
+  .home-hero { padding-block: 28px 20px; }
+  .file-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .toast { inset-inline: var(--s-3); }
+}
+.op-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.op-row > input { flex: 1 1 12rem; min-inline-size: 0; }
+.op-row > .btn { flex: 0 0 auto; }
+@media (max-width: 640px) { .op-row > .btn { flex: 1 1 100%; } }
