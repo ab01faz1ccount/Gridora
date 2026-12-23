@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { ApiError, setImplementationListener, setUnauthenticatedListener } from "@/api/client";
 import { keys } from "@/api/hooks";
 import { App } from "@/app/App";
-import { initTheme } from "@/state/theme";
 import { useUi } from "@/state/ui";
 import "@/styles/tokens.css";
 import "@/styles/app.css";
@@ -12,7 +11,6 @@ import "@/styles/brand.css";
 import "@/styles/chart.css";
 import "@/styles/ui.css";
 
-initTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: {

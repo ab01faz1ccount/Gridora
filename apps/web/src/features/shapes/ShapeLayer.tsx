@@ -1,4 +1,5 @@
 // The shapes and pictures of a sheet, drawn over the cells: drag to move, drag the corner to resize.
+import { Icon } from "@/components/Icon";
 import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useT } from "@/i18n";
 import { FILLS, fit, MIN, STROKES, type Shape } from "./shapeApi";
@@ -86,11 +87,11 @@ export function ShapeLayer({ shapes, rtl, selected, place, onSelect, onChange }:
                   )) : null}
                   {paints ? (
                     <>
-                      <button type="button" aria-label={t("shapes.thinner")} onClick={() => update({ ...s, width: Math.max(1, s.width - 1) })}>−</button>
-                      <button type="button" aria-label={t("shapes.thicker")} onClick={() => update({ ...s, width: Math.min(12, s.width + 1) })}>+</button>
+                      <button type="button" aria-label={t("shapes.thinner")} onClick={() => update({ ...s, width: Math.max(1, s.width - 1) })}><Icon name="minus" /></button>
+                      <button type="button" aria-label={t("shapes.thicker")} onClick={() => update({ ...s, width: Math.min(12, s.width + 1) })}><Icon name="plus" /></button>
                     </>
                   ) : null}
-                  <button type="button" aria-label={t("shapes.delete")} onClick={() => { onChange(shapes.filter((x) => x.id !== s.id)); onSelect(null); }}>✕</button>
+                  <button type="button" aria-label={t("shapes.delete")} onClick={() => { onChange(shapes.filter((x) => x.id !== s.id)); onSelect(null); }}><Icon name="trash" /></button>
                 </div>
                 <div className="gv-textbox-grip" onPointerDown={down(s, "size")} onPointerMove={move} onPointerUp={up} />
               </>

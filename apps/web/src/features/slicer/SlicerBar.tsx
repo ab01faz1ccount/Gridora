@@ -1,5 +1,6 @@
 // Slicers: buttons for the values of a filtered column. A click filters the table (the same filter as the header
 // arrow); the buttons show how many rows each value has among the rows that pass the other columns.
+import { Icon } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { api } from "@/api/client";
 import { Button } from "@/components/Button";
@@ -41,7 +42,7 @@ function Card({ workbookId, sheetId, col, title, version, onApply, onRemove }: C
         <strong>{name}</strong>
         <span className="op-row">
           <Button disabled={!filtered} onClick={() => onApply(col, null)} aria-label={t("slicer.clear")}>{t("slicer.clear")}</Button>
-          <Button onClick={() => onRemove(col)} aria-label={t("slicer.remove")}>✕</Button>
+          <Button onClick={() => onRemove(col)} aria-label={t("slicer.remove")}><Icon name="close" /></Button>
         </span>
       </header>
       <div className="gv-slicer-chips" role="group">

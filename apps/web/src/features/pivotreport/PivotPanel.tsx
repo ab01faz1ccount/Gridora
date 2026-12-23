@@ -1,5 +1,6 @@
 // Interactive pivot: pick the source range, drag fields into Rows / Columns / Values / Filters, and the result
 // table is written into the sheet. Every field chip also has a "move to" menu, so nothing needs dragging.
+import { Icon } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { errorKey } from "@/api/errors";
 import { Button } from "@/components/Button";
@@ -201,7 +202,7 @@ export function PivotPanel({ bounds, items, fieldsOf, build, remove, onClose }: 
                       <select aria-label={t("pivot.calc")} value={x.fn} onChange={(e) => setD((s) => ({ ...s, values: s.values.map((y, j) => (j === k ? { ...y, fn: e.target.value as Fn } : y)) }))}>
                         {FNS.map((fn) => <option key={fn} value={fn}>{t(`pivot.fn.${fn}` as MessageKey)}</option>)}
                       </select>
-                      <Button aria-label={t("pivot.removeField", { name: nameOf(x.field) })} onClick={() => setD((s) => ({ ...s, values: s.values.filter((_, j) => j !== k) }))}>✕</Button>
+                      <Button aria-label={t("pivot.removeField", { name: nameOf(x.field) })} onClick={() => setD((s) => ({ ...s, values: s.values.filter((_, j) => j !== k) }))}><Icon name="close" /></Button>
                     </li>
                   ))}
                   {z === "filters" && d.filters.map((x) => {

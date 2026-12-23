@@ -1,5 +1,6 @@
 // Find (Ctrl+F): the server scans the sheet's shown text; Enter goes to the next match, Shift+Enter to the
 // previous one, Escape closes. Persian and Arabic digit/letter forms match each other (done by the engine).
+import { Icon } from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { errorKey } from "@/api/errors";
 import { findInSheet, type FindOptions } from "@/api/panels";
@@ -57,8 +58,8 @@ export function FindBar({ workbookId, sheetId, active, onGo, onClose }: {
           if (e.key === "Enter") { e.preventDefault(); void go(e.shiftKey); }
           else if (e.key === "Escape") { e.preventDefault(); onClose(); }
         }} />
-      <Button onClick={() => void go(true)} disabled={!q || busy} aria-label={t("find.prev")}>↑</Button>
-      <Button onClick={() => void go(false)} disabled={!q || busy} aria-label={t("find.next")}>↓</Button>
+      <Button onClick={() => void go(true)} disabled={!q || busy} aria-label={t("find.prev")}><Icon name="arrowUp" /></Button>
+      <Button onClick={() => void go(false)} disabled={!q || busy} aria-label={t("find.next")}><Icon name="arrowDown" /></Button>
       {([["matchCase", "find.matchCase"], ["wholeCell", "find.wholeCell"], ["inFormulas", "find.inFormulas"]] as const).map(([k, key]) => (
         <label key={k} className="check">
           <input type="checkbox" checked={opts[k]} onChange={(e) => { setOpts({ ...opts, [k]: e.target.checked }); setResult("idle"); }} /> {t(key)}
@@ -68,7 +69,7 @@ export function FindBar({ workbookId, sheetId, active, onGo, onClose }: {
         {result === "none" ? t("find.none") : result === "wrapped" ? t("find.wrapped") : ""}
       </span>
       {problem ? <span role="alert">{problem}</span> : null}
-      <Button onClick={onClose} aria-label={t("find.close")}>✕</Button>
+      <Button onClick={onClose} aria-label={t("find.close")}><Icon name="close" /></Button>
     </div>
   );
 }

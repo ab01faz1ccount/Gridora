@@ -40,7 +40,7 @@ function SignInForm({ canSignUp, onSwitch }: { canSignUp: boolean; onSwitch: () 
 
   return (
     <main className="auth">
-      <AuthBackdrop state={orbOf(login)} toggle />
+      <AuthBackdrop state={orbOf(login)} />
       <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="login-title">
         <Logo />
         <h1 id="login-title">{t("auth.title")}</h1>
@@ -85,7 +85,7 @@ function SignUpForm({ minLength, onSwitch }: { minLength: number; onSwitch: () =
 
   return (
     <main className="auth">
-      <AuthBackdrop state={orbOf(register)} toggle />
+      <AuthBackdrop state={orbOf(register)} />
       <form className="card auth-window" onSubmit={onSubmit} aria-labelledby="signup-title">
         <Logo />
         <h1 id="signup-title">{t("auth.signupTitle")}</h1>

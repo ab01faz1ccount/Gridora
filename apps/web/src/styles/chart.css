@@ -1,43 +1,9 @@
-/* Gridora chart design system: one set of tokens per theme, used by every chart (small window and full page).
-   The two palettes are designed separately, not inverted: the dark one is brighter, the light one deeper.
+/* Gridora chart design system: one set of tokens, used by every chart (small window and full page).
    Every category keeps its position in the palette (series 1 is always c1), so a colour means the same thing
-   in both themes. The base block is the dark theme, like the rest of the app. */
+   everywhere. */
 
 :root {
   --chart-bg: transparent;
-  --chart-text: #d9dee3;
-  --chart-text-2: #9aa3ab;
-  --chart-axis: rgba(201, 208, 214, 0.38);
-  --chart-grid: rgba(201, 208, 214, 0.1);
-  --chart-on-fill: #0a0a0a;
-  --chart-tip-bg: #1d2127;
-  --chart-tip-border: rgba(201, 208, 214, 0.22);
-  --chart-tip-text: #f2f4f6;
-  --chart-select: #f7f7f1;
-  --chart-focus: #c7ff2e;
-  --chart-muted-op: 0.34;
-
-  --chart-c1: #b9ec3c;
-  --chart-c2: #5fb3ff;
-  --chart-c3: #ff9f5a;
-  --chart-c4: #b48cff;
-  --chart-c5: #3ad1c0;
-  --chart-c6: #ff7a9c;
-  --chart-c7: #f2d45c;
-  --chart-c8: #9aa3ab;
-
-  --chart-pos: #4cc38a;
-  --chart-neg: #ff7a7a;
-  --chart-total: #5fb3ff;
-  --chart-zero: #9aa3ab;
-  --chart-seq-lo: #1d2a12;
-  --chart-seq-hi: #c7ff2e;
-  --chart-div-neg: #ff9f5a;
-  --chart-div-pos: #5fb3ff;
-  --chart-div-mid: #2a2f36;
-}
-
-:root[data-theme="light"] {
   --chart-text: #24292e;
   --chart-text-2: #5d656d;
   --chart-axis: rgba(10, 10, 10, 0.45);

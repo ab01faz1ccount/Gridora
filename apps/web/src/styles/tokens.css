@@ -50,27 +50,14 @@
   --dur-2: 200ms;
 
   /* focus: one visible ring everywhere */
-  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--hi);
+  --ring: 0 0 0 2px #fff, 0 0 0 4px var(--ink);
 
-  /* elevation (dark chrome) */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.45);
-  --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.55);
-
-  /* status colours: text on its own soft background, both themes checked for contrast */
-  --ok: #86e08a;
-  --ok-bg: rgba(134, 224, 138, 0.12);
-  --info: #8ec5ff;
-  --info-bg: rgba(142, 197, 255, 0.12);
-  --warn: #ffd98a;
-  --warn-bg-soft: rgba(255, 217, 138, 0.12);
-  --bad: #ff8a80;
-  --bad-bg: rgba(255, 138, 128, 0.12);
-}
-:root[data-theme="light"] {
+  /* elevation */
   --shadow-1: 0 1px 2px rgba(10, 10, 10, 0.1);
   --shadow-2: 0 6px 18px rgba(10, 10, 10, 0.12);
   --shadow-3: 0 18px 48px rgba(10, 10, 10, 0.18);
+
+  /* status colours: text on its own soft background, each pair >= 4.5:1 */
   --ok: #1d6b2a;
   --ok-bg: #e5f4e6;
   --info: #14507f;

@@ -1,5 +1,5 @@
+import { Icon } from "@/components/Icon";
 import { ICONS } from "@/components/icons";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLogout, useSession } from "@/api/hooks";
 import { Logo } from "@/components/Logo";
@@ -33,7 +33,7 @@ function PrefsMenu() {
   return (
     <div className="menu-wrap" ref={ref}>
       <button type="button" className="nav-link" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}
-        aria-label={t("nav.settings")} title={t("nav.settings")}>⚙</button>
+        aria-label={t("nav.settings")} title={t("nav.settings")}><Icon name="settings" /></button>
       {open ? (
         <div className="menu" role="menu" aria-label={t("nav.settings")}>
           <label className="pref">
@@ -92,7 +92,6 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
             </a>
           </>
         ) : null}
-        <ThemeToggle />
         <PrefsMenu />
       </header>
       <main className={wide ? "content content-wide" : "content"}>{children}</main>

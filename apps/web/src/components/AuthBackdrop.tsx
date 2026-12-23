@@ -1,4 +1,3 @@
-import { ThemeToggle } from "./ThemeToggle";
 import { ThinkingOrb } from "./ThinkingOrb";
 import type { OrbState } from "./orb";
 
@@ -8,13 +7,12 @@ export function orbOf(m: { isSuccess: boolean; isError: boolean }): OrbState {
 }
 
 /** The animated background behind the sign-in / change-password window. */
-export function AuthBackdrop({ state, toggle = false }: { state: OrbState; toggle?: boolean }) {
+export function AuthBackdrop({ state }: { state: OrbState }) {
   return (
     <>
       <div className="auth-backdrop" aria-hidden="true">
         <ThinkingOrb state={state} size={900} />
       </div>
-      {toggle ? <div className="auth-theme"><ThemeToggle /></div> : null}
     </>
   );
 }

@@ -1,5 +1,6 @@
 // Timeline: a strip of Jalali months (or years) for a date column. Clicking a month filters the table to the dates in
 // it; Shift-click picks a range, Ctrl-click adds or removes one. It is the same filter as the header arrow.
+import { Icon } from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/api/client";
 import { Button } from "@/components/Button";
@@ -40,7 +41,7 @@ function Card({ workbookId, sheetId, col, title, version, onApply, onRemove }: C
   if (periods.length === 0) {
     return (
       <section className="gv-slicer gv-timeline" aria-label={t("timeline.card", { name })} data-timeline-col={col}>
-        <header><strong>{name}</strong><Button onClick={() => onRemove(col)} aria-label={t("slicer.remove")}>✕</Button></header>
+        <header><strong>{name}</strong><Button onClick={() => onRemove(col)} aria-label={t("slicer.remove")}><Icon name="close" /></Button></header>
         <p className="muted">{t("timeline.nodates")}</p>
       </section>
     );
@@ -62,7 +63,7 @@ function Card({ workbookId, sheetId, col, title, version, onApply, onRemove }: C
             {t(level === "month" ? "timeline.byYear" : "timeline.byMonth")}
           </Button>
           <Button disabled={!filtered} onClick={() => onApply(col, null)} aria-label={t("slicer.clear")}>{t("slicer.clear")}</Button>
-          <Button onClick={() => onRemove(col)} aria-label={t("slicer.remove")}>✕</Button>
+          <Button onClick={() => onRemove(col)} aria-label={t("slicer.remove")}><Icon name="close" /></Button>
         </span>
       </header>
       <div className="gv-timeline-strip" role="group">

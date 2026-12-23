@@ -1,13 +1,18 @@
+import { Icon } from "@/components/Icon";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useOperationCatalog, useOperationDescriptors } from "@/api/operations";
-import { Icon } from "@/components/Icon";
 import { ICONS } from "@/components/icons";
 import { PanelModal } from "@/components/PanelModal";
 import { useT, type MessageKey } from "@/i18n";
 import { normalizeText, opEntries, searchOps, type OpEntry } from "@/features/operations/searchOps";
 import { usePrefs } from "@/state/prefs";
+
 import { searchFunctions } from "@/features/functions/catalog";
 import { AREAS, AREA_KEYS, OPERATION_TASKS, TASK_ICONS, type AreaTask, type TaskKey } from "./areas";
+
+const OP_ICONS: Record<string, keyof typeof ICONS> = {
+  analyze: "opAnalyze", calculate: "opCalculate", clean: "opClean", combine: "opCombine", dates: "opDates", order: "opOrder", reshape: "opReshape", select: "opSelect",
+};
 
 interface Item {
   id: string;
@@ -118,7 +123,7 @@ export function WorkHub({ tasks, onOperation, onFunction, onClose }: {
             <section key={category} className="hub-group" aria-label={category}>
               <h3 className="hub-heading">{category}</h3>
               {entries.map((e) => row({
-                id: `op-${e.type}`, label: e.label, description: e.description, icon: "tools", run: () => onOperation(e.type), destructive: e.destructive,
+                id: `op-${e.type}`, label: e.label, description: e.description, icon: OP_ICONS[e.descriptor.category] ?? "tools", run: () => onOperation(e.type), destructive: e.destructive,
               }))}
             </section>
           ))}

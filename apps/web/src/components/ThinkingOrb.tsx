@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { useTheme } from "@/state/theme";
 import { approach, edges, spherePoints, targetFor, COLORS, type OrbState, type Rgb } from "./orb";
 
 const DOTS = 20;
@@ -12,13 +11,7 @@ const WIRES = edges(POINTS, 0.95);
  */
 export function ThinkingOrb({ state, size = 360 }: { state: OrbState; size?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const light = useTheme((s) => s.theme === "light");
-  const lightRef = useRef(light);
   const stateRef = useRef<{ state: OrbState; since: number }>({ state, since: 0 });
-  useEffect(() => {
-    lightRef.current = light;
-  }, [light]);
-
   useEffect(() => {
     stateRef.current = { state, since: performance.now() };
   }, [state]);
@@ -44,7 +37,7 @@ export function ThinkingOrb({ state, size = 360 }: { state: OrbState; size?: num
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       const cur = stateRef.current;
-      const tg = targetFor(cur.state, (now - cur.since) / 1000, lightRef.current);
+      const tg = targetFor(cur.state, (now - cur.since) / 1000, true);
       speed = approach(speed, tg.speed, dt, 3);
       calmness = approach(calmness, tg.calm, dt, 2.5);
       color = color.map((c, i) => approach(c, tg.color[i]!, dt, 10)) as Rgb;
