@@ -641,3 +641,28 @@ describe("error cells", () => {
     expect(rule).not.toMatch(/direction/); // direction on a positioned cell moves its inline-start to the other side
   });
 });
+
+describe("Grid tick boxes and pick lists", () => {
+  it("Enter ticks a box or opens the list; a click on the box ticks it; other cells move down", async () => {
+    usePrefs.setState({ digits: "latin" });
+    const user = userEvent.setup();
+    const { src } = source(50, 5);
+    const toggle = vi.fn((r: number, c: number) => r === 0 && c === 0);
+    const open = vi.fn();
+    render(<Grid source={src} rtl={false} viewport={VIEW} onEdit={vi.fn()} cellMark={(r, c) => (r === 0 && c === 0 ? "☐ " : "")}
+      onToggleCell={toggle} hasPicker={(r, c) => r === 0 && c === 1} onPickerOpen={open} />);
+    await waitFor(() => expect(document.querySelector("#gv-0-0 [data-check]")).not.toBeNull());
+    const active = () => scroller().getAttribute("aria-activedescendant");
+    fireEvent.pointerDown(document.getElementById("gv-0-0")!, { button: 0 });
+    fireEvent.click(document.querySelector("#gv-0-0 [data-check]")!);
+    expect(toggle).toHaveBeenCalledWith(0, 0);
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveBeenCalledTimes(2);
+    expect(active()).toBe("gv-0-0");
+    await user.keyboard("{ArrowRight}{Enter}");
+    expect(open).toHaveBeenCalledWith(0, 1, expect.anything());
+    expect(active()).toBe("gv-0-1");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(active()).toBe("gv-2-1");
+  });
+});

@@ -340,6 +340,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 /* ---- five areas (P9): tabs, and the tasks of the chosen area under them ---- */
 
 /* a merged cell is drawn over the cells it covers; they are not drawn */
+.gv-check { display: inline-block; margin-inline-end: 6px; padding-inline: 2px; font-size: 1.25em; line-height: 1; cursor: pointer; }
 .gv-merged { z-index: 1; background: var(--bg, canvas); white-space: normal; line-height: 1.3; padding-block: 2px; }
 
 /* ---- row heights (P10) ---- */
