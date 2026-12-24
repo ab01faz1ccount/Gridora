@@ -28,7 +28,7 @@ export const createFromRange = (workbookId: string, range: Range, headerRow: boo
   api.post<DataTable>("/tables/from-range", { workbook_id: workbookId, range, header_row: headerRow, name });
 export const tableRows = (id: string, offset: number, limit: number) =>
   api.get<TableRows>(`/tables/${id}/rows`, { query: { offset, limit } });
-export const exportTable = (id: string) => api.post<Job>(`/tables/${id}/export`, {});
+export const exportTable = (id: string) => api.post<Job>(`/tables/${id}/export`, { format: "csv" });
 // ---- charts
 export function useCharts(documentId: string) {
   return useQuery({ queryKey: ["charts", documentId], queryFn: () => api.get<ChartSpec[]>(`/documents/${documentId}/charts`), retry: false });
