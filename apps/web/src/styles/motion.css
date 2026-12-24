@@ -58,8 +58,12 @@
 .wbs-top { position: relative; z-index: 31; }
 
 /* ---- popups: a stable frame. The popup keeps one width and one top edge; long content scrolls inside it, never the page ---- */
-.popup-overlay { overflow: hidden; padding-block: 4vh; }
-.popup { max-block-size: 92vh; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.popup-overlay { overflow: hidden; padding-block: 2vh; }
+.popup-stack { inline-size: min(760px, 100%); }
+/* nothing inside a popup may force it sideways: groups and grid items shrink, long words break */
+.popup :where(section, div, fieldset, form, ul, li) { min-inline-size: 0; }
+.popup { overflow-wrap: anywhere; }
+.popup { max-block-size: 96vh; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .popup-stack:has(.popup-wide) { inline-size: min(1080px, 100%); }
 .popup-stack:has(.popup-below) .popup:not(.popup-below) { max-block-size: 62vh; }
 .popup-below { max-block-size: 28vh; }
