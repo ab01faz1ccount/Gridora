@@ -37,6 +37,7 @@ import { FindBar } from "./FindBar";
 import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
 import { SheetTabs } from "./SheetTabs";
+import { wholeTableRef } from "@/features/operations/columns";
 import { makeAssist } from "@/features/functions/autocomplete";
 import { FunctionLibrary } from "@/features/functions/FunctionLibrary";
 import { useMerges } from "./useMerges";
@@ -799,6 +800,7 @@ function WorkbookView({
           <FunctionLibrary initialId={useUi.getState().functionPick ?? undefined}
             selectionRef={rangeRef(b)} selectionIsRange={b.r0 !== b.r1 || b.c0 !== b.c1}
             target={{ ref: `${columnLetters(fnTarget.c)}${fnTarget.r + 1}`, hasContent: fnTarget.r === active.r && fnTarget.c === active.c ? raw !== "" : cellRaw(cache.getCell(fnTarget.r, fnTarget.c).cell) !== "" }}
+            wholeTable={(ref) => wholeTableRef(ref, (r, c) => cache.getCell(r, c).cell, sheet.col_count)}
             onClose={() => { setPanel(null); useUi.getState().setFunctionPick(null); }}
             onInsert={(formula) => editor.edit(sheet.id, [editFor(fnTarget.r, fnTarget.c, formula, { calendar })]).catch((e: unknown) => { fail(e); throw e; })} />
         </PanelModal>

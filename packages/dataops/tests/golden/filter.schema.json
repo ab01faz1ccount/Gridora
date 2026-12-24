@@ -161,6 +161,18 @@
       "type": "boolean",
       "x-gridora-order": 0
     },
+    "report_columns": {
+      "description": "ops.filter.params.report_columns.description",
+      "items": {
+        "title": "ops.filter.params.report_columns.items.title",
+        "type": "string"
+      },
+      "title": "ops.filter.params.report_columns.title",
+      "type": "array",
+      "x-gridora-column": true,
+      "x-gridora-order": 2,
+      "x-gridora-widget": "column-checks"
+    },
     "where": {
       "anyOf": [
         {

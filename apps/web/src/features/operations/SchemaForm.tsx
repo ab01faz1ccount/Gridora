@@ -169,6 +169,7 @@ export function Field(p: FieldProps) {
       );
     }
     case "array":
+      if (schema["x-gridora-widget"] === "column-checks" && ctx.columns.length > 0) return <ColumnChecks {...p} schema={schema} />;
       return <ArrayField {...p} schema={schema} />;
     case "object":
       return (
@@ -185,6 +186,33 @@ export function Field(p: FieldProps) {
         </div>
       );
   }
+}
+
+/** Which columns to keep: one tick per column, all ticked to begin with (an empty list means all of them). */
+function ColumnChecks(p: FieldProps) {
+  const { ctx, schema, path, onChange } = p;
+  const list = Array.isArray(p.value) ? (p.value as Value[]).filter((v): v is string => typeof v === "string") : [];
+  const on = (c: string) => list.length === 0 || list.includes(c);
+  const shown = ctx.columns.filter(on);
+  const error = ctx.errors.get(path);
+  const help = ctx.tr(schema["description"]);
+  const toggle = (c: string) => {
+    const next = ctx.columns.filter((x) => (x === c ? !on(x) : on(x)));
+    onChange(next.length === ctx.columns.length ? [] : next);
+  };
+  return (
+    <fieldset className="opf-group opf-checks">
+      <legend>{p.label}</legend>
+      {help ? <p className="muted">{help}</p> : null}
+      {ctx.columns.map((c) => (
+        <label key={c} className="opf-check">
+          <input type="checkbox" checked={on(c)} disabled={on(c) && shown.length === 1} onChange={() => toggle(c)} />
+          <bdi>{c}</bdi>
+        </label>
+      ))}
+      {error ? <p className="field-error" role="alert">{error}</p> : null}
+    </fieldset>
+  );
 }
 
 function ArrayField(p: FieldProps) {

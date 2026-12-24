@@ -48,6 +48,9 @@ class FilterParams(ParamsModel):
     has_header: bool = Field(True, json_schema_extra={"x-gridora-order": 0})
     where: Annotated[Condition | Group, Field(discriminator="kind")] = Field(
         json_schema_extra={"x-gridora-widget": "condition-builder", "x-gridora-order": 1})
+    # the columns the result shows, in the table's own order; none chosen = all of them
+    report_columns: list[str] = Field(default_factory=list, description="d", json_schema_extra={
+        "x-gridora-column": True, "x-gridora-widget": "column-checks", "x-gridora-order": 2})
 
 
 def _fold(e: pl.Expr, c: Condition) -> pl.Expr:
@@ -155,4 +158,6 @@ class FilterOp(OperationSpec):
 
     def plan(self, frame: pl.DataFrame, params: ParamsModel, env: PlanEnv) -> OpOutput:
         assert isinstance(params, FilterParams)
-        return OpOutput(frame.filter(_node(params.where, frame.schema, pointer("params", "where"))))
+        out = frame.filter(_node(params.where, frame.schema, pointer("params", "where")))
+        wanted = set(params.report_columns)
+        return OpOutput(out.select([c for c in frame.columns if c in wanted]) if wanted else out)
