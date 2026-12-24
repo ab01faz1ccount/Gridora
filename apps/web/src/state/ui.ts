@@ -7,11 +7,13 @@ export interface Toast {
   text: string;
 }
 
-export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "rowheight" | "share" | "borders" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline" | "pivotreport" | null;
+export type PanelKind = "report" | "history" | "operations" | "export" | "print" | "prices" | "charts" | "tables" | "tools" | "health" | "explain" | "validation" | "condformat" | "share" | "borders" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline" | "pivotreport" | null;
 
 /** A suggested task: the operation panel opens on it with its parameters already filled in. */
 /** `range` (optional): the cells the operation reads, instead of the current selection. */
-export interface OpSeed { type: string; params: Record<string, unknown>; range?: { r0: number; c0: number; r1: number; c1: number } }
+export interface OpSeed { type: string; params: Record<string, unknown>; range?: { r0: number; c0: number; r1: number; c1: number };
+  /** column pickers offer only these names (the ones Data health recognised for this task) */
+  onlyColumns?: string[] }
 
 interface UiState {
   panel: PanelKind;

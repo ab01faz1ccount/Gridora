@@ -1,12 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrefs } from "@/state/prefs";
 import { useUi } from "@/state/ui";
 import { mockApi, ok, type Call } from "@/test/mockApi";
 import { WorkbookPage } from "./WorkbookPage";
-import { pickTask } from "@/test/hub";
 
 const SHEET = { id: "s1", name: "Sheet1", index: 0, visible: "visible", row_count: 50, col_count: 5, rtl: false };
 const WORKBOOK = { id: "w1", file_id: "f1", name: "book", sheets: [SHEET], defined_names: [], date_system: "1900" };
@@ -45,33 +43,6 @@ describe("row heights", () => {
     page();
     await waitFor(() => expect(document.querySelector('[data-hdr-r="0"]')).toHaveStyle({ blockSize: "40px" }));
     expect(document.querySelector('[data-hdr-r="1"]')).toHaveStyle({ blockSize: "26px" });
-  });
-
-  it("sets the height of the selected row from the panel, in points, as one request", async () => {
-    page();
-    const user = userEvent.setup();
-    await pickTask(user, "Row height");
-    const box = await screen.findByLabelText("Height (points)");
-    expect(box).toHaveValue("30");
-    await user.clear(box);
-    await user.type(box, "۴۵");
-    await user.click(screen.getByRole("button", { name: "Set height" }));
-    await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toEqual({ base_seq: 0, sheet_id: "s1", rows: [0], height: 45 });
-  });
-
-  it("refuses a height outside 4-409 and can go back to the default height", async () => {
-    page();
-    const user = userEvent.setup();
-    await pickTask(user, "Row height");
-    const box = await screen.findByLabelText("Height (points)");
-    await user.clear(box);
-    await user.type(box, "900");
-    expect(screen.getByRole("button", { name: "Set height" })).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent("between 4 and 409");
-    await user.click(screen.getByRole("button", { name: "Default height" }));
-    await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toMatchObject({ rows: [0], height: null });
   });
 
   it("dragging a row border saves the new height in points when the pointer is released", async () => {

@@ -36,7 +36,6 @@ import type { AreaTask, TaskKey } from "./areas";
 import { FindBar } from "./FindBar";
 import { SharePanel } from "@/features/shared/SharePanel";
 import { BordersPanel } from "./BordersPanel";
-import { RowHeightPanel } from "./RowHeightPanel";
 import { SheetTabs } from "./SheetTabs";
 import { makeAssist } from "@/features/functions/autocomplete";
 import { FunctionLibrary } from "@/features/functions/FunctionLibrary";
@@ -605,7 +604,7 @@ function WorkbookView({
     keysRef.current = { undo, redo, format: formatKey };
   });
 
-  const panelTask = (k: "history" | "rowheight" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline" | "pivotreport", label: string): AreaTask => ({
+  const panelTask = (k: "history" | "share" | "borders" | "explain" | "health" | "validation" | "condformat" | "tables" | "charts" | "tools" | "export" | "print" | "prices" | "report" | "functions" | "fileextras" | "goalseek" | "sparkline" | "shapes" | "tablestyle" | "slicer" | "timeline" | "pivotreport", label: string): AreaTask => ({
     label, pressed: panel === k, onClick: () => setPanel(panel === k ? null : k),
   });
   const tasks: Partial<Record<TaskKey, AreaTask>> = {
@@ -637,7 +636,6 @@ function WorkbookView({
     health: panelTask("health", t("shell.health")),
     validation: panelTask("validation", t("shell.validation")),
     condformat: panelTask("condformat", t("shell.condformat")),
-    rowheight: panelTask("rowheight", t("shell.rowheight")),
     borders: panelTask("borders", t("shell.borders")),
     share: panelTask("share", t("shell.share")),
     export: panelTask("export", t("shell.export")),
@@ -803,15 +801,6 @@ function WorkbookView({
             target={{ ref: `${columnLetters(fnTarget.c)}${fnTarget.r + 1}`, hasContent: fnTarget.r === active.r && fnTarget.c === active.c ? raw !== "" : cellRaw(cache.getCell(fnTarget.r, fnTarget.c).cell) !== "" }}
             onClose={() => { setPanel(null); useUi.getState().setFunctionPick(null); }}
             onInsert={(formula) => editor.edit(sheet.id, [editFor(fnTarget.r, fnTarget.c, formula, { calendar })]).catch((e: unknown) => { fail(e); throw e; })} />
-        </PanelModal>
-      ) : null}
-      {panel === "rowheight" ? (
-        <PanelModal label={t("rowheight.title")} onClose={() => setPanel(null)}>
-          <RowHeightPanel first={b.r0} last={Math.min(b.r1, b.r0 + 4999)} current={(() => {
-            const px = rowHeights[b.r0];
-            return px === undefined ? undefined : pxToPt(px);
-          })()} onClose={() => setPanel(null)}
-            onApply={(pt) => setHeights(Array.from({ length: Math.min(b.r1, b.r0 + 4999) - b.r0 + 1 }, (_v, i) => b.r0 + i), pt)} />
         </PanelModal>
       ) : null}
       {panel === "condformat" ? (

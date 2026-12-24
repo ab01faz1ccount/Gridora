@@ -89,7 +89,7 @@ export function columnMenu(m: MenuInput): MenuEntry[] {
     item("del-cols", t("structure.deleteCols"), () => actions.restructure("deleteCols"), { danger: true }),
     sep("data-sep"),
     ...task(m, "filter"),
-    ...opItems(m, ["sort", "clean_text", "split_column", "change_type", "convert_calendar", "remove_duplicates", "fill"]),
+    ...opItems(m, ["sort", "clean_text", "change_type", "remove_duplicates", "fill"]),
     ...hubEntry(m),
   ];
 }
@@ -103,7 +103,6 @@ export function rowMenu(m: MenuInput): MenuEntry[] {
     item("ins-row-below", t("structure.insertRowBelow"), () => actions.restructure("insertRowBelow")),
     item("del-rows", t("structure.deleteRows"), () => actions.restructure("deleteRows"), { danger: true }),
     sep("height-sep"),
-    ...task(m, "rowheight"),
     ...hubEntry(m),
   ];
 }

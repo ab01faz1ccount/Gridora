@@ -55,6 +55,26 @@ describe("Grid merged cells", () => {
     const w = (id: string) => parseFloat(document.getElementById(id)?.style.inlineSize ?? "0");
     expect(w("gv-1-1")).toBe(w("gv-3-1") + w("gv-3-2"));
   });
+
+  it("edits a merged cell in a box over the whole range, and arrows never land on a covered cell", async () => {
+    usePrefs.setState({ digits: "latin" });
+    const user = userEvent.setup();
+    const { src } = source(50, 10);
+    render(<Grid source={src} rtl={false} viewport={VIEW} onEdit={vi.fn()} merges={[{ r0: 1, c0: 1, r1: 2, c1: 2 }]} />);
+    await waitFor(() => expect(document.getElementById("gv-1-1")?.textContent).not.toBe(""));
+    const active = () => scroller().getAttribute("aria-activedescendant");
+    fireEvent.pointerDown(document.getElementById("gv-1-1")!, { button: 0 });
+    await user.keyboard("{ArrowRight}");
+    expect(active()).toBe("gv-1-3");
+    await user.keyboard("{ArrowLeft}");
+    expect(active()).toBe("gv-1-1");
+    await user.keyboard("{F2}");
+    const box = screen.getByRole("textbox").parentElement!;
+    expect(box.style.inlineSize).toBe(document.getElementById("gv-1-1")!.style.inlineSize);
+    expect(box.style.blockSize).toBe(`${ROW_H * 2}px`);
+    await user.keyboard("{Escape}{ArrowDown}");
+    expect(active()).toBe("gv-3-1");
+  });
 });
 
 describe("Grid rendering", () => {

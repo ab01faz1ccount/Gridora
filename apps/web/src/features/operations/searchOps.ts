@@ -32,6 +32,12 @@ export interface OpEntry {
   descriptor: OperationDescriptor;
 }
 
+/** Not offered as tasks: calendar conversion lives in Data health only; merging and splitting is done on cells from the format bar. */
+export const HIDDEN_OPS: ReadonlySet<string> = new Set(["convert_calendar", "split_column", "merge_columns"]);
+
+/** Entries a person can pick from lists; hidden ones stay reachable from Data health. */
+export const listable = (entries: OpEntry[]): OpEntry[] => entries.filter((e) => !HIDDEN_OPS.has(e.type));
+
 const text = (catalog: Record<string, string>, key: string): string => catalog[key] ?? "";
 
 /** Catalog keys: ops.<type>.label / .description / .keywords, ops.categories.<category>. */

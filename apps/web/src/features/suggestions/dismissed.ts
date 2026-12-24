@@ -22,3 +22,6 @@ export function writeHidden(workbookId: string, hidden: Set<string>): void {
     /* storage unavailable: the hiding lasts until the panel closes */
   }
 }
+
+/** Splitting and merging columns is not a task people asked for: cells are merged from the format bar. */
+export const NOT_OFFERED: ReadonlySet<string> = new Set(["delimited", "name_parts"]);

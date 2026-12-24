@@ -170,6 +170,10 @@ interface CellEditorProps {
   onKeyDown: (e: ReactKeyboardEvent<HTMLTextAreaElement>, draft: string) => void;
   onBlur: (draft: string) => void;
   assist?: FormulaAssist;
+  /** the box covers a merged range */
+  merged?: boolean;
+  /** the cell's own font, colours and alignment, so the text does not move when editing starts */
+  look?: CSSProperties;
 }
 
 /** The text box over the active cell. It owns the draft, so typing does not re-render the grid. */
@@ -192,6 +196,12 @@ function CellEditor(p: CellEditorProps) {
     ref.current?.setSelectionRange(caret.current, caret.current);
     caret.current = null;
   }, [draft]);
+  // long text wraps inside the box: measure it and make the box tall enough
+  const [wrapped, setWrapped] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && el.scrollHeight > el.clientHeight) setWrapped(el.scrollHeight + 4);
+  }, [draft, ref]);
   const assist = p.assist;
   const options = useMemo(() => (assist && !closed ? assist.suggest(draft, pos) : []), [assist, closed, draft, pos]);
   const hint = useMemo(() => (assist && options.length === 0 ? assist.hint(draft, pos) : null), [assist, options.length, draft, pos]);
@@ -207,8 +217,8 @@ function CellEditor(p: CellEditorProps) {
   return (
     // The box is positioned in the grid's own direction. The input inside has dir="auto" (its text may be Latin
     // or Persian), and a logical offset on the input itself would flip with that and land on the wrong side.
-    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: Math.max(p.h ?? ROW_H, draft.split("\n").length * EDIT_LINE_H + 8) }}>
-      <textarea ref={ref} className="gv-editor" dir="auto" value={draft} aria-label={p.label} rows={1} spellCheck={false}
+    <div className="gv-editor-box" style={{ top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: Math.max(p.h ?? ROW_H, wrapped, draft.split("\n").length * EDIT_LINE_H + 8) }}>
+      <textarea ref={ref} className={"gv-editor" + (p.merged ? " gv-editor-merged" : "")} style={p.look} dir="auto" value={draft} aria-label={p.label} rows={1} spellCheck={false}
         role={options.length ? "combobox" : undefined} aria-expanded={options.length ? true : undefined} aria-controls={options.length ? listId : undefined}
         aria-activedescendant={options.length ? `${listId}-${at}` : undefined} aria-autocomplete={assist ? "list" : undefined}
         onChange={(e) => { setDraft(e.target.value); setPos(e.target.selectionStart); setClosed(false); setPick(0); }}
@@ -259,6 +269,7 @@ function CellEditor(p: CellEditorProps) {
 interface CellViewProps {
   /** Height of a merged cell (the rows it covers); one row when absent. */
   h?: number;
+  merged?: boolean;
   id: string;
   r: number;
   c: number;
@@ -277,7 +288,7 @@ interface CellViewProps {
 const CellView = memo(function CellView(p: CellViewProps) {
   const cls =
     "gv-cell" +
-    (p.h ? " gv-merged" : "") +
+    (p.merged ? " gv-merged" : "") +
     ` gv-${p.kind}` +
     (p.loading ? " gv-loading" : "") +
     (p.failed ? " gv-failed" : "") +
@@ -410,6 +421,22 @@ export function Grid({
     return moved.active.r < 0 || moved.anchor.r < 0 || moved.focus.r < 0 ? null : moved;
   };
 
+  const mergeAt = (r: number, c: number) => merges?.find((m) => r >= m.r0 && r <= m.r1 && c >= m.c0 && c <= m.c1);
+  /** A merged range is one cell: a move inside it goes on past its edge, a move into it lands on its first cell. */
+  const skipMerged = (next: Selection | null, from: Selection): Selection | null => {
+    if (!next || next.anchor !== next.focus) return next; // extending a range keeps its own corners
+    let p = next.active;
+    const own = mergeAt(from.active.r, from.active.c);
+    if (own && mergeAt(p.r, p.c) === own) {
+      const dr = Math.sign(p.r - from.active.r), dc = Math.sign(p.c - from.active.c);
+      const out = { r: dr > 0 ? own.r1 + 1 : dr < 0 ? own.r0 - 1 : from.active.r, c: dc > 0 ? own.c1 + 1 : dc < 0 ? own.c0 - 1 : from.active.c };
+      p = out.r >= 0 && out.r < source.rowCount && out.c >= 0 && out.c < source.colCount ? out : { r: own.r0, c: own.c0 };
+    }
+    const into = mergeAt(p.r, p.c);
+    if (into) p = { r: into.r0, c: into.c0 };
+    return p === next.active ? next : single(p);
+  };
+
   const scrollIntoView = useCallback(
     (p: Pos) => {
       const el = scrollerRef.current;
@@ -468,8 +495,10 @@ export function Grid({
   const [initial, setInitial] = useState(""); // text the editor opens with
   const editable = Boolean(onEdit);
 
-  const startEdit = (p: Pos, typed?: string) => {
+  const startEdit = (at: Pos, typed?: string) => {
     if (!onEdit) return;
+    const merged = mergeAt(at.r, at.c);
+    const p = merged ? { r: merged.r0, c: merged.c0 } : at; // typing into a merged cell goes to the cell that is shown
     const look = cache.getCell(p.r, p.c);
     // Keep the typed text if there is one; otherwise show the cell as it is, which needs it loaded.
     if (typed === undefined && look.status !== "loaded") return;
@@ -490,7 +519,7 @@ export function Grid({
     if (commit && draft !== cur.original) onEdit?.(cur.r, cur.c, draft);
     if (move) {
       const from = single({ r: cur.r, c: cur.c });
-      const next = skipHidden(navigate(from, { key: move.key, shift: move.shift }, dims), from);
+      const next = skipMerged(skipHidden(navigate(from, { key: move.key, shift: move.shift }, dims), from), from);
       if (next) {
         update(next);
         scrollIntoView(next.focus);
@@ -564,7 +593,7 @@ export function Grid({
         return;
       }
     }
-    const next = skipHidden(navigate(sel, { key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey }, dims), sel);
+    const next = skipMerged(skipHidden(navigate(sel, { key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey }, dims), sel), sel);
     if (!next) return;
     e.preventDefault();
     update(next);
@@ -850,7 +879,7 @@ export function Grid({
     const d = cellDisplay(look.cell, display);
     styles?.need(look.cell?.s);
     return (
-      <CellView key={c} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
+      <CellView key={c} merged={Boolean(merge)} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
         w={merge ? cols.offset(merge.c1 + 1) - cols.offset(merge.c0) : cols.size(c)}
         h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : heights[r] !== undefined ? rows.size(r) : undefined}
         text={cellMark ? `${cellMark(r, c, d.text)}${d.text}` : d.text} kind={d.kind}
@@ -934,10 +963,20 @@ export function Grid({
     );
   }
 
-  const editorAt = (top: number, start: number) => editing ? (
-    <CellEditor key={`${editing.r}:${editing.c}`} initial={initial} label={t("grid.cellEditor")} top={top} start={start}
-      w={cols.size(editing.c)} h={rows.size(editing.r)} onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} assist={assist} />
-  ) : null;
+  const editorAt = (top: number, start: number) => {
+    if (!editing) return null;
+    // the box covers exactly what is drawn: the whole range for a merged cell, with the cell's own look
+    const m = mergeAt(editing.r, editing.c);
+    const style = cache.getCell(editing.r, editing.c).cell?.s;
+    const look = withCondLook(styleCss(styles?.get(style)), condLook?.(editing.r, editing.c));
+    return (
+      <CellEditor key={`${editing.r}:${editing.c}`} initial={initial} label={t("grid.cellEditor")} top={top} start={start}
+        w={m ? cols.offset(m.c1 + 1) - cols.offset(m.c0) : cols.size(editing.c)}
+        h={m ? rows.offset(m.r1 + 1) - rows.offset(m.r0) : rows.size(editing.r)} merged={Boolean(m)}
+        look={{ ...look, textAlign: look?.textAlign ?? (rtl ? "right" : "left") }}
+        onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} assist={assist} />
+    );
+  };
   const inFrozenCorner = editing && editing.r < fr && editing.c < fc;
   const inFrozenTop = editing && editing.r < fr && editing.c >= fc && editing.c >= cr.first && editing.c <= cr.last;
   const inFrozenLeft = editing && editing.c < fc && editing.r >= fr && editing.r >= rr.first && editing.r <= rr.last;

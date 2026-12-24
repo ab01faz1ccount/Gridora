@@ -1,7 +1,7 @@
 import type { SheetMeta } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
 import { suggest } from "@/api/panels";
-import { readHidden, suggestionKey } from "./dismissed";
+import { NOT_OFFERED, readHidden, suggestionKey } from "./dismissed";
 
 /**
  * The automatic check only reads this many rows. It runs on the server while holding the file (nothing else can
@@ -23,5 +23,5 @@ export function useHealthCount(workbookId: string, sheet: SheetMeta | undefined)
   });
   if (!q.data) return 0;
   const hidden = readHidden(workbookId);
-  return q.data.suggestions.filter((s) => !hidden.has(suggestionKey(s))).length;
+  return q.data.suggestions.filter((s) => !NOT_OFFERED.has(s.rule) && !hidden.has(suggestionKey(s))).length;
 }
