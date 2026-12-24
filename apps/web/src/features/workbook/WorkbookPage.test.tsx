@@ -394,14 +394,14 @@ describe("WorkbookPage context menus", () => {
     expect(document.querySelector("[data-hdr-c='0']")).toBeTruthy();
   });
 
-  it("a right-click on a row number offers row work and the row height", async () => {
+  it("a right-click on a row number offers row work only", async () => {
     withStructure();
     page();
     await ready();
     fireEvent.contextMenu(document.querySelector("[data-hdr-r='0']")!, { clientX: 20, clientY: 60 });
     const menu = await screen.findByRole("menu", { name: "Row menu" });
     expect(within(menu).getByRole("menuitem", { name: catalogs.en["structure.insertRowBelow"] })).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "Row height" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "Row height" })).toBeNull();
     expect(within(menu).queryByRole("menuitem", { name: catalogs.en["structure.deleteCols"] })).toBeNull();
   });
 

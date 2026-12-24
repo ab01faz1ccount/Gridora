@@ -168,7 +168,10 @@ export class WorkbookEditor {
   private apply(res: CellsChangedResult): void {
     this.caches.patch(res.sheet_id, res.cells);
     for (const o of res.others ?? []) this.caches.patch(o.sheet_id, o.cells);
-    if (res.history_entry.delta.kind !== "cell_patch") this.caches.refreshAll(); // table/structure change
+    // A table or structure change, or one that changed no value at all (merging empty cells, a row height):
+    // the screen must still read the sheet's merges, sizes and rules again.
+    const touched = res.cells.length > 0 || (res.others ?? []).some((o) => o.cells.length > 0);
+    if (res.history_entry.delta.kind !== "cell_patch" || !touched) this.caches.refreshAll();
   }
 
   /** Something went wrong in a way that may have left the screen out of date: start from the server. */
