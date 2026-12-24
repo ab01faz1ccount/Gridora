@@ -672,7 +672,7 @@
   "home.import": "بارگذاری فایل",
   "home.importSub": "از روی اکسل (xlsx) یا CSV",
   "home.recent": "فایل‌های اخیر",
-  "home.empty": "یک فایل جدید بسازید یا فایل اکسل (xlsx یا csv) بارگذاری کنید؛ همه‌چیز همین‌جا کنار هم می‌ماند.",
+  "home.empty": "فایل‌های اخیرتان همین‌جا فهرست می‌شود.",
   "home.versions": "{count} نسخه",
   "home.defaultWorkspace": "فایل‌های من",
   "home.rename": "تغییر نام",

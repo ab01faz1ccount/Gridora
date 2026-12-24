@@ -672,7 +672,7 @@
   "home.import": "Upload a file",
   "home.importSub": "From Excel (xlsx) or CSV",
   "home.recent": "Recent files",
-  "home.empty": "Make a new file or upload an Excel file (xlsx or csv); everything stays together here.",
+  "home.empty": "Your recent files will be listed here.",
   "home.versions": "{count} versions",
   "home.defaultWorkspace": "My files",
   "home.rename": "Rename",

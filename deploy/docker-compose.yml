@@ -38,6 +38,8 @@ services:
       GRIDORA_TRUST_PROXY_HEADERS: "true"   # the only client of this container is our nginx
       GRIDORA_ENGINE: ${GRIDORA_ENGINE:-real}
       GRIDORA_DATAOPS: ${GRIDORA_DATAOPS:-real}
+      # networks a price link may resolve to besides the public internet; 198.18.0.0/15 is where VPN / sanction-bypass DNS puts real sites
+      GRIDORA_PRICE_ALLOW_NETS: ${GRIDORA_PRICE_ALLOW_NETS:-198.18.0.0/15}
       GRIDORA_BOOTSTRAP_ADMIN_USERNAME: ${GRIDORA_BOOTSTRAP_ADMIN_USERNAME:-}
       GRIDORA_BOOTSTRAP_ADMIN_PASSWORD: ${GRIDORA_BOOTSTRAP_ADMIN_PASSWORD:-}
     volumes:
