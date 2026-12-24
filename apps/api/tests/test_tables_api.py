@@ -704,8 +704,9 @@ def test_borders_are_set_by_preset_seen_in_the_styles_and_undone(tuser: Session)
         return tuser.get(f"{base}/styles", params={"ids": str(sid)}).json()["data"][0]
 
     corner = style_of(0, 0)
-    assert corner["border_left"] == {"style": "medium", "color": "#CC0000"}
-    assert corner["border_top"]["style"] == "medium" and corner["border_right"] is None
+    # sheets read right to left: the first column is on the screen's right-hand side
+    assert corner["border_right"] == {"style": "medium", "color": "#CC0000"}
+    assert corner["border_top"]["style"] == "medium" and corner["border_left"] is None
     assert style_of(1, 1)["border_bottom"] == {"style": "medium", "color": "#CC0000"}
     bad = {"borders": {"preset": "all", "style": "wavy"}}
     assert tuser.post(fmt, json={"base_seq": 1, "range": box, "change": bad}).status_code == 400
@@ -715,7 +716,7 @@ def test_borders_are_set_by_preset_seen_in_the_styles_and_undone(tuser: Session)
     sid = next((c.get("s") for c in cells if (c["r"], c["c"]) == (0, 0)), None)
     if sid:
         back = tuser.get(f"{base}/styles", params={"ids": str(sid)}).json()["data"][0]
-        assert back["border_left"] is None
+        assert back["border_right"] is None
 
 
 # ------------------------------------------------------------------------------ explain a cell

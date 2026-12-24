@@ -16,7 +16,7 @@ def test_basic_types_and_used_range(engine, load):
     assert got[(0, 0)] == "name" and got[(1, 1)] == 3.0 and got[(1, 2)] == 1.5
     assert got[(2, 2)] == 2000.0 and (2, 1) not in got
     s = wb.sheets[0]
-    assert (s.row_count, s.col_count) == (3, 3) and s.name == "Sheet1" and s.rtl is False
+    assert (s.row_count, s.col_count) == (3, 3) and s.name == "Sheet1" and s.rtl is True  # every sheet is shown right to left
 
 
 def test_infer_types_off_keeps_everything_text(engine, load):

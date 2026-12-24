@@ -34,6 +34,8 @@ ROWS = (
 def book(tmp_path):
     eng = create_engine({})
     h, wb, _ = eng.import_xlsx(make_xlsx(tmp_path / "b.xlsx", sheet_doc(ROWS, ""), xl__styles_xml=STYLES))
+    # these tests read left/right as columns that run left to right (the mirrored case has its own test)
+    eng._sheet(h, wb.sheets[0].id)[1].rtl = False
     return eng, h, wb.sheets[0]
 
 

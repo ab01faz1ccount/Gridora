@@ -83,7 +83,7 @@ class SheetState:
     name: str
     index: int
     store: SheetStore
-    rtl: bool = False
+    rtl: bool = True  # the app is Persian-first: every sheet is shown right to left
     visible: Literal["visible", "hidden", "very_hidden"] = "visible"
     frozen: Frozen | None = None
     lazy: Materializer | None = None

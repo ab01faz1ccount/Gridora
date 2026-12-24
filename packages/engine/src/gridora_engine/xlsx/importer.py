@@ -171,7 +171,7 @@ def _load_sheet(
     if cols_hint == 0 and rows_hint > 0:  # no spans or dimension: read the first block for a width
         lazy.ensure(0, 256)
     f = src.features
-    sheet.rtl = f.rtl
+    sheet.rtl = True  # shown right to left whatever the file says (the file's own view is noted below)
     if f.frozen_rows or f.frozen_cols:
         sheet.frozen = Frozen(rows=f.frozen_rows, cols=f.frozen_cols)
         _add(hits, "xlsx.frozen_panes", 1, ref.name)

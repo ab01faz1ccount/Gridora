@@ -228,3 +228,12 @@ def test_sheet_ids_are_stable_across_imports_of_the_same_file(eng, tmp_path):
     _h3, wb3, _ = eng.import_xlsx(p, file_id="file-B")
     assert not ({s.id for s in wb1.sheets} & {s.id for s in wb3.sheets})  # different file -> different ids
     assert wb1.id != wb2.id  # working copies themselves still differ (several can be open at once)
+
+
+def test_a_left_to_right_file_and_a_new_sheet_are_shown_right_to_left(eng, tmp_path):
+    h, wb, _ = eng.import_xlsx(make_xlsx(tmp_path / "ltr.xlsx", sheet_doc('<row r="1"><c r="A1"><v>1</v></c></row>', "")))
+    assert wb.sheets[0].rtl is True
+    from gridora_engine import sheetops
+
+    delta = sheetops.apply_op(eng, h, {"op": "add", "name": "new"})
+    assert all(s.rtl for s in eng._sheet(h, delta.sheet_id)[0].sheets)

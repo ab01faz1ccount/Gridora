@@ -180,9 +180,11 @@ async def ensure_open(
 
 
 def workbook_meta(row: WorkbookRow) -> Workbook:
-    return Workbook.model_validate(
-        {k: v for k, v in row.meta_json.items() if k not in history_service.SIDECARS}
-    )  # views and price links are kept beside it
+    # views and price links are kept beside the workbook, not in it
+    meta = {k: v for k, v in row.meta_json.items() if k not in history_service.SIDECARS}
+    # Every sheet is shown right to left, also those stored before that was the rule
+    meta["sheets"] = [{**s, "rtl": True} for s in meta.get("sheets", [])]
+    return Workbook.model_validate(meta)
 
 
 def meta_dict(row: WorkbookRow) -> dict[str, Any]:
