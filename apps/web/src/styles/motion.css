@@ -53,6 +53,9 @@
 .gv-active { animation: cell-pulse 360ms var(--ease) 1; }
 .cp-btn { inline-size: var(--h-md); block-size: var(--h-md); padding: 5px; }
 .wbs-format { align-items: center; }
+/* The bars fade in, which makes each a layer of its own: without this their menus (the colour palettes) open behind the sheet. */
+.wbs-format { position: relative; z-index: 30; }
+.wbs-top { position: relative; z-index: 31; }
 
 /* ---- popups: a stable frame. The popup keeps one width and one top edge; long content scrolls inside it, never the page ---- */
 .popup-overlay { overflow: hidden; padding-block: 4vh; }
@@ -108,6 +111,8 @@ table tbody tr:hover { background: color-mix(in srgb, var(--lime) 14%, transpare
   .wbs-format { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: var(--s-1); }
   .wbs-format::-webkit-scrollbar { display: none; }
   .wbs-format > * { flex: none; }
+  /* the scrolling row would cut a palette off: on a phone it is a sheet at the bottom of the screen */
+  .wbs-format .cp-pop { position: fixed; inset: auto var(--s-2) var(--s-2) var(--s-2); inline-size: auto; max-block-size: 80vh; overflow: auto; }
   .wbs-name { unicode-bidi: plaintext; max-inline-size: none; flex: 1; min-inline-size: 0; }
   .inline-form { flex-wrap: wrap; align-items: stretch; }
   .inline-form .field { flex: 1 1 100%; }
