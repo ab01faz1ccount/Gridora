@@ -24,6 +24,7 @@ import {
 } from "react";
 import type { FormulaAssist } from "./assist";
 import { useT } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { usePrefs } from "@/state/prefs";
 import { BlockCache } from "./block-cache";
 import { cellDisplay, type DisplayPrefs } from "./cellText";
@@ -118,6 +119,8 @@ export interface GridProps {
   label?: string;
   /** Editing is on when this is given: the text a person typed into a cell (empty = clear). */
   onEdit?: (r: number, c: number, text: string) => void;
+  /** One text into every selected cell (also ranges picked apart with Ctrl+click), as one step */
+  onEditMany?: (cells: Pos[], text: string) => void;
   /** Suggests function names and argument names while a formula is typed (optional) */
   assist?: FormulaAssist;
   onClear?: (b: RangeBounds | RangeBounds[]) => void;
@@ -174,7 +177,12 @@ interface CellEditorProps {
   merged?: boolean;
   /** the cell's own font, colours and alignment, so the text does not move when editing starts */
   look?: CSSProperties;
+  /** more than one cell is selected: offer to write the text into all of them */
+  fill?: { label: string; run: (draft: string) => void };
 }
+
+/** Writing into more cells at once than this is a job for the fill handle or an operation, not the keyboard. */
+const MAX_FILL_CELLS = 5000;
 
 /** The text box over the active cell. It owns the draft, so typing does not re-render the grid. */
 function CellEditor(p: CellEditorProps) {
@@ -245,9 +253,18 @@ function CellEditor(p: CellEditorProps) {
             setDraft(next);
             return;
           }
+          if (p.fill && e.key === "Enter" && (e.ctrlKey || e.metaKey) && !draft.startsWith("=")) {
+            e.preventDefault();
+            p.fill.run(draft);
+            return;
+          }
           p.onKeyDown(e, draft);
         }}
         onBlur={() => p.onBlur(draft)} />
+      {p.fill && !draft.startsWith("=") ? (
+        <button type="button" className="gv-fill-all" tabIndex={-1} onPointerDown={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()} onClick={() => p.fill?.run(draft)}>{p.fill.label}</button>
+      ) : null}
       {options.length ? (
         <ul id={listId} role="listbox" className="gv-assist" aria-label={p.label}>
           {options.map((o, i) => (
@@ -307,7 +324,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
 });
 
 export function Grid({
-  source, rtl, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
+  source, rtl, onEditMany, cache: cacheProp, viewport, hidden, filter, onFilterOpen, hasPicker, onPickerOpen, renderOverlay, editText, cellMark, onToggleCell, colWidth, onSelectionChange, label,
   onEdit, assist, onClear, onUndo, onRedo, onPaste, onClipboardProblem, onCopied, onPasteText, handleRef, onFill, frozen, styles, onFormatKey, condLook, onViewport, merges, rowHeights, onRowHeight, onContextRequest,
 }: GridProps) {
   const t = useT();
@@ -530,6 +547,37 @@ export function Grid({
     } else if (!commit) {
       scrollerRef.current?.focus({ preventScroll: true });
     }
+  };
+
+  /** Every selected cell a person can see (hidden rows and cells covered by a merge are left alone). */
+  const selectedCells = (): Pos[] => {
+    const found = new Map<string, Pos>();
+    for (const b of ranges) {
+      if ((b.r1 - b.r0 + 1) * (b.c1 - b.c0 + 1) > MAX_FILL_CELLS) return [];
+      for (let r = b.r0; r <= b.r1; r++) {
+        if (hidden?.length && rows.isHidden(r)) continue;
+        for (let c = b.c0; c <= b.c1; c++) {
+          const m = mergeAt(r, c);
+          if (!m || (m.r0 === r && m.c0 === c)) found.set(`${r}:${c}`, { r, c });
+        }
+        if (found.size > MAX_FILL_CELLS) return [];
+      }
+    }
+    return [...found.values()];
+  };
+  const fillAll = () => {
+    if (!onEditMany) return undefined;
+    const cells = selectedCells();
+    if (cells.length < 2) return undefined;
+    return {
+      label: t("grid.fillAll", { n: formatNumber(cells.length, prefs.digits, 0) }),
+      run: (draft: string) => {
+        editingRef.current = null; // the blur that follows must not write the first cell again
+        setEditing(null);
+        onEditMany(cells, draft);
+        scrollerRef.current?.focus({ preventScroll: true });
+      },
+    };
   };
 
   const onEditorKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>, draft: string) => {
@@ -1001,7 +1049,7 @@ export function Grid({
         w={m ? cols.offset(m.c1 + 1) - cols.offset(m.c0) : cols.size(editing.c)}
         h={m ? rows.offset(m.r1 + 1) - rows.offset(m.r0) : rows.size(editing.r)} merged={Boolean(m)}
         look={{ ...look, textAlign: look?.textAlign ?? (rtl ? "right" : "left") }}
-        onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} assist={assist} />
+        onKeyDown={onEditorKey} onBlur={(draft) => finishEdit(draft, true)} assist={assist} fill={fillAll()} />
     );
   };
   const inFrozenCorner = editing && editing.r < fr && editing.c < fc;

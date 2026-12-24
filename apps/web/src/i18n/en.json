@@ -57,6 +57,7 @@
   "grid.label": "Data grid",
   "grid.true": "TRUE",
   "grid.false": "FALSE",
+  "grid.fillAll": "Write in all {n} cells (Ctrl+Enter)",
   "grid.cellEditor": "Edit cell",
   "grid.loadError": "This part could not be loaded",
   "grid.sheetTabs": "Sheets",

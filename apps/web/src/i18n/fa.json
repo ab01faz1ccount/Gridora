@@ -57,6 +57,7 @@
   "grid.label": "جدول داده‌ها",
   "grid.true": "درست",
   "grid.false": "نادرست",
+  "grid.fillAll": "نوشتن در همه‌ی {n} خانه (Ctrl+Enter)",
   "grid.cellEditor": "ویرایش خانه",
   "grid.loadError": "بارگذاری این بخش ناموفق بود",
   "grid.sheetTabs": "برگه‌ها",

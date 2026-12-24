@@ -584,6 +584,18 @@ function WorkbookView({
     const asText = styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@"; // a Text cell keeps what is typed
     editor.edit(sheet.id, [editFor(r, c, text, { calendar, asText })]).catch(fail);
   };
+  const commitMany = (cells: { r: number; c: number }[], text: string) => {
+    setHintClosed(true);
+    const refused = cells.map(({ r, c }) => listRuleAt(rules, r, c)).find((v) => v && v.show_error !== false && v.items && text !== "" && !v.items.includes(text));
+    if (refused) {
+      push("error", refusal(refused, t("validation.default")));
+      return;
+    }
+    for (const { r, c } of cells) {
+      if (priceLinks.get(`${r}:${c}`)) void removePriceLink(editor.workbookId, sheet.id, r, c).then(() => qc.invalidateQueries({ queryKey: ["price-links"] }));
+    }
+    editor.edit(sheet.id, cells.map(({ r, c }) => editFor(r, c, text, { calendar, asText: styles.get(cache.getCell(r, c).cell?.s)?.number_format === "@" }))).catch(fail);
+  };
   const autoFunction = (fn: AutoFunction) => {
     const edits = autoFormulas(b, fn, (r, c) => cellRaw(cache.getCell(r, c).cell), sheet.row_count);
     if (edits.length === 0) return push("info", t("auto.nothing"));
@@ -979,7 +991,7 @@ function WorkbookView({
         ) : null}
         <Grid assist={assist} onContextRequest={onGridContext} source={source} cache={cache} rtl={sheet.rtl} onSelectionChange={setSel} handleRef={gridRef} onFill={fill} frozen={sheet.frozen} styles={styles} onFormatKey={formatKey} condLook={condLook} onViewport={setViewport} rowHeights={rowHeights}
           onRowHeight={(rows, px) => { setHeights(rows, px === null ? null : pxToPt(px)).catch(() => undefined); }} merges={merges}
-          onEdit={commit} onClear={clear} onUndo={undo} onRedo={redo}
+          onEdit={commit} onEditMany={commitMany} onClear={clear} onUndo={undo} onRedo={redo}
           onPaste={paste} onClipboardProblem={clipboardProblem} onCopied={onCopied} onPasteText={onPasteText}
           hidden={hiddenRows}
           filter={filterSpec ? { row: filterSpec.range.r0, c0: filterSpec.range.c0, c1: filterSpec.range.c1,
