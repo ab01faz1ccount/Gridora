@@ -119,7 +119,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, te
 .wbs-format .btn, .wbs-format select { min-block-size: var(--h-sm); }
 
 /* ---- "Work with data" hub: search on top, grouped rows below ---- */
-.hub { display: grid; gap: var(--s-3); min-inline-size: min(560px, 86vw); }
+.hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-inline-size: 0; }
 .hub-search { display: flex; align-items: center; gap: var(--s-2); padding-inline: var(--s-3); border: 1px solid var(--border);
   border-radius: var(--r-lg); background: var(--surface-2); }
 .hub-search:focus-within { border-color: var(--hi); box-shadow: var(--ring); }
