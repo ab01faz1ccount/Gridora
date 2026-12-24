@@ -666,3 +666,26 @@ describe("Grid tick boxes and pick lists", () => {
     expect(active()).toBe("gv-2-1");
   });
 });
+
+describe("Grid: one text into many cells", () => {
+  it("writes what is typed into every selected cell, ranges picked apart included, by Ctrl+Enter or the button", async () => {
+    usePrefs.setState({ digits: "latin" });
+    const user = userEvent.setup();
+    const { src } = source(50, 5);
+    const many = vi.fn();
+    const one = vi.fn();
+    render(<Grid source={src} rtl={false} viewport={VIEW} onEdit={one} onEditMany={many} />);
+    await waitFor(() => expect(document.getElementById("gv-0-0")?.textContent).not.toBe(""));
+    const down = (id: string, extra = {}) => fireEvent.pointerDown(document.getElementById(id)!, { button: 0, ...extra });
+    down("gv-0-0");
+    down("gv-1-0", { shiftKey: true });
+    down("gv-3-2", { ctrlKey: true });
+    await user.keyboard("x{Control>}{Enter}{/Control}");
+    expect(many).toHaveBeenLastCalledWith([{ r: 0, c: 0 }, { r: 1, c: 0 }, { r: 3, c: 2 }], "x");
+    expect(one).not.toHaveBeenCalled();
+    await user.keyboard("y");
+    await user.click(screen.getByRole("button", { name: /3/ }));
+    expect(many).toHaveBeenLastCalledWith(expect.anything(), "y");
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});
