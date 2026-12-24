@@ -133,8 +133,9 @@ function OperationForm({
   // a title above the table is not part of it: the task starts where the table's header row is
   const top = picked.r0 === 0 ? (void version, tableTop((r, c) => cache.getCell(r, c).cell, sheet.row_count, sheet.col_count)) : 0;
   const lowered = top > 0 && top <= picked.r1 ? { ...picked, r0: top } : picked;
-  // moving or dropping rows on part of the columns would tear every row apart: use the whole table instead
-  const wide = ROW_TASKS.has(entry.type) && !lowered.whole
+  // moving or dropping rows on part of the columns would tear every row apart, and a filtered report of one column
+  // cannot say whose rows it holds: use the whole table instead
+  const wide = (ROW_TASKS.has(entry.type) || entry.type === "filter") && !lowered.whole
     ? (void version, tableColumns((r, c) => cache.getCell(r, c).cell, lowered.r0, lowered.c0, lowered.c1, sheet.col_count))
     : null;
   const widened = wide !== null && (wide.c0 !== lowered.c0 || wide.c1 !== lowered.c1);
@@ -257,7 +258,7 @@ function OperationForm({
       <p className="op-where">
         <span dir="ltr">{t(range.whole ? "opPanel.whereWhole" : "opPanel.where", { range: rangeText })}</span>
       </p>
-      {widened ? <p className="muted" role="status">{t("opPanel.widened")}</p> : null}
+      {widened ? <p className="muted" role="status">{t(entry.type === "filter" ? "opPanel.widenedReport" : "opPanel.widened")}</p> : null}
       <SchemaForm ctx={ctx} value={value} onChange={change} />
       {loose.length > 0 ? (
         <ul className="field-error" role="alert">{loose.map((e, i) => <li key={i}>{e.message}</li>)}</ul>

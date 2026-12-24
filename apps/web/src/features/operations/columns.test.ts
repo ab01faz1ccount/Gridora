@@ -1,6 +1,6 @@
 import type { Cell } from "@contracts";
 import { describe, expect, it } from "vitest";
-import { tableColumns, tableTop } from "./columns";
+import { tableColumns, tableTop , wholeTableRef } from "./columns";
 
 const grid = (rows: (string | null)[][]) => (r: number, c: number): Cell | undefined => {
   const s = rows[r]?.[c];
@@ -25,5 +25,14 @@ describe("tableColumns", () => {
     const g = grid([["Name", "Salary", "City", null, "Other"]]);
     expect(tableColumns(g, 0, 1, 1, 5)).toEqual({ c0: 0, c1: 2 });
     expect(tableColumns(g, 0, 4, 4, 5)).toEqual({ c0: 4, c1: 4 });
+  });
+});
+
+describe("wholeTableRef", () => {
+  const cells = (r: number, c: number) => (r === 0 && c <= 3 ? { v: "h", t: "str" } : undefined) as never;
+  it("widens a column of a table to the whole table, and leaves a full or foreign range alone", () => {
+    expect(wholeTableRef("C1:C7", cells, 10)).toBe("A1:D7");
+    expect(wholeTableRef("A1:D7", cells, 10)).toBeNull();
+    expect(wholeTableRef("hello", cells, 10)).toBeNull();
   });
 });

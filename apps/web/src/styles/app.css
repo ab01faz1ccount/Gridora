@@ -427,3 +427,5 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .gv-pv-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 8px; }
 .gv-pv-zone { min-block-size: 70px; padding: 8px; border: 1px dashed var(--border, #999); border-radius: 8px; }
 .gv-pv-labels { display: flex; flex-direction: column; max-block-size: 160px; overflow: auto; }
+
+.opf-checks .opf-check { display: flex; align-items: center; gap: 8px; min-block-size: 28px; cursor: pointer; }

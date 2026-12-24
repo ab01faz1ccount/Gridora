@@ -1,3 +1,4 @@
+import { columnLetters } from "@/grid/geometry";
 // Column names of a sheet range, the way the data operations derive them from the header row
 // (packages/dataops targets.py `_header_name_v` + de-duplication), so the pickers offer exactly
 // the names the server will look for.
@@ -64,4 +65,16 @@ export function tableColumns(
   while (a > 0 && filled(cellAt(headerRow, a - 1))) a--;
   while (b < cols - 1 && filled(cellAt(headerRow, b + 1))) b++;
   return { c0: a, c1: b };
+}
+
+/** "C1:C7" widened to every column of its table ("A1:D7"), or null when there is nothing to add. */
+export function wholeTableRef(ref: string, cellAt: (r: number, c: number) => Cell | undefined, cols: number): string | null {
+  const m = /^\$?([A-Z]{1,3})\$?(\d+):\$?([A-Z]{1,3})\$?(\d+)$/i.exec(ref.trim());
+  if (!m) return null;
+  const col = (s: string) => [...s.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const c0 = col(m[1]!);
+  const c1 = col(m[3]!);
+  const wide = tableColumns(cellAt, Number(m[2]) - 1, c0, c1, cols);
+  if (wide.c0 === c0 && wide.c1 === c1) return null;
+  return `${columnLetters(wide.c0)}${m[2]}:${columnLetters(wide.c1)}${m[4]}`;
 }

@@ -312,3 +312,12 @@ def test_variant_fold() -> None:
 def test_hamza_sorts_just_after_alef_and_folded_letters_tie() -> None:
     out = sort_plan(pl.DataFrame({"w": ["ب", "ء", "ا", "آ", "أ"]}), [{"column": "w"}])["w"].to_list()
     assert out == ["آ", "ا", "أ", "ء", "ب"]  # آ < ا = أ (original order kept) < ء < ب
+
+
+def test_filter_report_keeps_the_chosen_columns_in_table_order():
+    frame = pl.DataFrame({"name": ["a", "b"], "city": ["x", "y"], "age": [30, 50]})
+    op = FilterOp()
+    params = op.Params(where={"kind": "condition", "column": "age", "op": "gt", "value": 40}, report_columns=["age", "name"])
+    out = op.plan(frame, params, PlanEnv()).frame
+    assert out.columns == ["name", "age"] and out.rows() == [("b", 50)]
+    assert op.plan(frame, op.Params(where={"kind": "condition", "column": "age", "op": "gt", "value": 40}), PlanEnv()).frame.columns == frame.columns

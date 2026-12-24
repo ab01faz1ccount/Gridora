@@ -15,12 +15,14 @@ export interface LibraryTarget {
 
 const GROUPS = ["math", "stats", "text", "date", "logic", "lookup", "fin", "arr", "eng", "db"] as const;
 
-export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, target, onInsert, onClose }: {
+export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, target, wholeTable, onInsert, onClose }: {
   initialId?: string;
   /** the selected cells as an address (A1:A5), or "" */
   selectionRef: string;
   selectionIsRange: boolean;
   target: LibraryTarget;
+  /** the same rows across every column of the table around a range, or null when the range already covers it */
+  wholeTable?: (ref: string) => string | null;
   onInsert: (formula: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -124,6 +126,12 @@ export function FunctionLibrary({ initialId, selectionRef, selectionIsRange, tar
                       ) : null}
                     </div>
                   )}
+                  {picked.id === "FILTER" && i === 0 && wholeTable?.(values[0] ?? "") ? (
+                    <div className="fnlib-widen">
+                      <p className="muted">{t("fnlib.widenNote")}</p>
+                      <Button size="sm" onClick={() => set(0, wholeTable(values[0] ?? "") ?? "")}>{t("fnlib.widen", { ref: wholeTable(values[0] ?? "") ?? "" })}</Button>
+                    </div>
+                  ) : null}
                   <p id={`fnhint-${i}`} className="muted fnlib-hint">{hintFor(a, t)}</p>
                   {fieldError(built.errors[i], a) ? <p role="alert" className="field-error">{fieldError(built.errors[i], a)}</p> : null}
                 </div>
