@@ -4,7 +4,7 @@ import { useOperationCatalog, useOperationDescriptors } from "@/api/operations";
 import { ICONS } from "@/components/icons";
 import { PanelModal } from "@/components/PanelModal";
 import { useT, type MessageKey } from "@/i18n";
-import { normalizeText, opEntries, searchOps, type OpEntry } from "@/features/operations/searchOps";
+import { listable, normalizeText, opEntries, searchOps, type OpEntry } from "@/features/operations/searchOps";
 import { usePrefs } from "@/state/prefs";
 
 import { searchFunctions } from "@/features/functions/catalog";
@@ -45,7 +45,7 @@ export function WorkHub({ tasks, onOperation, onFunction, onClose }: {
 
   const ops: OpEntry[] = useMemo(
     () => descriptors.data && catalog.data
-      ? opEntries(descriptors.data.filter((d) => d.targets.includes("sheet_range")), catalog.data) : [],
+      ? listable(opEntries(descriptors.data.filter((d) => d.targets.includes("sheet_range")), catalog.data)) : [],
     [descriptors.data, catalog.data],
   );
   const q = normalizeText(query);

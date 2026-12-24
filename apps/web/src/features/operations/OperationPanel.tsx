@@ -19,10 +19,8 @@ import type { Json } from "@/features/tools/toolDraft";
 import { columnNames, tableColumns, tableTop } from "./columns";
 import { SchemaForm, type FormCtx } from "./SchemaForm";
 import { cleanValue, defaultFor, fieldPath, type Schema, type Value } from "./schemaForm";
-import { opEntries, type OpEntry } from "./searchOps";
+import { listable, opEntries, type OpEntry } from "./searchOps";
 
-/** Reached from Data health (one date conversion with every calendar), not from the list of tasks. */
-const OUT_OF_LIST = new Set(["convert_calendar"]);
 const PREVIEW_ROWS = 8;
 const MAX_PICKER_COLUMNS = 200;
 
@@ -76,9 +74,10 @@ export function OperationPanel(props: PanelProps) {
       {descriptors.isError || catalog.isError ? <p role="alert">{t("opPanel.loadError")}</p> : null}
       {entry && catalog.data ? (
         <OperationForm key={entry.type} {...props} bounds={seed?.range ? { ...props.bounds, ...seed.range } : props.bounds} entry={entry} catalog={catalog.data} onBack={() => setChosen(null)}
-          seed={seed && seed.type === entry.type ? seed.params : null} />
+          seed={seed && seed.type === entry.type ? seed.params : null}
+          onlyColumns={seed && seed.type === entry.type ? seed.onlyColumns : undefined} />
       ) : (
-        <OperationList entries={entries} onPick={setChosen} />
+        <OperationList entries={listable(entries)} onPick={setChosen} />
       )}
     </section>
   );
@@ -89,7 +88,7 @@ function OperationList({ entries, onPick }: { entries: OpEntry[]; onPick: (type:
   if (entries.length === 0) return null;
   return (
     <ul className="op-list">
-      {entries.filter((e) => !OUT_OF_LIST.has(e.type)).map((e) => (
+      {entries.map((e) => (
         <li key={e.type}>
           <button type="button" className="op-item" onClick={() => onPick(e.type)}>
             <strong>{e.label}</strong>
@@ -112,8 +111,8 @@ type PreviewState =
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function OperationForm({
-  entry, catalog, workbookId, sheet, bounds, cache, editor, onBack, onClose, seed,
-}: PanelProps & { entry: OpEntry; catalog: Record<string, string>; onBack: () => void; seed?: Record<string, unknown> | null }) {
+  entry, catalog, workbookId, sheet, bounds, cache, editor, onBack, onClose, seed, onlyColumns,
+}: PanelProps & { entry: OpEntry; catalog: Record<string, string>; onBack: () => void; seed?: Record<string, unknown> | null; onlyColumns?: string[] }) {
   const t = useT();
   const digits = usePrefs((s) => s.digits);
   const push = useUi((s) => s.pushToast);
@@ -142,8 +141,10 @@ function OperationForm({
   const range = widened ? { ...lowered, ...wide } : lowered;
   const hasHeader = !(isObj(value) && value["has_header"] === false);
   // `version` changes when the header blocks arrive, so the pickers fill in by themselves
-  const columns = (void version, columnNames(Math.min(range.c1 - range.c0 + 1, MAX_PICKER_COLUMNS), hasHeader,
+  const allColumns = (void version, columnNames(Math.min(range.c1 - range.c0 + 1, MAX_PICKER_COLUMNS), hasHeader,
     (i) => cache.getCell(range.r0, range.c0 + i).cell));
+  const narrowed = onlyColumns ? allColumns.filter((c) => onlyColumns.includes(c)) : allColumns;
+  const columns = narrowed.length > 0 ? narrowed : allColumns;
 
   const params = cleanValue(root, root, value);
   const target: Target = {

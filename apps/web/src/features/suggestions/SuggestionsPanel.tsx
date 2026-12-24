@@ -3,7 +3,7 @@
 import type { SheetMeta, Suggestion } from "@contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { readHidden, suggestionKey, writeHidden } from "./dismissed";
+import { NOT_OFFERED, readHidden, suggestionKey, writeHidden } from "./dismissed";
 import { errorKey } from "@/api/errors";
 import { auditSheet, listMerges, suggest } from "@/api/panels";
 import { Button } from "@/components/Button";
@@ -71,13 +71,19 @@ export function SuggestionsPanel({ workbookId, sheet, bounds, onClose, onUnmerge
     writeHidden(workbookId, new Set());
     setShowHidden(false);
   };
-  const all = q.data?.suggestions ?? [];
+  const all = (q.data?.suggestions ?? []).filter((s) => !NOT_OFFERED.has(s.rule));
   // one date card for every calendar and every column (the form has the choices), not one per column found
   const jalaliCols = all.filter((s) => s.rule === "jalali_dates").flatMap((s) => s.columns);
   const shown = all.filter((s) => s.rule !== "jalali_dates" && (showHidden || !hidden.has(suggestionKey(s))));
   const hiddenCount = all.filter((s) => hidden.has(suggestionKey(s))).length;
   const openCalendar = () => {
-    setOpSeed({ type: "convert_calendar", params: jalaliCols[0] ? { column: jalaliCols[0], direction: "from_jalali", on_error: "null" } : {} });
+    // the form offers only the columns recognised as dates, not every column of the table
+    const dateCols = [...new Set(all.filter((s) => s.rule === "jalali_dates" || s.rule === "dates_as_text").flatMap((s) => s.columns))];
+    setOpSeed({
+      type: "convert_calendar",
+      params: jalaliCols[0] ? { column: jalaliCols[0], direction: "from_jalali", on_error: "null" } : {},
+      ...(dateCols.length > 0 ? { onlyColumns: dateCols } : {}),
+    });
     setPanel("operations");
   };
   const open = (s: Suggestion) => {
