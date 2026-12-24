@@ -1006,11 +1006,12 @@ function WorkbookView({
           editText={(r, c, raw) => priceLinks.get(`${r}:${c}`)?.url ?? raw}
           cellMark={(r, c, text) => { const k = checkRuleAt(rules, r, c); return k ? `${checkGlyph(k, text)} ` : ""; }}
           onToggleCell={(r, c) => toggleCheck(r, c)}
-          hasPicker={(r, c) => !!checkRuleAt(rules, r, c) || r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}
-          onPickerOpen={(r, c, anchor) => { if (!toggleCheck(r, c)) setPick(anchor); }} />
+          hasPicker={(r, c) => !checkRuleAt(rules, r, c) && r === active.r && c === active.c && !!activeRule && activeRule.show_dropdown !== false && !!listOptions && listOptions.length > 0}
+          onPickerOpen={(_r, _c, anchor) => setPick(anchor)} />
         {pick && listOptions ? (
-          <PickMenu anchor={pick} options={listOptions} label={t("validation.pick")}
-            onPick={(o) => { setPick(null); commit(active.r, active.c, o); }} onClose={() => setPick(null)} />
+          <PickMenu anchor={pick} options={listOptions} value={raw} label={t("validation.pick")}
+            onPick={(o) => { setPick(null); commit(active.r, active.c, o); gridRef.current?.focus(); }}
+            onClose={(refocus) => { setPick(null); if (refocus) gridRef.current?.focus(); }} />
         ) : null}
         {filterSpec?.locked ? <p className="muted" role="note">{t("filter.locked")}</p> : null}
         {menu && filterSpec ? (

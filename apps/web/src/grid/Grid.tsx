@@ -101,7 +101,7 @@ export interface GridProps {
   /** What the editor opens with, given the cell's own text (a price cell opens with its link). */
   editText?: (r: number, c: number, raw: string) => string;
   /** Text drawn before a cell's own text (the tick of a tick-box cell). */
-  cellMark?: (r: number, c: number, text: string) => string;
+  cellMark?: (r: number, c: number, text: string) => string; // a tick box drawn before the text; clicking it toggles the cell
   /** Space on the active cell: toggles it when it is a tick-box cell (true = handled). */
   onToggleCell?: (r: number, c: number) => boolean;
   /** Ctrl+D / Ctrl+R or a drag of the fill handle: continue `source` into the adjacent `target`. */
@@ -277,6 +277,7 @@ interface CellViewProps {
   start: number;
   w: number;
   text: string;
+  mark?: string;
   kind: string;
   loading: boolean;
   failed: boolean;
@@ -299,6 +300,7 @@ const CellView = memo(function CellView(p: CellViewProps) {
       aria-busy={p.loading || undefined} className={cls}
       style={{ ...p.look, top: p.top, insetInlineStart: p.start, inlineSize: p.w, blockSize: p.h ?? ROW_H }}
       data-r={p.r} data-c={p.c}>
+      {p.mark ? <span className="gv-check" data-check="" aria-hidden="true">{p.mark}</span> : null}
       {p.kind === "str" ? <bdi>{p.text}</bdi> : p.kind === "err" ? <bdi dir="ltr">{p.text}</bdi> : p.text}
     </div>
   );
@@ -577,6 +579,19 @@ export function Grid({
         e.preventDefault();
         return;
       }
+      if (e.key === "Enter" && !mod && !e.altKey && !e.shiftKey) {
+        // Enter on a tick box ticks it, on a pick-from-list cell it opens the list; anywhere else it moves down
+        const { r, c } = sel.active;
+        if (onToggleCell?.(r, c)) {
+          e.preventDefault();
+          return;
+        }
+        if (onPickerOpen && hasPicker?.(r, c)) {
+          e.preventDefault();
+          openPicker(r, c);
+          return;
+        }
+      }
       if (e.key === "F2") {
         e.preventDefault();
         startEdit(sel.active);
@@ -598,6 +613,12 @@ export function Grid({
     e.preventDefault();
     update(next);
     scrollIntoView(next.focus);
+  };
+
+  /** The list opens next to the cell itself. */
+  const openPicker = (r: number, c: number) => {
+    const cell = document.getElementById(`gv-${r}-${c}`);
+    if (cell) onPickerOpen?.(r, c, cell.getBoundingClientRect());
   };
 
   // clipboard: events fire on the focused grid; while the cell editor is open they belong to its text box
@@ -786,7 +807,13 @@ export function Grid({
     onContextRequest({ kind, r: sel.active.r, c: sel.active.c, x: box.left + Math.min(24, box.width / 2), y: box.bottom - 4 });
   };
 
+  const onClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const box = (e.target as HTMLElement).closest("[data-check]");
+    const cell = box?.closest<HTMLElement>("[data-r]");
+    if (cell && editable && !e.ctrlKey && !e.metaKey && !e.shiftKey) onToggleCell?.(Number(cell.dataset.r), Number(cell.dataset.c));
+  };
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("[data-check]")) return;
     const target = (e.target as HTMLElement).closest<HTMLElement>("[data-r]");
     if (target) startEdit({ r: Number(target.dataset.r), c: Number(target.dataset.c) });
   };
@@ -882,7 +909,7 @@ export function Grid({
       <CellView key={c} merged={Boolean(merge)} id={`gv-${r}-${c}`} r={r} c={c} top={top} start={start}
         w={merge ? cols.offset(merge.c1 + 1) - cols.offset(merge.c0) : cols.size(c)}
         h={merge ? rows.offset(merge.r1 + 1) - rows.offset(merge.r0) : heights[r] !== undefined ? rows.size(r) : undefined}
-        text={cellMark ? `${cellMark(r, c, d.text)}${d.text}` : d.text} kind={d.kind}
+        text={d.text} mark={cellMark?.(r, c, d.text).trim() || undefined} kind={d.kind}
         loading={look.status === "loading" || look.status === "absent"} failed={look.status === "error"}
         selected={inAny(sel, r, c)} active={sel.active.r === r && sel.active.c === c}
         look={withCondLook(styleCss(styles?.get(look.cell?.s)), condLook?.(r, c))} />
@@ -989,7 +1016,7 @@ export function Grid({
     <div ref={scrollerRef} className="gv-scroller" dir={rtl ? "rtl" : "ltr"} role="grid" tabIndex={0}
       aria-label={label ?? t("grid.label")} aria-rowcount={source.rowCount + 1} aria-colcount={source.colCount}
       aria-activedescendant={activeRendered ? activeId : undefined} aria-multiselectable="true"
-      onScroll={onScroll} onKeyDown={onKeyDown} onDoubleClick={onDoubleClick}
+      onScroll={onScroll} onKeyDown={onKeyDown} onClick={onClick} onDoubleClick={onDoubleClick}
       onCopy={onCopy} onCut={onCut} onPaste={onPasteEvent} onPointerDown={onPointerDown} onPointerOver={onPointerOver} onContextMenu={onContextMenu}
       onPointerUp={clearLongPress} onPointerCancel={clearLongPress} onPointerMove={moveLongPress}
       data-rows={source.rowCount} data-scaled={scroller.scaled || undefined}>
@@ -1045,7 +1072,7 @@ export function Grid({
                   style={{ top: rows.offset(sel.active.r) - rows.offset(rr.first) + 3,
                     insetInlineStart: cols.offset(sel.active.c) - cols.offset(cr.first) + cols.size(sel.active.c) - 20 }}
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => onPickerOpen(sel.active.r, sel.active.c, e.currentTarget.getBoundingClientRect())}><Icon name="chevronDown" /></button>
+                  onClick={() => openPicker(sel.active.r, sel.active.c)}><Icon name="chevronDown" /></button>
               ) : null}
               {onFill && !editing && bounds.r1 >= rr.first && bounds.r1 <= rr.last && bounds.c1 >= cr.first && bounds.c1 <= cr.last ? (
                 <div className="gv-fill-handle" data-fill-handle="" aria-hidden="true" onPointerDown={startFill}
