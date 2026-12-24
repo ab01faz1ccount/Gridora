@@ -117,3 +117,21 @@ def test_writing_twice_never_doubles_the_objects(user: Session, kind: str, tmp_p
             next(n for n in zz.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", n))
         ).decode()
     )
+
+
+_DATA = "<sheetData/></worksheet>"
+_PLAIN = '<worksheet><sheetViews><sheetView workbookViewId="0"/></sheetViews>' + _DATA
+_LTR = (
+    '<worksheet><sheetViews><sheetView rightToLeft="0" workbookViewId="0">'
+    '<pane ySplit="1"/></sheetView></sheetViews>' + _DATA
+)
+_NO_VIEW = '<worksheet><sheetFormatPr defaultRowHeight="15"/>' + _DATA
+
+
+@pytest.mark.parametrize("xml", [_PLAIN, _LTR, _NO_VIEW], ids=["plain", "ltr", "no-view"])
+def test_every_exported_sheet_reads_right_to_left(xml: str) -> None:
+    from gridora_api.services.xlsx_extras import right_to_left
+
+    turned = right_to_left(xml)
+    assert turned.count('<sheetView rightToLeft="1"') == 1 and turned.count("rightToLeft") == 1
+    assert right_to_left(turned) == turned

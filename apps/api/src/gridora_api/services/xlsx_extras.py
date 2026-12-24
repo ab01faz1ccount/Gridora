@@ -352,6 +352,22 @@ def _patch_sheet(pkg: _Pkg, part: str, ex: SheetExtras, notes: list[str]) -> Non
     _ = new_drawing
 
 
+_VIEW = re.compile(r"<sheetView\b[^>]*?(/?)>")
+
+
+def right_to_left(xml: str) -> str:
+    """The sheet's view set to right to left, as the app shows it (whatever the uploaded file said)."""
+
+    def fix(m: re.Match[str]) -> str:
+        tag = re.sub(r'\s+rightToLeft="[^"]*"', "", m.group(0))
+        return tag.replace("<sheetView", '<sheetView rightToLeft="1"', 1)
+
+    if _VIEW.search(xml):
+        return _VIEW.sub(fix, xml)
+    view = '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>'
+    return _insert_before_any(xml, ("<sheetFormatPr", "<cols", "<sheetData"), view)
+
+
 def add_extras(path: str | os.PathLike[str], sheets: list[SheetExtras]) -> list[str]:
     """Write the extras into the xlsx at `path` (replaced atomically). Returns notes about what was left out."""
     notes: list[str] = []
@@ -364,6 +380,10 @@ def add_extras(path: str | os.PathLike[str], sheets: list[SheetExtras]) -> list[
     for name, part in parts.items():
         if part not in pkg.parts:
             continue
+        xml = pkg.text(part)
+        turned = right_to_left(xml)
+        if turned != xml:
+            pkg.put(part, turned)
         if (
             name not in wanted
             and MARK not in pkg.text(part)

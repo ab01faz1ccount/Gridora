@@ -58,7 +58,7 @@ def follow(row: WorkbookRow, delta: SheetStructureDelta, *, undo: bool) -> None:
         elif not undo:
             sheets.insert(int(ch["index"]), {
                 "id": sid, "name": ch["name"], "index": int(ch["index"]), "visible": "visible",
-                "row_count": 0, "col_count": 0, "frozen": None, "rtl": False,
+                "row_count": 0, "col_count": 0, "frozen": None, "rtl": True,
             })
     elif op == "copy":
         if undo and here is not None:
