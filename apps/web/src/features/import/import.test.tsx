@@ -81,12 +81,12 @@ describe("F1: opening a file", () => {
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     x.respond(201, { data: { file: { ...FILE, id: "f1" }, job_id: "job1" } });
 
-    expect(await screen.findByText(fa["import.openedClean"])).toBeInTheDocument();
-    expect(screen.queryByText(fa["import.showReport"])).toBeNull(); // nothing needs attention
+    // nothing needs attention and no saved tool: no extra card, the file just shows up under recent files
+    await waitFor(() => expect(m.calls.some((c) => c.path === "/files/f1/open")).toBe(true));
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    expect(screen.queryByText(fa["import.openedClean"])).toBeNull();
+    expect(screen.queryByText(fa["import.showReport"])).toBeNull();
     expect(m.calls.some((c) => c.path === "/jobs/job1")).toBe(true);
-
-    await userEvent.click(screen.getByRole("button", { name: fa["import.open"] }));
-    expect(window.location.pathname).toBe("/workbooks/wb1");
   });
 
   it("offers to run a saved tool on the new file, only when the person has one", async () => {
@@ -100,7 +100,8 @@ describe("F1: opening a file", () => {
     await screen.findByText(fa["import.dropTitle"]);
     await choose(csv("sales.csv", 1000));
     lastXhr().respond(201, { data: { file: { ...FILE, id: "f1" }, job_id: "job1" } });
-    expect(await screen.findByText(fa["import.openedClean"])).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    expect(screen.queryByText(fa["import.openedClean"])).toBeNull(); // no tool, nothing to review: no card
     expect(screen.queryByRole("button", { name: fa["import.runTool"] })).toBeNull();
     first.unmount();
     useImports.setState({ entries: [] });
@@ -153,7 +154,8 @@ describe("F1: opening a file", () => {
       expect(screen.getByText(fa["import.cannotCancelJob"])).toBeInTheDocument(); // honest: no cancel API
       finished = true;
       await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
-      await waitFor(() => expect(screen.getByText(fa["import.openedClean"])).toBeInTheDocument(), { timeout: 8000 });
+      await waitFor(() => expect(screen.queryByText(fa["import.cannotCancelJob"])).toBeNull(), { timeout: 8000 });
+      expect(screen.queryByText(fa["import.openedClean"])).toBeNull();
     } finally { vi.useRealTimers(); }
   });
 
@@ -236,8 +238,8 @@ describe("resuming after a page reload", () => {
     const { restoreImports } = await import("@/state/imports");
     useImports.setState({ entries: restoreImports() });
     app();
-    expect(await screen.findByText(fa["import.openedClean"])).toBeInTheDocument();
-    expect(screen.getByText("big.xlsx")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("big.xlsx")).toBeNull()); // finished cleanly: no card
+    expect(screen.queryByText(fa["import.openedClean"])).toBeNull();
   });
 
   it("only processing imports are persisted, and corrupt storage is ignored", async () => {

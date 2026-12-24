@@ -177,13 +177,7 @@ export function HomePage() {
         </ul>
       ) : null}
       {!loading && !failed && recent.length === 0 ? (
-        <EmptyState icon="tables" title={t("home.emptyTitle")} hint={t("home.empty")}
-          action={(
-            <div className="op-row">
-              <Button variant="primary" onClick={() => setNaming(t("newFile.defaultName"))}>{t("home.new")}</Button>
-              <Button onClick={() => input.current?.click()}>{t("home.import")}</Button>
-            </div>
-          )} />
+        <EmptyState icon="tables" title={t("home.emptyTitle")} hint={t("home.empty")} />
       ) : null}
       {recent.length > 0 ? (
         <ul className="file-grid" aria-label={t("home.recent")}>

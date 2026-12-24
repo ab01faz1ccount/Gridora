@@ -59,6 +59,9 @@ export function ImportCard({
         if (autoOpen) {
           dismiss(entry.key);
           onOpenWorkbook(wb);
+        } else if (!attention && toolCount === 0) {
+          // nothing to review and no saved tool to offer: the file simply shows up under "recent files", no extra card
+          dismiss(entry.key);
         } else jobFinished(entry.key, true, undefined, { workbookId: wb, attention });
       };
       void openFile(entry.fileId).then((w) => done(attentionCount(w.compat)), () => done());
