@@ -2,7 +2,10 @@
 name: deploy-stack
 on:
   pull_request:
-    paths: ["deploy/**", "apps/api/**", "apps/web/**", "contracts/**"]
+    paths: ["deploy/**", "apps/api/**", "apps/web/**", "contracts/**", "packages/engine/**", "packages/dataops/**", ".github/workflows/deploy-stack.yml"]
+  push:
+    branches: [main]
+    paths: ["deploy/**", "apps/api/**", "apps/web/**", "contracts/**", "packages/engine/**", "packages/dataops/**", ".github/workflows/deploy-stack.yml"]
 jobs:
   stack:
     runs-on: ubuntu-latest
@@ -31,13 +34,19 @@ jobs:
         run: |
           docker compose exec -T api id -u | grep -qx 10001
           docker compose exec -T api sh -c 'touch /app/x 2>&1' | grep -qi "read-only"
+      - name: A large paste-sized request passes nginx
+        run: |
+          head -c 3000000 /dev/zero | tr '\0' 'a' > /tmp/big.json
+          code=$(curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+                 --data-binary @/tmp/big.json https://localhost/api/v1/workspaces)
+          echo "status $code"; test "$code" != 413
       - name: Backup then restore inside the stack
         run: |
           docker compose exec -T backup backup.sh
           DUMP=$(docker compose exec -T backup sh -c 'ls /backups/db/*.dump | tail -n1' | tr -d '\r')
           SNAP=$(docker compose exec -T backup sh -c 'ls -d /backups/files/2* | tail -n1' | tr -d '\r')
           docker compose stop nginx api
-          docker compose run --rm --no-deps backup restore.sh --yes "$DUMP" "$SNAP"
+          docker compose run --rm --no-deps restore restore.sh --yes "$DUMP" "$SNAP"
           docker compose up -d --wait
       - if: failure()
         run: docker compose logs --no-color | tail -300

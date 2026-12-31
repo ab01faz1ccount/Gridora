@@ -35,7 +35,7 @@ Package layer (internal, `gridora_engine.package`; not yet reachable through `im
   are replaced, dropped parts removed. Zip container metadata (timestamps, compression) is not preserved.
 - Tested with hostile fixtures generated in the tests; LibreOffice opens round-trip output (secondary oracle only).
 
-XLSX import (`import_xlsx`, read-only so far):
+XLSX import (`import_xlsx`; editing and export are described below):
 - Opens through the safe package layer, reads workbook structure (sheets incl. hidden/very hidden,
   chart sheets skipped and reported, defined names, 1900/1904 dates), styles (number-format ids,
   date detection) and shared strings (rich text joined to plain text, phonetic runs skipped).
@@ -144,7 +144,7 @@ Dev: `pip install -e contracts/python -e "packages/engine[dev]"`, then `ruff che
 
 
 ### Formulas (ADR-016)
-- Pure-Python parser/evaluator (`gridora_engine.formula`) and dependency-graph calculator (`gridora_engine.calc`). About 400 functions; unknown ones give `#NAME?` when typed and keep their saved result when imported (reported).
+- Pure-Python parser/evaluator (`gridora_engine.formula`) and dependency-graph calculator (`gridora_engine.calc`). 456 functions; unknown ones give `#NAME?` when typed and keep their saved result when imported (reported).
 - `Engine.apply_cell_edits` recalculates dependents (same and other sheets) and returns them in the delta; `Engine.recalculate` does a full recalculation. Cycles keep their cached value. `TODAY/NOW/RAND/RANDBETWEEN/INDIRECT/OFFSET` recalculate every time (`engine.now` is a test hook).
 - **Calendar:** `create_engine({"calendar": "jalali"})` is the default; `gregorian` and `hijri` are available, and `Engine.set_calendar(handle, mode)` switches and recalculates. `Engine.detect_date_columns(handle, sheet_id)` returns date columns (`kind`: `serial` or `text`, `calendar`, counts). Explicit functions `JYEAR/JMONTH/JDAY/JDATE`, `HYEAR/HMONTH/HDAY/HDATE` ignore the mode.
 - **Comparison and criteria use Excel's 15 significant digits:** `0.1+0.2=0.3` is TRUE, and `COUNTIF/SUMIF/MATCH/VLOOKUP/XLOOKUP` agree with the `=` operator on the same pair (one helper, `values.same_15_digits`).
@@ -192,7 +192,7 @@ Dev: `pip install -e contracts/python -e "packages/engine[dev]"`, then `ruff che
 - All versions of one table must live in one directory (resolver contract); there is no compaction API yet (the index supports `compacted`, nothing writes it except pipeline rollback). Concurrent writers to the same table are detected (`version_conflict`) but not locked.
 
 **Pipelines and Tools**
-- `join` (needs `extra_targets`) cannot be a pipeline step: `PipelineStep` has no such field (decision: stays out of v1).
+- `join` needs a second table: `PipelineStep.extra_targets` carries it in a pipeline.
 - `range` Tool inputs are accepted by no v1 parameter; `validate_tool` cannot know columns created by earlier steps (it checks the first step's literal columns when given a context).
 - Between steps the planned frames are handed over in memory (default; `pipeline_handoff=False` or a frame set above `handoff_max_bytes`, 512 MB, falls back to re-reading). Results, deltas, per-step undo and rollback are identical either way (tests run every pipeline both ways). All steps of a sheet pipeline must agree on `has_header`.
 - Rolling back a sheet step writes the `before` values back; a formula removed by a *confirmed* `convert_to_values` step cannot be restored that way. If a rollback is incomplete the result says `rollback_incomplete`.
@@ -427,7 +427,7 @@ through the `@contracts` alias (never copied).
 - **Accessibility basics**: labelled form fields, `role=alert` errors, modal dialogs with focus trap,
   Escape to close and focus restored to the opener.
 - **Stub badge**: shown only when the server reports `X-Gridora-Engine/Dataops: stub`.
-- `vite build` succeeds (~86 kB gzip JS).
+- `vite build` succeeds (about 305 kB gzip JS, plus about 129 kB for the 3D charts).
 
 #### Grid
 - Route `/workbooks/<id>`: sheet tabs and a virtualized, DOM-based grid; `src/grid/`.
@@ -554,7 +554,7 @@ Measured limits and timings: [`../docs/LIMITS.md`](../docs/LIMITS.md).
 ### What is here
 | Piece | Notes |
 |---|---|
-| `docker-compose.yml` | 4 services. Only nginx is on the `edge` network; `api`, `postgres`, `backup` are on an `internal: true` network, so they cannot reach the outside. Non-root, `cap_drop: ALL`, `no-new-privileges`, read-only root filesystems (+ `/tmp` tmpfs). No port except nginx's is published. Compose refuses to start without `POSTGRES_PASSWORD`. |
+| `docker-compose.yml` | 4 services (+ `restore`, only for a restore; `docker-compose.price-links.yml` is the opt-in outbound network). Only nginx is on the `edge` network; `api`, `postgres`, `backup` are on an `internal: true` network, so they cannot reach the outside. Non-root, `cap_drop: ALL`, `no-new-privileges`, read-only root filesystems (+ `/tmp` tmpfs). No port except nginx's is published. Compose refuses to start without `POSTGRES_PASSWORD`. |
 | `api.Dockerfile` | Multi-stage, installs `packages/engine` and `packages/dataops` next to the API (the real engine needs them; `polars` is in the lock), runtime dependencies from `apps/api/requirements.runtime.lock` (no dev tools), uid 10001. Entry point runs `alembic upgrade head` (serialized by a Postgres advisory lock), then **one** uvicorn worker. |
 | `web.Dockerfile` | Builds the web bundle, serves it with non-root `nginx-unprivileged` (8080/8443 inside, mapped to 80/443). |
 | `nginx/` | TLS 1.2/1.3; HTTP→HTTPS 308; strict CSP and other security headers on the static app (CSP: `default-src 'self'`, no inline script or style); `/api/` proxy with HSTS; login throttle (10/min per IP, second layer); uploads up to 101 MiB **streamed** (`proxy_request_buffering off`); `413`/`429`/`5xx` generated by nginx use the API's JSON error envelope; `X-Request-ID` and `X-Real-IP` are set by nginx and overwrite anything the client sent. |

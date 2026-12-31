@@ -19,7 +19,7 @@ Self-hosted, no outbound data flows, least privilege, all uploads hostile.
 **Untrusted parsing (XLSX/CSV):**
 - Upload size cap; decompressed-size and compression-ratio caps; entry-count cap; reject path traversal in zip entries.
 - XML parsed with external entities and DTDs disabled (e.g. defusedxml-class behavior in Python; equivalent in any native code).
-- Sheet dimension and cell-count caps; timeouts; imports run in a job with memory limits.
+- Sheet dimension and cell-count caps; timeouts; imports run in a job. There is **no per-import memory limit yet** (see below); the API container as a whole is capped (`API_MEM_LIMIT`).
 - v1 (Phase 3): import runs in a worker thread with the engine's budgeted limits and a timeout. OS-level isolation (separate process with RLIMIT) is a **Phase 4** target because a `WorkbookHandle` cannot cross processes; it requires an engine snapshot format (ADR-011). Until then this is a documented limitation.
 - VBA/macros and embedded objects are preserved as opaque data and **never executed**.
 
@@ -27,9 +27,9 @@ Self-hosted, no outbound data flows, least privilege, all uploads hostile.
 
 **Transport:** TLS at Nginx (internal CA or provided certificates); security headers; strict CSP for the web app.
 
-**API hygiene:** schema validation on all input; consistent error envelope without stack traces; request IDs; audit log of logins, uploads, deletes, exports.
+**API hygiene:** schema validation on all input; consistent error envelope without stack traces; request IDs; audit log of sign-ins, sign-outs, sign-ups, password changes, workspace changes, uploads, renames and deletes. Exports, downloads and share links are **not** audited yet.
 
-**Supply chain:** pinned lockfiles, license check in CI, dependency review recorded in DECISIONS.md.
+**Supply chain:** pinned lockfiles, a license and vulnerability report in CI (it does **not** fail the build), dependency review recorded in DECISIONS.md.
 
 **Backups:** encrypted at rest if the host provides disk encryption; backup access limited to admins.
 

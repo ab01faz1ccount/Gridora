@@ -87,5 +87,5 @@ One API process; open workbooks are held in memory, so the server does not scale
 | Browser says the connection is not private | self-signed certificate; install a real one (TLS.md) |
 | Sign-in loops back to the sign-in page | you opened the site over plain HTTP; use HTTPS |
 | Upload fails with 413 | file larger than 100 MiB |
-| "Too many requests" at sign-in | the login throttle (10 attempts a minute per address); wait a minute |
+| "Too many requests" at sign-in | the login throttle: nginx allows 10 attempts a minute per address, and the server blocks after 5 failures per user or 30 per address within 15 minutes; wait |
 | A user forgot the password | `reset-password` (section 3) |

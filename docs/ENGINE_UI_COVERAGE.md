@@ -28,7 +28,6 @@
 | مالی | 10 | 10 | FV IPMT IRR NPER NPV PMT PPMT PV … |
 | LET / LAMBDA | 8 | 8 | BYCOL BYROW LAMBDA LET MAKEARRAY MAP REDUCE SCAN … |
 
-در حال حاضر فقط جمع خودکار (SUM, AVERAGE, COUNT, MAX, MIN) رابط دارد. هیچ انتخابگر تابع، راهنما یا تکمیل خودکار وجود ندارد.
 
 ## ۲. عملیات dataops
 
