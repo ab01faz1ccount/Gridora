@@ -5,15 +5,19 @@ from __future__ import annotations
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Request
+from gridora_contracts.models import HistoryEntry
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.envelope import Envelope, ok
 from ...core.errors import DomainError
+from ...db.models import WorkbookRow
+from ...db.repos.owned import get_owned
 from ...db.session import get_db
 from ...services import history as history_service
 from ...services import workbooks as wb_service
 from ...services.auth import AuthContext
+from ...services.page_items import check_rev, rev_of
 from ..deps import auth
 
 router = APIRouter(tags=["text-boxes"])
@@ -40,6 +44,10 @@ class TextBox(BaseModel):
 
 class TextBoxes(BaseModel):
     boxes: list[TextBox] = Field(max_length=MAX_BOXES)
+    rev: str | None = None  # sent back: the list as it is on the server now
+    base_rev: str | None = None  # received: the rev this save was made from
+    base_seq: int | None = None  # received: the history head the client has seen
+    history_entry: HistoryEntry | None = None  # sent back: the entry this save made
 
 
 def _mine(raw: list[dict[str, Any]], sheet_id: str) -> list[TextBox]:
@@ -50,8 +58,20 @@ def _mine(raw: list[dict[str, Any]], sheet_id: str) -> list[TextBox]:
     ]
 
 
-async def _row(request: Request, ctx: AuthContext, db: AsyncSession, id: str, sheet_id: str) -> Any:
-    row = await history_service.lock_workbook(db, ctx.user.id, id)
+async def _row(
+    request: Request,
+    ctx: AuthContext,
+    db: AsyncSession,
+    id: str,
+    sheet_id: str,
+    *,
+    lock: bool = True,
+) -> Any:
+    row = (
+        await history_service.lock_workbook(db, ctx.user.id, id)
+        if lock
+        else await get_owned(db, WorkbookRow, ctx.user.id, id)  # reading blocks nobody
+    )
     if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
         raise DomainError("not_found")
     return row
@@ -61,11 +81,9 @@ async def _row(request: Request, ctx: AuthContext, db: AsyncSession, id: str, sh
 async def list_boxes(
     id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
 ) -> Envelope[TextBoxes]:
-    row = await _row(request, ctx, db, id, sheet_id)
-    return ok(
-        request,
-        TextBoxes(boxes=_mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)),
-    )
+    row = await _row(request, ctx, db, id, sheet_id, lock=False)
+    items = _mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)
+    return ok(request, TextBoxes(boxes=items, rev=rev_of(items)))
 
 
 @router.put("/workbooks/{id}/sheets/{sheet_id}/text-boxes", response_model=Envelope[TextBoxes])
@@ -74,13 +92,17 @@ async def put_boxes(
 ) -> Envelope[TextBoxes]:
     """Replace the sheet's text boxes. They are part of the page, not of the cell history."""
     row = await _row(request, ctx, db, id, sheet_id)
-    others = [
-        x
-        for x in cast("list[dict[str, Any]]", row.meta_json.get(KEY, []))
-        if x["sheet_id"] != sheet_id
-    ]
-    meta = dict(row.meta_json)
-    meta[KEY] = [*others, *({**b.model_dump(), "sheet_id": sheet_id} for b in body.boxes)]
-    row.meta_json = meta
+    check_rev(
+        body.base_rev, _mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)
+    )
+    entry = await history_service.apply_page_items(
+        db,
+        request.app.state.copies,
+        row,
+        sheet_id,
+        "text_boxes",
+        [x.model_dump() for x in body.boxes],
+        body.base_seq,
+    )
     await db.commit()
-    return ok(request, body)
+    return ok(request, TextBoxes(boxes=body.boxes, rev=rev_of(body.boxes), history_entry=entry))

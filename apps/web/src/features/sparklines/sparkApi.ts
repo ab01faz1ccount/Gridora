@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "@/api/client";
+import type { WorkbookEditor } from "@/grid/editing";
+import { useListSaver } from "@/features/workbook/listSaver";
 
 export type SparkKind = "line" | "column" | "winloss";
 
@@ -20,15 +22,17 @@ export const newSparkline = (s: Omit<Sparkline, "id">): Sparkline => ({
   ...s, id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
 });
 
-export function useSparklines(wb: string, sheet: string): { items: Sparkline[]; save: (next: Sparkline[]) => Promise<void> } {
+export function useSparklines(editor: WorkbookEditor, sheet: string): { items: Sparkline[]; save: (next: Sparkline[]) => Promise<void> } {
   const qc = useQueryClient();
+  const wb = editor.workbookId;
   const key = ["sparklines", wb, sheet];
   const q = useQuery({ queryKey: key, retry: false, queryFn: () => api.get<{ sparklines: Sparkline[] }>(path(wb, sheet)) });
+  const put = useListSaver(editor, key, path(wb, sheet), "sparklines");
   const save = useCallback(async (next: Sparkline[]) => {
-    await api.put(path(wb, sheet), { sparklines: next });
-    qc.setQueryData(key, { sparklines: next });
+    await put(next);
+    qc.setQueryData<object>(key, (old) => ({ ...old, sparklines: next }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, wb, sheet]);
+  }, [qc, wb, sheet, put]);
   return { items: q.data?.sparklines ?? [], save };
 }
 

@@ -159,7 +159,9 @@ async def delete_workspace(
 @router.get("/workspaces/{id}/files", response_model=Envelope[list[FileRecord]])
 async def list_files(id: str, request: Request, ctx: Ctx, db: Db) -> Envelope[list[FileRecord]]:
     w = await get_owned(db, Workspace, ctx.user.id, id)
-    rows = await list_owned(db, StoredFile, ctx.user.id, StoredFile.workspace_id == w.id)
+    rows = await list_owned(
+        db, StoredFile, ctx.user.id, StoredFile.workspace_id == w.id, limit=100_000
+    )
     return ok(request, [file_out(f) for f in rows])
 
 

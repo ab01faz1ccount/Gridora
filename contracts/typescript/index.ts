@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.28.0";
+export const CONTRACT_VERSION = "0.29.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -139,12 +139,19 @@ export interface ConditionalLook { sheet_id: string; row0: number; col0: number;
 export interface ValidationList { sheet_id: string; validations: Validation[] }
 export interface SetValidationRequest { base_seq: number; range: Range; validation?: Validation | null }
 
+/** v0.29.0: shapes and pictures, text boxes or sparklines changed; applied by the API, never by an engine. */
+export interface PageItemsDelta {
+  kind: "page_items"; sheet_id: string; what: "shapes" | "text_boxes" | "sparklines";
+  removed: [number, Record<string, unknown>][]; added: [number, Record<string, unknown>][];
+  changed: { id: string; before: Record<string, unknown>; after: Record<string, unknown> }[];
+}
 export type Delta =
   | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[]; styles?: StyleInfo[]; merges_removed?: [number, number, number, number][]; merges_added?: [number, number, number, number][]; arrays_removed?: [number, number, number, number][] }
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
   | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }
-  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats" | "row_heights"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[]; rh_before?: Record<number, number>; rh_after?: Record<number, number> };
+  | { kind: "sheet_meta"; sheet_id: string; what: "validations" | "conditional_formats" | "row_heights"; before: Validation[]; after: Validation[]; cf_before?: ConditionalFormat[]; cf_after?: ConditionalFormat[]; rh_before?: Record<number, number>; rh_after?: Record<number, number> }
+  | PageItemsDelta;
 
 export interface OperationResult {
   status: "ok" | "error"; affected: { cells?: number; rows?: number };

@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.errors import DomainError
-from ..db.models import ShareLinkRow, WorkbookRow
+from ..db.models import ShareLinkRow, User, WorkbookRow
 
 MAX_LINKS_PER_WORKBOOK = 20
 
@@ -114,5 +114,8 @@ async def resolve(db: AsyncSession, token: str) -> WorkbookRow:
         raise DomainError("not_found")
     wb = await db.get(WorkbookRow, link.document_id)
     if wb is None:
+        raise DomainError("not_found")
+    owner = await db.get(User, wb.owner_id)
+    if owner is None or not owner.is_active:  # a disabled account shares nothing
         raise DomainError("not_found")
     return wb

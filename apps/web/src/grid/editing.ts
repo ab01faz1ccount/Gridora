@@ -86,6 +86,53 @@ export class WorkbookEditor {
     private readonly onChanged: () => void = () => {},
   ) {}
 
+  /** Set by the page: the lists laid over sheets (shapes, text boxes, sparklines) may have changed on the server. */
+  private listsChanged: () => void = () => {};
+  watchLists(fn: () => void): void {
+    this.listsChanged = fn;
+  }
+
+  /** Saves that wait a moment for the user to finish (dragging, typing); undo sends them first. */
+  private readonly waiting = new Map<string, { timer: ReturnType<typeof setTimeout>; run: () => void }>();
+  defer(key: string, ms: number, run: () => void): void {
+    clearTimeout(this.waiting.get(key)?.timer);
+    const fire = () => {
+      this.waiting.delete(key);
+      run();
+    };
+    this.waiting.set(key, { timer: setTimeout(fire, ms), run: fire });
+  }
+  flush(): void {
+    [...this.waiting.values()].forEach((w) => {
+      clearTimeout(w.timer);
+      w.run();
+    });
+  }
+
+  /**
+   * Saves a list that lies over a sheet. In the same queue as cell edits, because it makes a history
+   * entry too. `done` runs before the next queued request starts.
+   */
+  saveList<T extends { history_entry?: HistoryEntry | null }>(
+    path: string, body: (baseSeq: number) => unknown, done: (res: T) => void,
+  ): Promise<void> {
+    return this.enqueue(async () => {
+      try {
+        await this.load();
+        const res = await api.put<T>(path, body(headOf(this.history)));
+        done(res);
+        if (res?.history_entry) {
+          this.history = afterEdit(this.history, res.history_entry.seq);
+          this.publish();
+          this.onChanged();
+        }
+      } catch (e) {
+        await this.resync(e);
+        throw e;
+      }
+    });
+  }
+
   /** Set by the page: told which cells a successful edit wrote (pivots refresh when their source changes). */
   private edited: ((sheetId: string, edits: readonly CellEdit[]) => void) | null = null;
   watchEdits(fn: ((sheetId: string, edits: readonly CellEdit[]) => void) | null): void {
@@ -180,6 +227,7 @@ export class WorkbookEditor {
       if (e.code === "version_conflict") this.conflict = true; // shown as a banner until dismissed
       this.loaded = null;
       this.caches.refreshAll();
+      this.listsChanged();
       try {
         await this.load();
       } catch {
@@ -241,6 +289,7 @@ export class WorkbookEditor {
   }
 
   private step(kind: "undo" | "redo"): Promise<void> {
+    this.flush(); // what was just dragged or typed is saved first, so it is what gets undone
     return this.enqueue(async () => {
       try {
         await this.load();
@@ -250,7 +299,8 @@ export class WorkbookEditor {
         });
         const seq = res.history_entry.seq;
         this.history = kind === "undo" ? afterUndo(this.history, seq) : afterRedo(this.history, seq);
-        this.apply(res);
+        if (res.history_entry.delta.kind === "page_items") this.listsChanged(); // no cell moved
+        else this.apply(res);
         this.onChanged();
       } catch (e) {
         await this.resync(e);
@@ -368,6 +418,7 @@ export class WorkbookEditor {
   }
 
   dispose(): void {
+    this.flush(); // leaving the page must not lose the last drag
     this.caches.dispose();
   }
 }

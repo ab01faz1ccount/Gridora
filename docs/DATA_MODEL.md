@@ -108,6 +108,7 @@ HistoryEntry { id, document_id, seq, operation: Operation, delta: Delta,
 Delta = { kind:"cell_patch", sheet_id, before: Cell[], after: Cell[] }       // sheet edits; includes recalculated dependents
       | { kind:"table_version", table_id, from_version, to_version }          // table edits; from_version 0 = "table was created"
       | { kind:"sheet_structure", ... }                                        // insert/delete/rename; defined by engine
+      | { kind:"page_items", sheet_id, what, removed, added, changed }        // shapes, text boxes, sparklines: only the items that differ
 ```
 Undo applies the inverse; redo re-applies. A new operation after an undo truncates the redo tail. History is per document, capped at 5,000 entries. At the cap the oldest entries that are already part of the saved file are dropped; only when all 5,000 are unsaved is a new edit refused (`history.full`), and saving makes room. Compaction into snapshots is not implemented.
 

@@ -26,11 +26,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from ..core.errors import DomainError
-from ..db.models import DataTableRow, StoredFile, WorkbookRow
+from ..db.models import DataTableRow, StoredFile, User, WorkbookRow
 from ..db.repos.owned import get_owned
 from ..storage.atomic import move_into_place
 from ..storage.layout import StorageLayout
 from . import history as history_service
+from . import quotas
 from . import sheet_list as sheet_list_service
 from . import tables as table_service
 from . import workbooks as wb_service
@@ -68,6 +69,13 @@ def _add_page_objects(row: WorkbookRow, path: Path) -> None:
     add_extras(path, list(per.values()))
 
 
+async def _room_for(db: AsyncSession, st: Any, owner_id: uuid.UUID, size: int) -> None:
+    """Saved versions and exports count against the account's storage, like uploads."""
+    user = await db.get(User, owner_id)
+    if user is not None:
+        await quotas.check_storage(db, st.settings, user, size)
+
+
 async def _write(
     db: AsyncSession,
     st: Any,
@@ -100,6 +108,7 @@ async def _write(
                 entry, st.services.engine.export_csv, entry.handle, entry.to_engine(sheet_id), tmp
             )
         digest, size = _sha256(tmp)
+        await _room_for(db, st, row.owner_id, size)
         file_id = uuid.uuid4()
         key = layout.file_key(row.owner_id, kind, file_id, fmt)
         move_into_place(tmp, layout.resolve_key(key))
@@ -208,6 +217,7 @@ async def run_table_export(
         try:
             neutralized = await table_service.run_blocking(_write_table_csv, store, row, cols, tmp)
             digest, size = _sha256(tmp)
+            await _room_for(db, st, row.owner_id, size)
             file_id = uuid.uuid4()
             key = layout.file_key(row.owner_id, "export", file_id, "csv")
             move_into_place(tmp, layout.resolve_key(key))

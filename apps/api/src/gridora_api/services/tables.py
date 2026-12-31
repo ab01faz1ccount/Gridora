@@ -33,11 +33,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from ..core.errors import DomainError
-from ..db.models import DataTableRow, Document, WorkbookRow
+from ..db.models import DataTableRow, Document, User, WorkbookRow
 from ..db.repos.owned import get_owned
 from ..storage.layout import StorageLayout
 from . import history as history_service
 from . import operations as ops_service
+from . import quotas
 from . import workbooks as wb_service
 
 MAX_ROWS_PER_CREATE = 10_000
@@ -135,11 +136,20 @@ async def _stage(
     return row
 
 
+async def require_room(db: AsyncSession, st: Any, owner_id: uuid.UUID) -> None:
+    """Called after the store wrote and before commit: over the limit, the caller's cleanup
+    removes the new files."""
+    user = await db.get(User, owner_id)
+    if user is not None:
+        await quotas.check_storage(db, st.settings, user, 0)
+
+
 async def _register(
     db: AsyncSession, st: Any, owner_id: uuid.UUID, workspace_id: uuid.UUID, dt: DataTable
 ) -> DataTableRow:
     """Record a table the store just created. If the database refuses, the files are removed."""
     try:
+        await require_room(db, st, owner_id)
         row = await _stage(db, owner_id, workspace_id, dt)
         await db.commit()
     except BaseException:

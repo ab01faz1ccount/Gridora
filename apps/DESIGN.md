@@ -99,7 +99,7 @@ apps/api/
       exec_context.py            # ExecContext implementation (engine-backed)
       stubs/engine_stub.py       # clearly marked STUB
       stubs/executor_stub.py     # clearly marked STUB (executor + minimal table store + catalog)
-    cli.py                       # create-user, reset-password, check-config
+    cli.py                       # create-user, reset-password, list/disable/enable users, check-config
   tests/
 ```
 

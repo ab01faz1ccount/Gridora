@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gridora_contracts.models import Workbook
+from gridora_contracts.models import PageItemsDelta, Workbook
 from gridora_contracts.protocols import WorkbookEngine, WorkbookHandle
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -134,11 +134,14 @@ async def ensure_open(
     row: WorkbookRow,
     *,
     time_limit: float,
+    visitor: bool = False,
 ) -> Entry:
     """Working copy for a stored workbook, rebuilt after a restart or eviction:
     stored file -> engine import -> sheet-id map (by position) -> replay of the active history."""
     entry = copies.get(str(row.id))
     if entry is not None:
+        if not visitor:
+            copies.claim(str(row.id))
         return entry
     src_id = row.current_file_id or row.file_id
     f = await get_owned(db, StoredFile, row.owner_id, str(src_id))
@@ -159,6 +162,8 @@ async def ensure_open(
             if cal != "jalali" and services.calendar_available:  # a fresh engine starts as jalali
                 services.engine.set_calendar(handle, cal)  # type: ignore[attr-defined]
             for _seq, delta in replay:
+                if isinstance(delta, PageItemsDelta):  # kept in the metadata, already current
+                    continue
                 services.engine.apply_delta(
                     handle, history_service.delta_with_sheet(delta, sheet_map), inverse=False
                 )
@@ -174,7 +179,7 @@ async def ensure_open(
         return handle, wb, sheet_map
 
     try:
-        return await asyncio.wait_for(copies.load(str(row.id), loader), time_limit)
+        return await asyncio.wait_for(copies.load(str(row.id), loader, visitor), time_limit)
     except TimeoutError:
         raise DomainError("import_failed", "Opening the workbook took too long.") from None
 

@@ -1,9 +1,9 @@
 # Gridora production stack: nginx (TLS + static + reverse proxy), api, postgres, backup.
 # Run from this folder:  cp .env.example .env  (edit it)  &&  docker compose up -d --build
 #
-# Networks: only nginx touches the outside. `backend` is `internal: true`, so api, postgres and
-# backup have NO route out (nothing is needed at runtime: no CDN, no telemetry, no update checks).
-# The one feature that needs the internet, "price from a link", is opt-in: docker-compose.price-links.yml.
+# Networks: only nginx accepts connections from outside. `backend` is `internal: true`, so postgres and
+# backup have NO route out. The api also joins `egress`, for one feature: "price from a link"
+# (set GRIDORA_PRICE_LINKS=false in .env to turn it off).
 name: gridora
 
 # Container logs are capped, otherwise they grow until the disk is full.
@@ -52,13 +52,18 @@ services:
       GRIDORA_DATAOPS: ${GRIDORA_DATAOPS:-real}
       # open workbooks are kept in memory: lower this on a small server
       GRIDORA_MAX_OPEN_WORKBOOKS: ${GRIDORA_MAX_OPEN_WORKBOOKS:-8}
-      # private networks a price link may resolve to, besides the public internet (none by default)
-      GRIDORA_PRICE_ALLOW_NETS: ${GRIDORA_PRICE_ALLOW_NETS:-}
+      GRIDORA_PRICE_LINKS: ${GRIDORA_PRICE_LINKS:-true}
+      # besides the public internet, a price link may resolve to these: 198.18.0.0/15 is where VPN and
+      # sanction-bypass DNS tools put real sites
+      GRIDORA_PRICE_ALLOW_NETS: ${GRIDORA_PRICE_ALLOW_NETS:-198.18.0.0/15}
+      # an HTTP proxy for price pages, if the server needs one (http://host.docker.internal:PORT)
+      GRIDORA_PRICE_PROXY: ${GRIDORA_PRICE_PROXY:-}
       GRIDORA_BOOTSTRAP_ADMIN_USERNAME: ${GRIDORA_BOOTSTRAP_ADMIN_USERNAME:-}
       GRIDORA_BOOTSTRAP_ADMIN_PASSWORD: ${GRIDORA_BOOTSTRAP_ADMIN_PASSWORD:-}
     volumes:
       - dataroot:/data
-    networks: [backend]
+    networks: [backend, egress]
+    extra_hosts: ["host.docker.internal:host-gateway"]
     read_only: true
     tmpfs: ["/tmp"]
     cap_drop: [ALL]
@@ -154,6 +159,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
 networks:
+  egress: {}
   edge: {}
   backend:
     internal: true

@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { api } from "@/api/client";
+import type { WorkbookEditor } from "@/grid/editing";
+import { useListSaver } from "@/features/workbook/listSaver";
 
 export type ShapeKind = "rect" | "ellipse" | "line" | "arrow" | "picture";
 
@@ -36,22 +38,19 @@ export const newShape = (kind: ShapeKind, r: number, c: number, data = "", size?
   fill: kind === "rect" || kind === "ellipse" ? "#dbeafe" : "none", stroke: "#1a5fb4", width: 2, data,
 });
 
-export function useShapes(wb: string, sheet: string): { shapes: Shape[]; save: (next: Shape[]) => Promise<void> } {
+export function useShapes(editor: WorkbookEditor, sheet: string): { shapes: Shape[]; save: (next: Shape[]) => Promise<void> } {
   const qc = useQueryClient();
+  const wb = editor.workbookId;
   const key = ["shapes", wb, sheet];
   const q = useQuery({ queryKey: key, retry: false, queryFn: () => api.get<{ shapes: Shape[] }>(path(wb, sheet)) });
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const put = useListSaver(editor, key, path(wb, sheet), "shapes");
   const save = useCallback(async (next: Shape[]) => {
     const list = next.map(fit);
-    qc.setQueryData(key, { shapes: list });
-    clearTimeout(timer.current);
-    await new Promise<void>((resolve, reject) => {
-      timer.current = setTimeout(() => {
-        api.put(path(wb, sheet), { shapes: list }).then(() => resolve(), (e: unknown) => { qc.invalidateQueries({ queryKey: key }); reject(e); });
-      }, 400);
-    }).catch(() => undefined);
+    qc.setQueryData<object>(key, (old) => ({ ...old, shapes: list }));
+    await new Promise<void>((resolve) => {
+      editor.defer(`shapes:${sheet}`, 400, () => void put(list).catch(() => undefined).then(resolve));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, wb, sheet]);
+  }, [qc, editor, sheet, put]);
   return { shapes: q.data?.shapes ?? [], save };
 }

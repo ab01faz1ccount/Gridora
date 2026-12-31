@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import httpx
 import pytest
 from fastapi import FastAPI
@@ -9,6 +11,7 @@ from fastapi import FastAPI
 from gridora_api.services.price_scrape import (
     PriceError,
     check_url,
+    fetch_html,
     find_price,
     parse_amount,
     to_rial,
@@ -176,3 +179,83 @@ def test_fake_address_needs_the_operators_allow_list(monkeypatch: pytest.MonkeyP
     assert check_url("https://www.example.com/p").startswith("https://")
     with pytest.raises(PriceError):  # loopback is never allowed unless listed
         check_url("http://127.0.0.1/")
+
+
+def _public_dns(monkeypatch: pytest.MonkeyPatch, *ips: str) -> None:
+    import socket
+
+    from gridora_api.services import price_scrape
+
+    found = [(socket.AF_INET, 0, 0, "", (ip, 0)) for ip in ips]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: found)
+    monkeypatch.setattr(price_scrape, "BACKOFF_S", (0.0,))
+    monkeypatch.delenv("GRIDORA_PRICE_PROXY", raising=False)
+
+
+def _fetch(handler: object, url: str = "https://shop.example/a", **kw: float) -> str:
+    async def go() -> str:
+        transport = httpx.MockTransport(handler)  # type: ignore[arg-type]
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await fetch_html(url, client, **kw)
+
+    return asyncio.run(go())
+
+
+def test_the_checked_address_is_the_one_connected_to(monkeypatch: pytest.MonkeyPatch) -> None:
+    _public_dns(monkeypatch, "93.184.216.34")
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, text="page")
+
+    assert _fetch(handler) == "page"
+    assert seen[0].url.host == "93.184.216.34"
+    assert seen[0].headers["host"] == "shop.example"
+    assert seen[0].extensions["sni_hostname"] == "shop.example"
+
+
+def test_a_bad_line_is_retried_on_the_next_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    _public_dns(monkeypatch, "93.184.216.34", "93.184.216.35")
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.host)
+        if len(seen) == 1:
+            raise httpx.ConnectError("dropped", request=request)
+        if len(seen) == 2:
+            return httpx.Response(503)
+        return httpx.Response(200, text="page")
+
+    assert _fetch(handler) == "page"
+    assert seen[:2] == ["93.184.216.34", "93.184.216.35"] and len(seen) == 3
+
+
+def test_giving_up_says_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    _public_dns(monkeypatch, "93.184.216.34")
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    with pytest.raises(PriceError) as e:
+        _fetch(down)
+    assert e.value.code == "price.unreachable"
+
+    async def hangs(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(5)
+        return httpx.Response(200)
+
+    with pytest.raises(PriceError) as e:
+        _fetch(hangs, budget=0.05)
+    assert e.value.code == "price.timeout"
+
+
+def test_a_redirect_into_the_servers_network_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    _public_dns(monkeypatch, "93.184.216.34")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(302, headers={"location": "http://127.0.0.1/secret"})
+
+    with pytest.raises(PriceError) as e:
+        _fetch(handler)
+    assert e.value.code == "price.blocked_host"

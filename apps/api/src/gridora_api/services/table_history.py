@@ -169,6 +169,7 @@ async def run_operation(st: Any, owner_id: uuid.UUID, table_id: str, req: Operat
             db.add(h)
             row.current_version = delta.to_version
             row.meta_json = _meta_at(row, dt)
+            await table_service.require_room(db, st, owner_id)
             await db.commit()
         except BaseException:
             await db.rollback()
@@ -318,6 +319,7 @@ async def run_tool(
                 )
                 await table_service._stage(db, owner_id, row.workspace_id, new_dt)
                 result_ref = str(uuid.UUID(created.table_id))
+            await table_service.require_room(db, st, owner_id)
             await db.commit()
         except BaseException:
             await db.rollback()
