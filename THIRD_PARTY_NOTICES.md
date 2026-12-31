@@ -42,6 +42,7 @@ Licenses below are the upstream licenses. **They have not yet been machine-verif
 | React, react-dom | web | MIT | |
 | @tanstack/react-query | web | MIT | |
 | zustand | web | MIT | |
+| three | web | MIT | 3D charts (checked against the installed package metadata on 2026-12-31) |
 | Vazirmatn font | web | SIL OFL 1.1 | Bundled with its license at `apps/web/public/fonts/OFL.txt`; the font must not be sold on its own |
 | Vite, Vitest, TypeScript, ESLint, Testing Library, jsdom | web (dev) | MIT / Apache-2.0 / BSD | dev-only, not shipped |
 | pytest, ruff, mypy, jsonschema | all Python (dev) | MIT | dev-only |

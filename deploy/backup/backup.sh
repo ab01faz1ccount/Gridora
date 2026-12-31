@@ -3,15 +3,26 @@
 # Order: DATABASE FIRST, then files. Stored files are immutable and only ever added (deletes are
 # user-requested), so every file the dump references is in the snapshot unless it was deleted in
 # the seconds between the two steps; restore.sh reports any such file instead of hiding it.
+# On success the stamp is written to LAST_SUCCESS (the container healthcheck reads its age).
 set -eu
 DATA_DIR="${DATA_DIR:-/data}"
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DB_DIR="$BACKUP_DIR/db"; FILES_DIR="$BACKUP_DIR/files"
-mkdir -p "$DB_DIR" "$FILES_DIR"
 
 log() { echo "$(date -u +%FT%TZ) backup: $*"; }
+
+mkdir -p "$DB_DIR" "$FILES_DIR"
+
+# One backup at a time: a manual run during the daily one would otherwise remove its .partial files.
+exec 9>"$BACKUP_DIR/.lock"
+flock -n 9 || { echo "another backup is already running" >&2; exit 5; }
+
+# Leftovers of an interrupted run: never usable, and they take disk space.
+rm -rf "$DB_DIR"/*.partial "$FILES_DIR"/*.partial
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+while [ -e "$FILES_DIR/$STAMP" ]; do sleep 1; STAMP="$(date -u +%Y%m%dT%H%M%SZ)"; done
 
 DUMP="$DB_DIR/gridora-$STAMP.dump"
 log "dumping database to $(basename "$DUMP")"
@@ -37,9 +48,16 @@ mv "$SNAP.partial" "$SNAP"
   } > "MANIFEST-$STAMP.txt"
 )
 
-# Retention: remove whole backups older than KEEP_DAYS (never the newest one).
+# Retention: remove whole backups older than KEEP_DAYS. The age comes from the STAMP IN THE NAME, never
+# from modification times: `rsync -a` gives a snapshot folder the mtime of the data folder, which can be
+# months old, and pruning by mtime then deleted recent snapshots.
 log "pruning backups older than $KEEP_DAYS days"
-find "$DB_DIR" -name 'gridora-*.dump' -mtime +"$KEEP_DAYS" ! -newer "$DUMP" -delete
-find "$FILES_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" ! -name "$STAMP" -exec rm -rf {} +
-find "$BACKUP_DIR" -maxdepth 1 -name 'MANIFEST-*.txt' -mtime +"$KEEP_DAYS" -delete
+CUTOFF="$(date -u -d "@$(($(date +%s) - KEEP_DAYS * 86400))" +%Y%m%dT%H%M%SZ)"
+for path in "$DB_DIR"/gridora-*.dump "$FILES_DIR"/* "$BACKUP_DIR"/MANIFEST-*.txt; do
+  [ -e "$path" ] || continue
+  old="$(basename "$path" | sed -n 's/.*\([0-9]\{8\}T[0-9]\{6\}Z\).*/\1/p')"
+  [ -n "$old" ] && [ "$old" != "$STAMP" ] && [ "$old" \< "$CUTOFF" ] && rm -rf "$path"
+done
+
+echo "$STAMP" > "$BACKUP_DIR/LAST_SUCCESS"
 log "done: $STAMP"

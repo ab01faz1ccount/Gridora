@@ -25,10 +25,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - run: pip install -e ../../contracts/python -e ".[dev]" psycopg2-binary
+      - run: pip install -c requirements.runtime.lock -e ../../contracts/python -e ".[dev]" psycopg2-binary
+      # Versions of what ships (the image installs this lock file); only the test tools float.
       # The "real" variants of the end-to-end tests need the real engine and dataops: without these
       # packages they are skipped and the integration is not tested at all.
-      - run: pip install -e ../../packages/engine -e ../../packages/dataops
+      - run: pip install -c requirements.runtime.lock -e ../../packages/engine -e ../../packages/dataops
       - run: ruff check .
       - run: mypy src
       - run: pytest -q

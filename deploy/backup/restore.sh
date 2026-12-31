@@ -1,9 +1,9 @@
 #!/bin/sh
 # Restore a backup made by backup.sh.
 #   docker compose stop api nginx
-#   docker compose run --rm --no-deps backup restore.sh --yes /backups/db/gridora-<stamp>.dump /backups/files/<stamp>
+#   docker compose run --rm --no-deps restore restore.sh --yes /backups/db/gridora-<stamp>.dump /backups/files/<stamp>
 #   docker compose up -d
-# Needs PGHOST/PGUSER/PGPASSWORD/PGDATABASE (set for the backup service). The target database is
+# Needs PGHOST/PGUSER/PGPASSWORD/PGDATABASE (set for the restore service). The target database is
 # REPLACED by the dump. Files are copied in ADDITIVELY (nothing already in /data is deleted).
 set -eu
 [ "${1:-}" = "--yes" ] || { echo "refusing: pass --yes to confirm that the database will be replaced" >&2; exit 2; }
@@ -12,6 +12,11 @@ SNAP="${3:?usage: restore.sh --yes <dump file> <files snapshot dir>}"
 DATA_DIR="${DATA_DIR:-/data}"
 [ -f "$DUMP" ] || { echo "no such dump: $DUMP" >&2; exit 2; }
 [ -d "$SNAP" ] || { echo "no such snapshot: $SNAP" >&2; exit 2; }
+# Checked BEFORE the database is touched: a read-only data folder (the backup service mounts it so) would
+# otherwise fail only after the database had already been replaced.
+probe="$DATA_DIR/.restore-probe.$$"
+( : > "$probe" ) 2>/dev/null || { echo "$DATA_DIR is not writable; run this in the 'restore' service. Nothing was changed." >&2; exit 2; }
+rm -f "$probe"
 
 MAN="$(dirname "$(dirname "$DUMP")")/MANIFEST-$(basename "$DUMP" .dump | sed 's/^gridora-//').txt"
 if [ -f "$MAN" ]; then
@@ -24,7 +29,7 @@ else
 fi
 
 echo "restoring database..."
-pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" "$DUMP"
+pg_restore --single-transaction --clean --if-exists --no-owner --dbname="$PGDATABASE" "$DUMP"
 
 echo "restoring files (additive)..."
 rsync -a "$SNAP"/ "$DATA_DIR"/

@@ -85,7 +85,7 @@ L.append("| دسته | تعداد | رابط دارد | نمونه‌ها |\n|--
 for m, names in sorted(by.items(), key=lambda kv: -len(kv[1])):
     c = sum(1 for n in names if n in UI_FUNCS)
     L.append(f"| {CATS.get(m, m)} | {len(names)} | {c} | {' '.join(sorted(names)[:8])} … |")
-L.append("\nدر حال حاضر فقط جمع خودکار (SUM, AVERAGE, COUNT, MAX, MIN) رابط دارد. هیچ انتخابگر تابع، راهنما یا تکمیل خودکار وجود ندارد.\n")
+L.append("")
 L.append("## ۲. عملیات dataops\n")
 L.append("| عملیات | رابط امروز | راست‌کلیک وابسته به محل |\n|---|---|---|")
 for k, v in OP_UI.items():

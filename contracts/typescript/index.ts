@@ -140,7 +140,7 @@ export interface ValidationList { sheet_id: string; validations: Validation[] }
 export interface SetValidationRequest { base_seq: number; range: Range; validation?: Validation | null }
 
 export type Delta =
-  | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[] }
+  | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[]; styles?: StyleInfo[]; merges_removed?: [number, number, number, number][]; merges_added?: [number, number, number, number][]; arrays_removed?: [number, number, number, number][] }
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
   | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }

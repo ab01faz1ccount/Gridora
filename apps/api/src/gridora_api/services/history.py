@@ -54,9 +54,8 @@ from .working_copies import Entry, WorkingCopies
 
 DELTA = TypeAdapter(Delta)
 MAX_EDITS_PER_REQUEST = 50_000
-MAX_HISTORY_ENTRIES = (
-    5_000  # until saving can compact history (E6/PR 12); bounds DB and replay time
-)
+MAX_HISTORY_ENTRIES = 5_000  # per workbook; bounds DB size and replay time
+HISTORY_TRIM = 500  # how many of the oldest saved entries are dropped when the history is full
 
 
 # ------------------------------------------------------------------ sheet ids ----
@@ -184,16 +183,34 @@ async def commit_or_drop(
 
 
 # ----------------------------------------------------------------------- edit ----
-async def check_capacity(db: AsyncSession, row: WorkbookRow, base_seq: int | None) -> None:
-    """The edit is based on the current history head and the history still has room."""
-    head = await head_seq(db, row.id)
-    check_base(base_seq, head)
+async def ensure_room(db: AsyncSession, row: WorkbookRow) -> None:
+    """Make room for one more entry. At the limit the OLDEST entries that are already part of the
+    saved file are dropped (less undo depth, nothing lost). Only unsaved entries are needed to
+    rebuild the workbook, so the request is refused only when all of them are unsaved; saving then
+    frees the history. The caller's transaction commits or rolls back the trim with the edit."""
     total = (
         await db.execute(
             select(func.count()).select_from(HistoryRow).where(HistoryRow.document_id == row.id)
         )
     ).scalar_one()
-    if total >= MAX_HISTORY_ENTRIES:
+    if total < MAX_HISTORY_ENTRIES:
+        return
+    oldest_saved = (
+        select(HistoryRow.id)
+        .where(
+            HistoryRow.document_id == row.id,
+            HistoryRow.undone.is_(False),
+            HistoryRow.seq <= row.last_saved_seq,
+        )
+        .order_by(HistoryRow.seq)
+        .limit(total - MAX_HISTORY_ENTRIES + max(1, min(HISTORY_TRIM, MAX_HISTORY_ENTRIES // 2)))
+    )
+    dropped = (
+        await db.execute(
+            delete(HistoryRow).where(HistoryRow.id.in_(oldest_saved)).returning(HistoryRow.id)
+        )
+    ).all()
+    if total - len(dropped) >= MAX_HISTORY_ENTRIES:
         raise DomainError(
             "operation_conflict",
             "The undo history is full.",
@@ -201,6 +218,13 @@ async def check_capacity(db: AsyncSession, row: WorkbookRow, base_seq: int | Non
                 ErrorDetail(code="history.full", message="save the workbook to start a new history")
             ],
         )
+
+
+async def check_capacity(db: AsyncSession, row: WorkbookRow, base_seq: int | None) -> None:
+    """The edit is based on the current history head and the history still has room."""
+    head = await head_seq(db, row.id)
+    check_base(base_seq, head)
+    await ensure_room(db, row)
 
 
 async def apply_edits(
@@ -517,19 +541,7 @@ async def apply_structure(
     carries no cells: the client sees a non-cell_patch delta and reloads the sheet."""
     head = await head_seq(db, row.id)
     check_base(req.base_seq, head)
-    total = (
-        await db.execute(
-            select(func.count()).select_from(HistoryRow).where(HistoryRow.document_id == row.id)
-        )
-    ).scalar_one()
-    if total >= MAX_HISTORY_ENTRIES:
-        raise DomainError(
-            "operation_conflict",
-            "The undo history is full.",
-            details=[
-                ErrorDetail(code="history.full", message="save the workbook to start a new history")
-            ],
-        )
+    await ensure_room(db, row)
     change = {
         "type": "axis_shift",
         "sheet_id": entry.to_engine(sheet_id),
@@ -568,19 +580,7 @@ async def apply_sheet_op(
     """Add, rename, show/hide, move or delete a sheet: one history entry, undoable."""
     head = await head_seq(db, row.id)
     check_base(req.base_seq, head)
-    total = (
-        await db.execute(
-            select(func.count()).select_from(HistoryRow).where(HistoryRow.document_id == row.id)
-        )
-    ).scalar_one()
-    if total >= MAX_HISTORY_ENTRIES:
-        raise DomainError(
-            "operation_conflict",
-            "The undo history is full.",
-            details=[
-                ErrorDetail(code="history.full", message="save the workbook to start a new history")
-            ],
-        )
+    await ensure_room(db, row)
     public_ids = {s.id for s in sheet_list_service.sheets_of(row)}
     if req.op != "add" and (req.sheet_id is None or req.sheet_id not in public_ids):
         raise DomainError("not_found")

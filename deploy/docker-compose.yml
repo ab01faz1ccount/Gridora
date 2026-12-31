@@ -3,10 +3,19 @@
 #
 # Networks: only nginx touches the outside. `backend` is `internal: true`, so api, postgres and
 # backup have NO route out (nothing is needed at runtime: no CDN, no telemetry, no update checks).
+# The one feature that needs the internet, "price from a link", is opt-in: docker-compose.price-links.yml.
 name: gridora
+
+# Container logs are capped, otherwise they grow until the disk is full.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
 
 services:
   postgres:
+    logging: *logging
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1g}
+    pids_limit: 256
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -24,6 +33,9 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   api:
+    logging: *logging
+    mem_limit: ${API_MEM_LIMIT:-4g}
+    pids_limit: 256
     build:
       context: ..
       dockerfile: deploy/api.Dockerfile
@@ -38,8 +50,10 @@ services:
       GRIDORA_TRUST_PROXY_HEADERS: "true"   # the only client of this container is our nginx
       GRIDORA_ENGINE: ${GRIDORA_ENGINE:-real}
       GRIDORA_DATAOPS: ${GRIDORA_DATAOPS:-real}
-      # networks a price link may resolve to besides the public internet; 198.18.0.0/15 is where VPN / sanction-bypass DNS puts real sites
-      GRIDORA_PRICE_ALLOW_NETS: ${GRIDORA_PRICE_ALLOW_NETS:-198.18.0.0/15}
+      # open workbooks are kept in memory: lower this on a small server
+      GRIDORA_MAX_OPEN_WORKBOOKS: ${GRIDORA_MAX_OPEN_WORKBOOKS:-8}
+      # private networks a price link may resolve to, besides the public internet (none by default)
+      GRIDORA_PRICE_ALLOW_NETS: ${GRIDORA_PRICE_ALLOW_NETS:-}
       GRIDORA_BOOTSTRAP_ADMIN_USERNAME: ${GRIDORA_BOOTSTRAP_ADMIN_USERNAME:-}
       GRIDORA_BOOTSTRAP_ADMIN_PASSWORD: ${GRIDORA_BOOTSTRAP_ADMIN_PASSWORD:-}
     volumes:
@@ -57,6 +71,9 @@ services:
       start_period: 40s
 
   nginx:
+    logging: *logging
+    mem_limit: 256m
+    pids_limit: 256
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
@@ -80,6 +97,10 @@ services:
       retries: 6
 
   backup:
+    image: gridora-backup:local
+    logging: *logging
+    mem_limit: 512m
+    pids_limit: 256
     build:
       context: ..
       dockerfile: deploy/backup/Dockerfile
@@ -94,9 +115,38 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       BACKUP_AT: ${BACKUP_AT:-02:30}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${TZ:-UTC}
     volumes:
       - dataroot:/data:ro
-      - backups:/backups
+      # a volume name, or a folder on ANOTHER disk (owned by uid 10001): see RUNBOOK.md
+      - ${BACKUP_PATH:-backups}:/backups
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 5m
+      start_interval: 5s
+    networks: [backend]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Used only for a restore (RUNBOOK.md): the same image as `backup`, but with write access to the files.
+  restore:
+    image: gridora-backup:local
+    profiles: [restore]
+    logging: *logging
+    user: "10001"
+    environment:
+      PGHOST: postgres
+      PGUSER: gridora
+      PGDATABASE: gridora
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - dataroot:/data
+      - ${BACKUP_PATH:-backups}:/backups:ro
     networks: [backend]
     read_only: true
     tmpfs: ["/tmp"]
@@ -111,4 +161,4 @@ networks:
 volumes:
   pgdata: {}
   dataroot: {}
-  backups: {}   # replace with a bind mount to another disk/host for real protection (see RUNBOOK.md)
+  backups: {}   # set BACKUP_PATH in .env to a folder on another disk for real protection (see RUNBOOK.md)

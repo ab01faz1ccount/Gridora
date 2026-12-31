@@ -55,10 +55,33 @@ rm -f "$SNAP2/users/u1/original/f2.csv"; rm -rf "$DATA_DIR"/users
 check "a file missing from the snapshot is reported and fails the restore (exit 4)" \
   '[ $? -eq 4 ] && grep -q "MISSING: users/u1/original/f2.csv" "$T/r3.log"'
 
+echo "== restore into a read-only data folder changes nothing"
+psql -q -c "insert into files (storage_key) values ('users/u1/original/marker')"
+if [ "$(id -u)" -ne 0 ]; then chmod 500 "$DATA_DIR"; RO="$DATA_DIR"; else RO="$T/no-such-dir/data"; fi
+DATA_DIR="$RO" "$HERE/restore.sh" --yes "$DUMP2" "$SNAP2" > "$T/r4.log" 2>&1; rc=$?
+chmod 700 "$DATA_DIR"
+check "read-only data folder is refused (exit 2)" '[ $rc -eq 2 ] && grep -q "not writable" "$T/r4.log"'
+check "database was not touched" '[ "$(psql -At -c "select count(*) from files")" = 5 ]'
+
 echo "== retention"
-touch -d '30 days ago' "$DUMP"; touch -d '30 days ago' "$SNAP"
-"$HERE/backup.sh" > "$T/b3.log" 2>&1
-check "old backups are pruned" '[ ! -f "$DUMP" ] && [ ! -d "$SNAP" ]'
-check "newest backups are kept" '[ -f "$DUMP2" ] && [ -d "$SNAP2" ]'
+# Age is the stamp in the name. Make the first backup look 30 days old by renaming it.
+OLD="$(date -u -d '30 days ago' +%Y%m%dT%H%M%SZ)"; STAMP1="$(basename "$SNAP")"
+mv "$DUMP" "$BACKUP_DIR/db/gridora-$OLD.dump"
+mv "$SNAP" "$BACKUP_DIR/files/$OLD"
+mv "$BACKUP_DIR/MANIFEST-$STAMP1.txt" "$BACKUP_DIR/MANIFEST-$OLD.txt"
+# The data folder itself was not modified for months: recent snapshots inherit that mtime (rsync -a).
+touch -d '90 days ago' "$DATA_DIR"
+mkdir -p "$BACKUP_DIR/files/20000101T000000Z.partial"
+"$HERE/backup.sh" > "$T/b3.log" 2>&1; check "third backup exits 0" '[ $? -eq 0 ]'
+SNAP3="$(ls -d "$BACKUP_DIR"/files/2* | tail -n1)"
+"$HERE/backup.sh" > "$T/b4.log" 2>&1; check "fourth backup exits 0" '[ $? -eq 0 ]'
+check "old backups are pruned" \
+  '[ ! -f "$BACKUP_DIR/db/gridora-$OLD.dump" ] && [ ! -d "$BACKUP_DIR/files/$OLD" ] && [ ! -f "$BACKUP_DIR/MANIFEST-$OLD.txt" ]'
+check "recent backups are kept even when the data folder is old" \
+  '[ -f "$DUMP2" ] && [ -d "$SNAP2" ] && [ -d "$SNAP3" ]'
+check "interrupted leftovers are removed" '[ ! -e "$BACKUP_DIR/files/20000101T000000Z.partial" ]'
+check "healthcheck is healthy after a success" '"$HERE/healthcheck.sh" >/dev/null'
+touch -d '2 days ago' "$BACKUP_DIR/LAST_SUCCESS"
+check "healthcheck is unhealthy when the last success is old" '! "$HERE/healthcheck.sh" >/dev/null'
 
 echo; if [ "$fails" -eq 0 ]; then echo "BACKUP/RESTORE OK"; else echo "BACKUP/RESTORE FAILED: $fails"; exit 1; fi
