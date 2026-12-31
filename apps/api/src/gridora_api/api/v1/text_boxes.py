@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Request
+from gridora_contracts.models import HistoryEntry
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,6 +46,8 @@ class TextBoxes(BaseModel):
     boxes: list[TextBox] = Field(max_length=MAX_BOXES)
     rev: str | None = None  # sent back: the list as it is on the server now
     base_rev: str | None = None  # received: the rev this save was made from
+    base_seq: int | None = None  # received: the history head the client has seen
+    history_entry: HistoryEntry | None = None  # sent back: the entry this save made
 
 
 def _mine(raw: list[dict[str, Any]], sheet_id: str) -> list[TextBox]:
@@ -89,16 +92,17 @@ async def put_boxes(
 ) -> Envelope[TextBoxes]:
     """Replace the sheet's text boxes. They are part of the page, not of the cell history."""
     row = await _row(request, ctx, db, id, sheet_id)
-    others = [
-        x
-        for x in cast("list[dict[str, Any]]", row.meta_json.get(KEY, []))
-        if x["sheet_id"] != sheet_id
-    ]
     check_rev(
         body.base_rev, _mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)
     )
-    meta = dict(row.meta_json)
-    meta[KEY] = [*others, *({**b.model_dump(), "sheet_id": sheet_id} for b in body.boxes)]
-    row.meta_json = meta
+    entry = await history_service.apply_page_items(
+        db,
+        request.app.state.copies,
+        row,
+        sheet_id,
+        "text_boxes",
+        [x.model_dump() for x in body.boxes],
+        body.base_seq,
+    )
     await db.commit()
-    return ok(request, TextBoxes(boxes=body.boxes, rev=rev_of(body.boxes)))
+    return ok(request, TextBoxes(boxes=body.boxes, rev=rev_of(body.boxes), history_entry=entry))

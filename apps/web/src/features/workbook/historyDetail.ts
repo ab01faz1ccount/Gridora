@@ -81,6 +81,8 @@ export function describeEntry(e: HistoryEntry, words: { empty: string; yes: stri
       lines.push({ kind: "text", key: "history.detail.rulesBefore", params: { count: (d.cf_before ?? []).length, items: "" } });
       lines.push({ kind: "text", key: "history.detail.rulesAfter", params: { count: (d.cf_after ?? []).length, items: "" } });
     }
+  } else if (d.kind === "page_items") {
+    lines.push({ kind: "text", key: "history.detail.pageItems", params: { added: d.added.length, removed: d.removed.length, changed: d.changed.length } });
   } else if (d.kind === "table_version") {
     lines.push({ kind: "text", key: "history.detail.tableVersion", params: { from: d.from_version, to: d.to_version } });
   } else {

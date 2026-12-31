@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { api } from "@/api/client";
+import type { WorkbookEditor } from "@/grid/editing";
 import { useListSaver } from "@/features/workbook/listSaver";
 
 /** Free text laid over a sheet, anchored to a cell (offsets in px). Part of the page, not of the cell history. */
@@ -37,19 +38,18 @@ export const newBox = (r: number, c: number): TextBox => ({
 });
 
 /** The sheet's boxes, and a way to save a new list (saved a moment after the last change). */
-export function useTextBoxes(wb: string, sheet: string): { boxes: TextBox[]; save: (next: TextBox[]) => void } {
+export function useTextBoxes(editor: WorkbookEditor, sheet: string): { boxes: TextBox[]; save: (next: TextBox[]) => void } {
   const qc = useQueryClient();
+  const wb = editor.workbookId;
   const key = ["text-boxes", wb, sheet];
   const q = useQuery({ queryKey: key, retry: false, queryFn: () => api.get<{ boxes: TextBox[] }>(path(wb, sheet)) });
-  const put = useListSaver(key, path(wb, sheet), "boxes");
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const put = useListSaver(editor, key, path(wb, sheet), "boxes");
   const save = useCallback((next: TextBox[]) => {
     const list = next.map(fit);
     qc.setQueryData<object>(key, (old) => ({ ...old, boxes: list }));
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => { void put(list).catch(() => undefined); }, 500);
+    // long enough that a word being typed is one undo step, not one per letter
+    editor.defer(`text-boxes:${sheet}`, 1000, () => void put(list).catch(() => undefined));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, wb, sheet, put]);
+  }, [qc, editor, sheet, put]);
   return { boxes: q.data?.boxes ?? [], save };
 }

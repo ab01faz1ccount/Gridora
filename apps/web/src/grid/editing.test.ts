@@ -77,6 +77,23 @@ describe("WorkbookEditor", () => {
     expect(ed.getSnapshot()).toMatchObject({ canUndo: true, canRedo: false });
   });
 
+  it("undo first sends a change still waiting to be saved, then undoes it without touching cells", async () => {
+    const api = mockApi({
+      [HISTORY]: () => ok([entry(1)]),
+      "PUT /x": () => ok({ history_entry: entry(2, false, "page_items") }),
+      "POST /documents/w1/undo?base_seq=2": () => ok({ history_entry: entry(2, true, "page_items"), sheet_id: "s1", cells: [] }),
+    });
+    const ed = new WorkbookEditor("w1");
+    const lists = vi.fn();
+    ed.watchLists(lists);
+    await ed.load();
+    ed.defer("shapes:s1", 60_000, () => void ed.saveList("/x", (baseSeq) => ({ base_seq: baseSeq }), () => {}));
+    await ed.undo();
+    expect(api.calls.map((c) => c.method)).toEqual(["GET", "PUT", "POST"]);
+    expect(lists).toHaveBeenCalledTimes(1);
+    expect(ed.getSnapshot()).toMatchObject({ canRedo: true, failed: false });
+  });
+
   it("requests run one at a time, each with the previous one's seq", async () => {
     let seq = 1;
     const seen: number[] = [];

@@ -29,6 +29,7 @@ from gridora_contracts.models import (
     HistoryEntry,
     MergeRequest,
     Operation,
+    PageItemsDelta,
     PasteFormatRequest,
     Range,
     SheetCells,
@@ -48,6 +49,7 @@ from ..composition.wiring import Services
 from ..core.errors import DomainError
 from ..db.models import HistoryRow, WorkbookRow
 from ..db.repos.owned import parse_id
+from . import page_items
 from . import price_links as price_link_service
 from . import sheet_list as sheet_list_service
 from .working_copies import Entry, WorkingCopies
@@ -623,6 +625,31 @@ def grow_dimensions(row: WorkbookRow, sheet_id: str, rows: int, cols: int) -> No
     row.meta_json = meta  # reassign: SQLAlchemy does not see in-place JSON mutation
 
 
+async def apply_page_items(
+    db: AsyncSession,
+    copies: WorkingCopies,
+    row: WorkbookRow,
+    sheet_id: str,
+    what: page_items.Kind,
+    items: list[dict[str, Any]],
+    base_seq: int | None,
+) -> HistoryEntry | None:
+    """Replace the sheet's shapes, text boxes or sparklines: one history entry (none if nothing
+    differs). The caller commits."""
+    delta = page_items.diff(sheet_id, what, page_items.stored(row, what, sheet_id), items)
+    if delta is None:
+        return None
+    await check_capacity(db, row, base_seq)
+    op = Operation(
+        type="page_items",
+        target=SheetRangeTarget(range=Range(sheet_id=sheet_id, r0=0, c0=0, r1=0, c1=0)),
+        params={"what": what},
+    )
+    h = await record_entry(db, copies, row, op, delta, f"history.{what}")
+    page_items.put(row, what, sheet_id, items)
+    return entry_out(h)
+
+
 # ------------------------------------------------------------------ undo/redo ----
 async def _step(
     db: AsyncSession,
@@ -655,10 +682,17 @@ async def _step(
         code = "history.nothing_to_undo" if undo else "history.nothing_to_redo"
         raise DomainError("operation_conflict", details=[ErrorDetail(code=code, message=code)])
     delta = DELTA.validate_python(h.delta_json)
-    await copies.call(
-        entry, services.engine.apply_delta, entry.handle, _engine_delta(delta, entry), inverse=undo
-    )
+    if not isinstance(delta, PageItemsDelta):  # those live beside the workbook, not in it
+        await copies.call(
+            entry,
+            services.engine.apply_delta,
+            entry.handle,
+            _engine_delta(delta, entry),
+            inverse=undo,
+        )
     try:
+        if isinstance(delta, PageItemsDelta):
+            page_items.apply(row, delta, undo=undo)
         adjust_dimensions(row, delta, undo=undo)
         h.undone = undo
         await db.flush()

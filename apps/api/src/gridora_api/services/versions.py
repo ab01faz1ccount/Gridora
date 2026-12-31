@@ -19,6 +19,7 @@ from gridora_contracts.models import (
     CellsChangedResult,
     ErrorDetail,
     Operation,
+    PageItemsDelta,
     Range,
     SheetRangeTarget,
     StyleInfo,
@@ -161,6 +162,8 @@ async def restore(
     sheets: set[str] = set()
     for h in rows:
         d = DELTA.validate_python(h.delta_json)
+        if isinstance(d, PageItemsDelta):  # a version restores cells; drawings stay as they are
+            continue
         if not isinstance(d, CellPatchDelta) or d.merges_removed or d.merges_added or d.others:
             raise _conflict("version.not_restorable")
         sheets.add(d.sheet_id)

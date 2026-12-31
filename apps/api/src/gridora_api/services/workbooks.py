@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gridora_contracts.models import Workbook
+from gridora_contracts.models import PageItemsDelta, Workbook
 from gridora_contracts.protocols import WorkbookEngine, WorkbookHandle
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -162,6 +162,8 @@ async def ensure_open(
             if cal != "jalali" and services.calendar_available:  # a fresh engine starts as jalali
                 services.engine.set_calendar(handle, cal)  # type: ignore[attr-defined]
             for _seq, delta in replay:
+                if isinstance(delta, PageItemsDelta):  # kept in the metadata, already current
+                    continue
                 services.engine.apply_delta(
                     handle, history_service.delta_with_sheet(delta, sheet_map), inverse=False
                 )

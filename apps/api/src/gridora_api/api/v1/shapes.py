@@ -6,6 +6,7 @@ import re
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Request
+from gridora_contracts.models import HistoryEntry
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,6 +59,8 @@ class Shapes(BaseModel):
     shapes: list[Shape] = Field(max_length=MAX_SHAPES)
     rev: str | None = None  # sent back: the list as it is on the server now
     base_rev: str | None = None  # received: the rev this save was made from
+    base_seq: int | None = None  # received: the history head the client has seen
+    history_entry: HistoryEntry | None = None  # sent back: the entry this save made
 
     @model_validator(mode="after")
     def _not_too_heavy(self) -> Shapes:
@@ -108,16 +111,17 @@ async def put_shapes(
 ) -> Envelope[Shapes]:
     """Replace the sheet's shapes and pictures (page content, not cell history)."""
     row = await _row(request, ctx, db, id, sheet_id)
-    others = [
-        x
-        for x in cast("list[dict[str, Any]]", row.meta_json.get(KEY, []))
-        if x["sheet_id"] != sheet_id
-    ]
     check_rev(
         body.base_rev, _mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)
     )
-    meta = dict(row.meta_json)
-    meta[KEY] = [*others, *({**b.model_dump(), "sheet_id": sheet_id} for b in body.shapes)]
-    row.meta_json = meta
+    entry = await history_service.apply_page_items(
+        db,
+        request.app.state.copies,
+        row,
+        sheet_id,
+        "shapes",
+        [x.model_dump() for x in body.shapes],
+        body.base_seq,
+    )
     await db.commit()
-    return ok(request, Shapes(shapes=body.shapes, rev=rev_of(body.shapes)))
+    return ok(request, Shapes(shapes=body.shapes, rev=rev_of(body.shapes), history_entry=entry))

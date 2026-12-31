@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 1
-CONTRACT_VERSION = "0.28.0"
+CONTRACT_VERSION = "0.29.0"
 MAX_WINDOW_ROWS = 1000  # decided in Phase 2 review (configurable lower by the API)
 MAX_WINDOW_COLS = 100
 
@@ -549,8 +549,29 @@ class ConditionalLook(_Base):
     cells: list[CellLook] = Field(default_factory=list)
 
 
+class PageItemChange(_Base):
+    """v0.29.0: the fields of one item that changed (only those)."""
+
+    id: str
+    before: dict[str, Any]
+    after: dict[str, Any]
+
+
+class PageItemsDelta(_Base):
+    """v0.29.0: a change to the things laid over a sheet (shapes and pictures, text boxes, sparklines). They live
+    beside the workbook, not in it: the API applies and undoes this delta itself, engines never see it.
+    `removed` / `added` hold (position in the sheet's list, item)."""
+
+    kind: Literal["page_items"] = "page_items"
+    sheet_id: str
+    what: Literal["shapes", "text_boxes", "sparklines"]
+    removed: list[tuple[int, dict[str, Any]]] = Field(default_factory=list)
+    added: list[tuple[int, dict[str, Any]]] = Field(default_factory=list)
+    changed: list[PageItemChange] = Field(default_factory=list)
+
+
 Delta = Annotated[
-    Union[CellPatchDelta, TableVersionDelta, RangeSnapshotDelta, SheetStructureDelta, SheetMetaDelta],
+    Union[CellPatchDelta, TableVersionDelta, RangeSnapshotDelta, SheetStructureDelta, SheetMetaDelta, PageItemsDelta],
     Field(discriminator="kind")
 ]
 

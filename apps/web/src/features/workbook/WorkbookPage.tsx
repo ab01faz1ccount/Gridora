@@ -114,6 +114,11 @@ export function WorkbookPage({ id }: { id: string }) {
     [id, qc],
   );
   useEffect(() => () => editor.dispose(), [editor]);
+  useEffect(() => {
+    editor.watchLists(() => {
+      for (const list of ["shapes", "text-boxes", "sparklines"]) void qc.invalidateQueries({ queryKey: [list, id] });
+    });
+  }, [editor, id, qc]);
   // The calendar chosen in the header is also the one date functions (YEAR, MONTH, TEXT ...) use in this
   // workbook: keep the two the same, and reload the cells whose formulas depend on it.
   const calendar = usePrefs((s) => s.calendar);
@@ -344,8 +349,8 @@ function WorkbookView({
     commit(r, c, raw.trim() === on.trim() ? off : on);
     return true;
   };
-  const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor.workbookId, sheet.id);
-  const sparks = useSparklines(editor.workbookId, sheet.id);
+  const { boxes: textBoxes, save: saveBoxes } = useTextBoxes(editor, sheet.id);
+  const sparks = useSparklines(editor, sheet.id);
   const pivots = usePivots(editor.workbookId, sheet.id);
   const refreshPivot = async (p: Pivot) => {
     await editor.writeWrapped<RefreshAnswer & { result: null }>(refreshPath(editor.workbookId, sheet.id, p.id),
@@ -365,7 +370,7 @@ function WorkbookView({
     });
     return () => editor.watchEdits(null);
   });
-  const shapeList = useShapes(editor.workbookId, sheet.id);
+  const shapeList = useShapes(editor, sheet.id);
   const [shapeSel, setShapeSel] = useState<string | null>(null);
   const [boxSel, setBoxSel] = useState<string | null>(null);
   const objects = useSheetObjects(editor.workbookId, sheet.id, version);
@@ -608,7 +613,7 @@ function WorkbookView({
     editor.clear(sheet.id, rb, hiddenRows.length ? (r) => isHiddenRow(r) : undefined).catch(fail);
   };
   const undo = () => {
-    if (ed.canUndo) editor.undo().catch(fail);
+    editor.undo().catch(fail); // does nothing when there is nothing to undo
   };
   const redo = () => {
     if (ed.canRedo) editor.redo().catch(fail);
