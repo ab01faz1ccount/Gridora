@@ -6,7 +6,7 @@ dispatchers (or processes) never run the same job.
 
 Crash recovery: at startup, jobs left `running` by a dead process are marked failed
 (`internal_error`), NOT silently retried: imports/operations are not guaranteed idempotent.
-Queued jobs simply run.
+Queued jobs simply run; the account with the fewest jobs running goes first.
 """
 
 from __future__ import annotations
@@ -19,8 +19,9 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from gridora_contracts.models import ApiError
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import aliased
 
 from ..core.errors import DomainError
 from ..db.models import JobRow
@@ -48,11 +49,16 @@ class PostgresJobRunner:
         *,
         poll_interval: float = 0.5,
         max_concurrent: int = 2,
+        housekeeping: Callable[[], Awaitable[None]] | None = None,
+        housekeeping_interval: float = 3600.0,
     ) -> None:
         self._sm, self._handlers = sessionmaker, handlers
         self._poll, self._sem = poll_interval, asyncio.Semaphore(max_concurrent)
         self._task: asyncio.Task[None] | None = None
         self._running: set[asyncio.Task[None]] = set()
+        self._housekeeping, self._every = housekeeping, housekeeping_interval
+        self._recovered = False
+        self._next_clean = 0.0
 
     async def submit(
         self, db: AsyncSession, owner_id: uuid.UUID, kind: str, payload: dict[str, Any]
@@ -65,6 +71,13 @@ class PostgresJobRunner:
 
     # ------------------------------------------------------------ lifecycle ----
     async def start(self) -> None:
+        try:
+            await self._recover()
+        except Exception:  # noqa: BLE001 - DB still starting: the dispatcher retries
+            log.exception("job recovery failed; will retry")
+        self._task = asyncio.create_task(self._loop(), name="job-dispatcher")
+
+    async def _recover(self) -> None:
         async with self._sm() as db:
             res = await db.execute(
                 update(JobRow)
@@ -78,7 +91,19 @@ class PostgresJobRunner:
             await db.commit()
             if res.rowcount:  # type: ignore[attr-defined]
                 log.warning("marked %s interrupted job(s) failed", res.rowcount)  # type: ignore[attr-defined]
-        self._task = asyncio.create_task(self._loop(), name="job-dispatcher")
+        self._recovered = True
+
+    async def _tick(self) -> None:
+        """Before claiming: finish start-up recovery, and now and then clear out old rows."""
+        if not self._recovered:
+            await self._recover()  # nothing is claimed until this worked
+        now = asyncio.get_running_loop().time()
+        if self._housekeeping and now >= self._next_clean:
+            self._next_clean = now + self._every
+            try:
+                await self._housekeeping()
+            except Exception:  # noqa: BLE001 - tidying up must never stop the jobs
+                log.exception("housekeeping failed")
 
     async def stop(self) -> None:
         if self._task:
@@ -93,6 +118,7 @@ class PostgresJobRunner:
         while True:
             await self._sem.acquire()
             try:
+                await self._tick()
                 job = await self._claim()
             except Exception:  # noqa: BLE001 - DB hiccup: keep the dispatcher alive
                 log.exception("job claim failed")
@@ -106,14 +132,21 @@ class PostgresJobRunner:
             t.add_done_callback(self._running.discard)
 
     async def _claim(self) -> JobRow | None:
+        other = aliased(JobRow)
+        busy = (  # how many of this account's jobs run now: one account cannot take every slot
+            select(func.count())
+            .where(other.owner_id == JobRow.owner_id, other.status == "running")
+            .correlate(JobRow)
+            .scalar_subquery()
+        )
         async with self._sm() as db:
             job = (
                 await db.execute(
                     select(JobRow)
                     .where(JobRow.status == "queued")
-                    .order_by(JobRow.created_at, JobRow.id)
+                    .order_by(busy, JobRow.created_at, JobRow.id)
                     .limit(1)
-                    .with_for_update(skip_locked=True)
+                    .with_for_update(skip_locked=True, of=JobRow)
                 )
             ).scalar_one_or_none()
             if job is None:

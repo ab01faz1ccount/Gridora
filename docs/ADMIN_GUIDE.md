@@ -34,6 +34,8 @@ There are no administration pages in the web app; users are managed from the com
 ```bash
 docker compose exec api python -m gridora_api.cli create-user --username NAME --password-stdin          # add --admin for an administrator
 docker compose exec api python -m gridora_api.cli reset-password --username NAME --password-stdin
+docker compose exec api python -m gridora_api.cli list-users
+docker compose exec api python -m gridora_api.cli disable-user --username NAME                           # and enable-user
 ```
 Passwords are read from the prompt or standard input, never from arguments.
 

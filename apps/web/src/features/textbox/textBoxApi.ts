@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { api } from "@/api/client";
+import { useListSaver } from "@/features/workbook/listSaver";
 
 /** Free text laid over a sheet, anchored to a cell (offsets in px). Part of the page, not of the cell history. */
 export interface TextBox {
@@ -40,14 +41,15 @@ export function useTextBoxes(wb: string, sheet: string): { boxes: TextBox[]; sav
   const qc = useQueryClient();
   const key = ["text-boxes", wb, sheet];
   const q = useQuery({ queryKey: key, retry: false, queryFn: () => api.get<{ boxes: TextBox[] }>(path(wb, sheet)) });
+  const put = useListSaver(key, path(wb, sheet), "boxes");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const save = useCallback((next: TextBox[]) => {
     const list = next.map(fit);
-    qc.setQueryData(key, { boxes: list });
+    qc.setQueryData<object>(key, (old) => ({ ...old, boxes: list }));
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { void api.put(path(wb, sheet), { boxes: list }).catch(() => qc.invalidateQueries({ queryKey: key })); }, 500);
+    timer.current = setTimeout(() => { void put(list).catch(() => undefined); }, 500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, wb, sheet]);
+  }, [qc, wb, sheet, put]);
   return { boxes: q.data?.boxes ?? [], save };
 }

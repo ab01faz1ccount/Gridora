@@ -27,6 +27,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.envelope import Envelope, ok
 from ...core.errors import DomainError
+from ...db.models import WorkbookRow
+from ...db.repos.owned import get_owned
 from ...db.session import get_db
 from ...services import history as history_service
 from ...services import operations as ops_service
@@ -166,8 +168,20 @@ def _inside(p: Pivot, r0: int, c0: int, r1: int, c1: int) -> bool:
     return not (r1 < p.r0 or r0 > p.r1 or c1 < p.c0 or c0 > p.c1)
 
 
-async def _row(request: Request, ctx: AuthContext, db: AsyncSession, id: str, sheet_id: str) -> Any:
-    row = await history_service.lock_workbook(db, ctx.user.id, id)
+async def _row(
+    request: Request,
+    ctx: AuthContext,
+    db: AsyncSession,
+    id: str,
+    sheet_id: str,
+    *,
+    lock: bool = True,
+) -> Any:
+    row = (
+        await history_service.lock_workbook(db, ctx.user.id, id)
+        if lock
+        else await get_owned(db, WorkbookRow, ctx.user.id, id)  # reading blocks nobody
+    )
     if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
         raise DomainError("not_found")
     return row
@@ -177,7 +191,7 @@ async def _row(request: Request, ctx: AuthContext, db: AsyncSession, id: str, sh
 async def list_pivots(
     id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
 ) -> Envelope[Pivots]:
-    row = await _row(request, ctx, db, id, sheet_id)
+    row = await _row(request, ctx, db, id, sheet_id, lock=False)
     return ok(
         request,
         Pivots(pivots=_mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)),
@@ -190,7 +204,14 @@ async def put_pivots(
 ) -> Envelope[Pivots]:
     """Replace the sheet's pivot definitions. The result cells are written by refresh, not here."""
     row = await _row(request, ctx, db, id, sheet_id)
-    for p in body.pivots:
+    stored = {
+        x.id: x for x in _mine(cast("list[dict[str, Any]]", row.meta_json.get(KEY, [])), sheet_id)
+    }
+    for i, p in enumerate(body.pivots):
+        was = stored.get(p.id)
+        if was is not None and (was.out_r, was.out_c) != (p.out_r, p.out_c):
+            # moved: nothing at the new place belongs to it yet
+            p = body.pivots[i] = p.model_copy(update={"out_r1": None, "out_c1": None})
         if (
             p.out_r1 is not None
             and p.out_c1 is not None
@@ -303,11 +324,12 @@ async def refresh_pivot(
     new = (p.out_r, p.out_c, p.out_r + h - 1, p.out_c + w - 1)
     if _inside(p, *new):
         raise _bad("pivot.output_in_source", "the result would overlap the source range")
-    old = (
+    filled = (  # what the last refresh wrote; cells outside it are not the pivot's own
         (p.out_r, p.out_c, p.out_r1, p.out_c1)
         if p.out_r1 is not None and p.out_c1 is not None
-        else new
+        else None
     )
+    old = filled or new
     area = Range(
         sheet_id=sheet_id,
         r0=min(new[0], old[0]),
@@ -337,6 +359,14 @@ async def refresh_pivot(
             if cur is not None and cur.f:
                 raise _bad(
                     "pivot.output_has_formula", "the result area contains a formula; move the pivot"
+                )
+            own = filled is not None and (
+                filled[0] <= r <= filled[2] and filled[1] <= c <= filled[3]
+            )
+            if not own and cur is not None and cur.v is not None:
+                raise _bad(
+                    "pivot.output_not_empty",
+                    "the result would write over other data; clear it or move the pivot",
                 )
             val: CellValue | None = (
                 None

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { api } from "@/api/client";
+import { useListSaver } from "@/features/workbook/listSaver";
 
 export type ShapeKind = "rect" | "ellipse" | "line" | "arrow" | "picture";
 
@@ -40,18 +41,19 @@ export function useShapes(wb: string, sheet: string): { shapes: Shape[]; save: (
   const qc = useQueryClient();
   const key = ["shapes", wb, sheet];
   const q = useQuery({ queryKey: key, retry: false, queryFn: () => api.get<{ shapes: Shape[] }>(path(wb, sheet)) });
+  const put = useListSaver(key, path(wb, sheet), "shapes");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const save = useCallback(async (next: Shape[]) => {
     const list = next.map(fit);
-    qc.setQueryData(key, { shapes: list });
+    qc.setQueryData<object>(key, (old) => ({ ...old, shapes: list }));
     clearTimeout(timer.current);
     await new Promise<void>((resolve, reject) => {
       timer.current = setTimeout(() => {
-        api.put(path(wb, sheet), { shapes: list }).then(() => resolve(), (e: unknown) => { qc.invalidateQueries({ queryKey: key }); reject(e); });
+        put(list).then(resolve, reject);
       }, 400);
     }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, wb, sheet]);
+  }, [qc, wb, sheet, put]);
   return { shapes: q.data?.shapes ?? [], save };
 }

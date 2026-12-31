@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     max_workspaces_per_user: int = Field(default=50, ge=1)
     user_storage_bytes: int = Field(default=2 * 1024**3, ge=1)
 
+    # "Price from a link" (needs outbound internet from the API).
+    price_links: bool = True
+
     # argon2id parameters (argon2-cffi defaults follow RFC 9106 low-memory profile).
     argon2_time_cost: int = Field(default=3, ge=1)
     argon2_memory_cost_kib: int = Field(default=65536, ge=8)
@@ -63,6 +66,16 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=MAX_UPLOAD_BYTES, ge=1, le=MAX_UPLOAD_BYTES)
     max_window_rows: int = Field(default=MAX_WINDOW_ROWS, ge=1, le=MAX_WINDOW_ROWS)
     max_window_cols: int = Field(default=MAX_WINDOW_COLS, ge=1, le=MAX_WINDOW_COLS)
+
+    @model_validator(mode="after")
+    def _prod_uses_the_real_implementations(self) -> Settings:
+        """A variable forgotten in a deployment must not silently start the stand-ins."""
+        if self.env == "prod":
+            if "engine" not in self.model_fields_set:
+                self.engine = "real"
+            if "dataops" not in self.model_fields_set:
+                self.dataops = "real"
+        return self
 
     @model_validator(mode="after")
     def _prod_requires_secure_cookies(self) -> Settings:

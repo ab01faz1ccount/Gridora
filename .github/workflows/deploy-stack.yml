@@ -24,9 +24,12 @@ jobs:
         run: |
           BASE_URL=https://localhost HTTP_BASE_URL=http://localhost SMOKE_USER=admin \
           SMOKE_PASSWORD='ci admin password 123' CURL_OPTS=-k ./scripts/smoke.sh
-      - name: No outbound network from api, postgres, backup
+      - name: The api can reach the internet (price from a link)
         run: |
-          for s in api postgres backup; do
+          docker compose exec -T api python -c "import urllib.request;urllib.request.urlopen('https://example.com',timeout=30)"
+      - name: No outbound network from postgres, backup
+        run: |
+          for s in postgres backup; do
             if docker compose exec -T "$s" sh -c 'wget -q -T 3 -O /dev/null https://example.com 2>/dev/null || python -c "import urllib.request;urllib.request.urlopen(\"https://example.com\",timeout=3)" 2>/dev/null'; then
               echo "$s HAS outbound access"; exit 1; fi
           done

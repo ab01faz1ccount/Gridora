@@ -19,9 +19,15 @@ def _over(code: str, message: str) -> DomainError:
     )
 
 
+async def _one_at_a_time(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Held until commit: two uploads at once cannot both see the same free space."""
+    await db.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
+
+
 async def check_workspace_slot(db: AsyncSession, settings: Settings, user: User) -> None:
     if user.role == "admin":
         return
+    await _one_at_a_time(db, user.id)
     n = (
         await db.execute(
             select(func.count()).select_from(Workspace).where(Workspace.owner_id == user.id)
@@ -45,5 +51,6 @@ async def storage_used(db: AsyncSession, owner_id: uuid.UUID) -> int:
 async def check_storage(db: AsyncSession, settings: Settings, user: User, incoming: int) -> None:
     if user.role == "admin":
         return
+    await _one_at_a_time(db, user.id)
     if await storage_used(db, user.id) + incoming > settings.user_storage_bytes:
         raise _over("quota.storage", "Your storage space is full; delete files to upload more.")

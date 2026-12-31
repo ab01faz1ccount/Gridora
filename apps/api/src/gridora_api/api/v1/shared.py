@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from gridora_contracts.models import CellWindow, SharedWorkbook, Window
+from gridora_contracts.models import CellWindow, SharedWorkbook, SheetMeta, Window
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.envelope import Envelope, ok
@@ -30,6 +30,11 @@ def _guard(request: Request, response: Response) -> None:
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
 
 
+def _visible(sheets: list[SheetMeta]) -> list[SheetMeta]:
+    """What a visitor without an account may see: never a hidden sheet."""
+    return [s for s in sheets if s.visible == "visible"]
+
+
 @router.get("/{token}", response_model=Envelope[SharedWorkbook])
 async def shared_workbook(
     token: str, request: Request, response: Response, db: Db
@@ -37,7 +42,7 @@ async def shared_workbook(
     _guard(request, response)
     row = await share_service.resolve(db, token)
     meta = wb_service.workbook_meta(row)
-    return ok(request, SharedWorkbook(name=meta.name, sheets=meta.sheets))
+    return ok(request, SharedWorkbook(name=meta.name, sheets=_visible(meta.sheets)))
 
 
 @router.get("/{token}/sheets/{sheet_id}/cells", response_model=Envelope[CellWindow])
@@ -60,13 +65,29 @@ async def shared_cells(
             "validation_failed", f"The window is limited to {cap_r} rows x {cap_c} columns."
         )
     row = await share_service.resolve(db, token)
-    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+    if sheet_id not in {s.id for s in _visible(wb_service.workbook_meta(row).sheets)}:
         raise DomainError("not_found")
     entry = await wb_service.ensure_open(
-        db, st.services, st.copies, st.layout, row, time_limit=st.settings.import_timeout_seconds
+        db,
+        st.services,
+        st.copies,
+        st.layout,
+        row,
+        time_limit=st.settings.import_timeout_seconds,
+        visitor=True,
     )
     window = Window(row0=r0, col0=c0, rows=rows, cols=cols)
     cw = await st.copies.call(
         entry, st.services.engine.get_cells, entry.handle, entry.to_engine(sheet_id), window
     )
-    return ok(request, cw.model_copy(update={"sheet_id": sheet_id}))
+    # Hidden rows (by a filter, or hidden in the uploaded file) stay hidden, and formulas are not
+    # sent: they can name hidden sheets and cells. Values are what the visitor gets.
+    cells = list(cw.cells)
+    if st.services.filter_available:
+        view = await st.copies.call(
+            entry, st.services.engine.get_autofilter, entry.handle, entry.to_engine(sheet_id)
+        )
+        runs = view["hidden"]
+        cells = [x for x in cells if not any(a <= x.r <= z for a, z in runs)]
+    cells = [x.model_copy(update={"f": None}) for x in cells]
+    return ok(request, cw.model_copy(update={"sheet_id": sheet_id, "cells": cells}))

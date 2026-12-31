@@ -13,11 +13,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.envelope import Envelope, ok
 from ...core.errors import DomainError
+from ...db.models import WorkbookRow
+from ...db.repos.owned import get_owned
 from ...db.session import get_db
 from ...services import history as history_service
 from ...services import price_links as links
 from ...services import workbooks as wb_service
 from ...services.auth import AuthContext
+from ...services.price_scrape import make_client
 from ..deps import auth
 
 router = APIRouter(tags=["price-links"])
@@ -81,7 +84,7 @@ def _out(x: dict[str, Any]) -> PriceLink:
 
 def _client(request: Request) -> httpx.AsyncClient:
     make = getattr(request.app.state, "price_client", None)
-    return make() if make else httpx.AsyncClient()
+    return make() if make else make_client()
 
 
 def _resolve(request: Request) -> bool:
@@ -90,6 +93,18 @@ def _resolve(request: Request) -> bool:
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+async def _look(
+    request: Request, ctx: AuthContext, db: AsyncSession, id: str, sheet_id: str
+) -> WorkbookRow:
+    """The workbook WITHOUT locking it: reads, and checks made before going to the internet."""
+    if not request.app.state.settings.price_links:
+        raise links.error("price.disabled")
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
+    if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
+        raise DomainError("not_found")
+    return row
 
 
 async def _open(
@@ -109,7 +124,7 @@ async def _open(
 async def list_links(
     id: str, sheet_id: str, request: Request, ctx: Ctx, db: Db
 ) -> Envelope[PriceLinks]:
-    row = await history_service.lock_workbook(db, ctx.user.id, id)
+    row = await get_owned(db, WorkbookRow, ctx.user.id, id)
     if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:
         raise DomainError("not_found")
     return ok(request, PriceLinks(links=[_out(x) for x in links.links_of(row, sheet_id)]))
@@ -120,9 +135,11 @@ async def add_link(
     id: str, sheet_id: str, body: AddLinkRequest, request: Request, ctx: Ctx, db: Db
 ) -> Envelope[AddResult]:
     """Read the price at the link, put it (rial) in the cell as one undoable edit."""
-    st, row, entry = await _open(request, ctx, db, id, sheet_id)
+    await _look(request, ctx, db, id, sheet_id)
+    await db.commit()  # nothing is locked or held while the page is fetched
     async with _client(request) as client:
         got = await links.read_price(body.url, body.unit, client, resolve=_resolve(request))
+    st, row, entry = await _open(request, ctx, db, id, sheet_id)
     link = {
         "sheet_id": sheet_id,
         "r": body.r,
@@ -172,10 +189,14 @@ async def refresh(
 ) -> Envelope[RefreshResult]:
     """Update the price of every link of the sheet: one history entry; the ones that
     failed keep their old price and say why."""
-    st, row, entry = await _open(request, ctx, db, id, sheet_id)
-    mine = links.links_of(row, sheet_id)
+    mine = links.links_of(await _look(request, ctx, db, id, sheet_id), sheet_id)
+    await db.commit()  # nothing is locked or held while the pages are fetched
     async with _client(request) as client:
         done = await links.read_many(mine, client, resolve=_resolve(request))
+    st, row, entry = await _open(request, ctx, db, id, sheet_id)
+    # a link removed or changed while we were reading is left alone
+    now = {(x["r"], x["c"]): x["url"] for x in links.links_of(row, sheet_id)}
+    done = [(x, got) for x, got in done if now.get((x["r"], x["c"])) == x["url"]]
     items: list[RefreshItem] = []
     edits = []
     for x, got in done:

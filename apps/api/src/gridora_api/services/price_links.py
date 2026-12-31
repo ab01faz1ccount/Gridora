@@ -14,11 +14,20 @@ from gridora_contracts.models import CellEdit, ErrorDetail, NumValue
 
 from ..core.errors import DomainError
 from ..db.models import WorkbookRow
-from .price_scrape import Found, PriceError, Unit, fetch_html, find_price, to_rial
+from .price_scrape import (
+    BUDGET_S,
+    Found,
+    PriceError,
+    Unit,
+    fetch_html,
+    find_price,
+    to_rial,
+)
 
 KEY = "price_links"
 MAX_LINKS_PER_REFRESH = 60
 CONCURRENCY = 6
+REFRESH_BUDGET_S = 100.0  # the whole refresh; nginx gives up on a request after 120 s
 
 
 def links_of(row: WorkbookRow, sheet_id: str | None = None) -> list[dict[str, Any]]:
@@ -177,10 +186,15 @@ def as_error(e: PriceError) -> DomainError:
 
 
 async def read_price(
-    url: str, unit: Unit | None, client: httpx.AsyncClient, *, resolve: bool = True
+    url: str,
+    unit: Unit | None,
+    client: httpx.AsyncClient,
+    *,
+    resolve: bool = True,
+    budget: float = BUDGET_S,
 ) -> Fetched:
     try:
-        html = await fetch_html(url, client, resolve=resolve)
+        html = await fetch_html(url, client, resolve=resolve, budget=budget)
         found = find_price(html)
         return Fetched(to_rial(found, unit), found)
     except PriceError as e:
@@ -196,11 +210,19 @@ async def read_many(
     links: list[dict[str, Any]], client: httpx.AsyncClient, *, resolve: bool = True
 ) -> list[tuple[dict[str, Any], Fetched | DomainError]]:
     gate = asyncio.Semaphore(CONCURRENCY)
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + REFRESH_BUDGET_S
 
     async def one(x: dict[str, Any]) -> tuple[dict[str, Any], Fetched | DomainError]:
         async with gate:
+            left = deadline - loop.time()
+            if left <= 1:
+                return x, error("price.timeout")
             try:
-                return x, await read_price(x["url"], x.get("unit"), client, resolve=resolve)
+                got = await read_price(
+                    x["url"], x.get("unit"), client, resolve=resolve, budget=min(BUDGET_S, left)
+                )
+                return x, got
             except DomainError as e:
                 return x, e
 

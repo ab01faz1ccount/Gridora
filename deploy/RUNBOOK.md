@@ -6,7 +6,7 @@
 3. `docker compose up -d --build`; wait for `healthy`.
 4. Run `scripts/smoke.sh`. Remove `GRIDORA_BOOTSTRAP_ADMIN_*` from `.env`; `docker compose up -d`.
 5. More users: `docker compose exec api python -m gridora_api.cli create-user --username NAME --password-stdin`
-   (add `--admin` for an admin; `reset-password` likewise). There are no HTTP admin endpoints.
+   (add `--admin` for an admin; `reset-password` likewise, and it signs that user out). `list-users`, `disable-user --username NAME` (signs out, share links stop working) and `enable-user` are there too. There are no HTTP admin endpoints.
 
 ## Logs and health
 - `docker compose logs -f api nginx`. The same request id (`X-Request-ID`) appears in nginx and API logs and in every error response.

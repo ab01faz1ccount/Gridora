@@ -24,6 +24,7 @@ from .db.session import make_engine, make_sessionmaker
 from .jobs.handlers import make_export_handler, make_import_handler, make_operation_handler
 from .jobs.runner import PostgresJobRunner
 from .services import auth as auth_service
+from .services import housekeeping
 from .services.passwords import Hasher
 from .services.working_copies import WorkingCopies
 from .storage.layout import StorageLayout
@@ -62,10 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
         except Exception:  # noqa: BLE001 - DB may be starting; /readyz reports it
             logging.getLogger("gridora").exception("bootstrap admin step failed")
-        try:
-            await runner.start()
-        except Exception:  # noqa: BLE001 - DB may be starting; /readyz reports it
-            logging.getLogger("gridora").exception("job runner failed to start")
+        await runner.start()
         try:
             yield
         finally:
@@ -98,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
         poll_interval=settings.job_poll_interval_seconds,
         max_concurrent=settings.max_concurrent_jobs,
+        housekeeping=lambda: housekeeping.purge(sessionmaker, settings),
     )
     app.state.runner = runner
     app.state.implementations = {"engine": services.engine_kind, "dataops": services.dataops_kind}

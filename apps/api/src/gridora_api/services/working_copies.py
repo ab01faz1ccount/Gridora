@@ -34,6 +34,7 @@ class Entry:
     sheet_map: dict[str, str] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
     last_used: float = field(default_factory=time.monotonic)
+    visitor: bool = False  # opened only for share-link visitors: the first to be closed
 
     def to_engine(self, public_id: str) -> str:
         return self.sheet_map.get(public_id, public_id)
@@ -66,25 +67,27 @@ class WorkingCopies:
         handle: WorkbookHandle,
         workbook: Workbook,
         sheet_map: dict[str, str] | None = None,
+        visitor: bool = False,
     ) -> Entry:
-        entry = Entry(handle, workbook, sheet_map=dict(sheet_map or {}))
+        entry = Entry(handle, workbook, sheet_map=dict(sheet_map or {}), visitor=visitor)
         with self._guard:
             old = self._entries.pop(doc_id, None)
             self._entries[doc_id] = entry
-            victims = self._pick_victims()
+            victims = self._pick_victims(keep=doc_id)
         if old is not None:
             self._close(old)
         for v in victims:
             self._close(v)
         return entry
 
-    def _pick_victims(self) -> list[Entry]:  # caller holds _guard
+    def _pick_victims(self, keep: str) -> list[Entry]:  # caller holds _guard
         out: list[Entry] = []
-        for key in list(self._entries):
+        # visitors' copies go first (oldest first): anonymous traffic takes one slot at most
+        for key in sorted(self._entries, key=lambda k: not self._entries[k].visitor):
             if len(self._entries) <= self.max_open:
                 break
             e = self._entries[key]
-            if e.lock.locked():  # in use right now: skip, may exceed the cap temporarily
+            if key == keep or e.lock.locked():  # new or in use: skip
                 continue
             out.append(self._entries.pop(key))
         return out
@@ -107,8 +110,18 @@ class WorkingCopies:
                 e.last_used = time.monotonic()
             return e
 
+    def claim(self, doc_id: str) -> None:
+        """A signed-in user opened it: it is no longer a visitors' copy."""
+        with self._guard:
+            e = self._entries.get(doc_id)
+            if e is not None:
+                e.visitor = False
+
     def load_blocking(
-        self, doc_id: str, loader: Callable[[], tuple[WorkbookHandle, Workbook, dict[str, str]]]
+        self,
+        doc_id: str,
+        loader: Callable[[], tuple[WorkbookHandle, Workbook, dict[str, str]]],
+        visitor: bool = False,
     ) -> Entry:
         """Return the open entry, loading it at most once even under concurrent callers.
         Runs in a worker thread (the loader parses a file)."""
@@ -119,12 +132,15 @@ class WorkingCopies:
             if existing is not None:
                 return existing
             handle, wb, sheet_map = loader()
-            return self.put(doc_id, handle, wb, sheet_map)
+            return self.put(doc_id, handle, wb, sheet_map, visitor)
 
     async def load(
-        self, doc_id: str, loader: Callable[[], tuple[WorkbookHandle, Workbook, dict[str, str]]]
+        self,
+        doc_id: str,
+        loader: Callable[[], tuple[WorkbookHandle, Workbook, dict[str, str]]],
+        visitor: bool = False,
     ) -> Entry:
-        return await run_in_threadpool(self.load_blocking, doc_id, loader)
+        return await run_in_threadpool(self.load_blocking, doc_id, loader, visitor)
 
     async def call(self, entry: Entry, fn: Callable[..., T], *args: Any, **kw: Any) -> T:
         """Run an engine call on this document, serialized, off the event loop."""

@@ -4,6 +4,7 @@ Everything the app stores is in rial; pages that show toman are converted (x10).
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import json
 import os
@@ -19,9 +20,14 @@ from bs4 import BeautifulSoup, Tag
 
 Unit = Literal["rial", "toman"]
 
-MAX_BYTES = 2_000_000
-MAX_REDIRECTS = 3
-TIMEOUT_S = 10.0
+MAX_BYTES = 3_000_000
+MAX_REDIRECTS = 5
+# Generous on purpose: the server may sit on a slow or unreliable line.
+TIMEOUT = httpx.Timeout(30.0, connect=15.0)
+ATTEMPTS = 3
+BACKOFF_S = (1.0, 3.0, 5.0)
+BUDGET_S = 60.0  # one link, all attempts and redirects together
+_RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _TOMAN = re.compile(r"تومان|تومن|toman|\bIRT\b|ﺗﻮﻣﺎﻥ", re.I)
@@ -191,13 +197,29 @@ def _ok_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return ip.is_global or any(ip in n for n in _allowed_nets())
 
 
-def _public(host: str) -> bool:
-    """True when every resolved address is public; no DNS answer raises `price.dns_failed`."""
+def resolve_public(host: str) -> list[str]:
+    """The addresses of `host`, IPv4 first (containers often have no IPv6 route). Every one of them
+    must be allowed; no DNS answer raises `price.dns_failed`."""
+    error: OSError | None = None
+    for _ in range(ATTEMPTS):
+        try:
+            infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+            break
+        except OSError as e:
+            error = e
+    else:
+        raise PriceError("price.dns_failed") from error
+    ips = sorted({str(i[4][0]) for i in infos}, key=lambda a: (":" in a, a))
+    if not ips or not all(_ok_ip(ipaddress.ip_address(a)) for a in ips):
+        raise PriceError("price.blocked_host")
+    return ips
+
+
+def _literal(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     try:
-        infos = socket.getaddrinfo(host, None)
-    except OSError as e:
-        raise PriceError("price.dns_failed") from e
-    return bool(infos) and all(_ok_ip(ipaddress.ip_address(i[4][0])) for i in infos)
+        return ipaddress.ip_address(host)
+    except ValueError:
+        return None
 
 
 def check_url(url: str, *, resolve: bool = True) -> str:
@@ -206,45 +228,124 @@ def check_url(url: str, *, resolve: bool = True) -> str:
         raise PriceError("price.bad_url")
     if parts.port not in (None, 80, 443):
         raise PriceError("price.bad_url")
-    try:
-        literal = ipaddress.ip_address(parts.hostname)
-    except ValueError:
-        literal = None
-    if literal is not None and not _ok_ip(literal):
+    literal = _literal(parts.hostname)
+    if literal is not None:
+        if not _ok_ip(literal):
+            raise PriceError("price.blocked_host")
+    elif parts.hostname == "localhost":
         raise PriceError("price.blocked_host")
-    if literal is None and (
-        parts.hostname == "localhost" or (resolve and not _public(parts.hostname))
-    ):
-        raise PriceError("price.blocked_host")
+    elif resolve:
+        resolve_public(parts.hostname)
     return parts.geturl()
 
 
-async def fetch_html(url: str, client: httpx.AsyncClient, *, resolve: bool = True) -> str:
-    """GET the page, following a few redirects (each one checked), reading at most MAX_BYTES."""
-    current = check_url(url, resolve=resolve)
-    for _ in range(MAX_REDIRECTS + 1):
+def proxy_url() -> str | None:
+    """GRIDORA_PRICE_PROXY: an HTTP(S) proxy for price pages (for networks that need one)."""
+    return os.environ.get("GRIDORA_PRICE_PROXY", "").strip() or None
+
+
+def make_client() -> httpx.AsyncClient:
+    # No keep-alive: connections are made to checked IP addresses, and two sites can share one.
+    return httpx.AsyncClient(
+        proxy=proxy_url(), trust_env=False, limits=httpx.Limits(max_keepalive_connections=0)
+    )
+
+
+async def _targets(url: str, resolve: bool) -> list[str | None]:
+    """The addresses to connect to. The name is resolved ONCE, checked, and that very address is
+    used, so a DNS server cannot answer "public" to the check and "internal" to the connection.
+    With a proxy the proxy resolves names (None: request the URL as written)."""
+    host = urlsplit(url).hostname or ""
+    if not resolve or _literal(host) is not None:
+        return [None]
+    if proxy_url():
         try:
-            async with client.stream(
-                "GET",
-                current,
-                follow_redirects=False,
-                timeout=TIMEOUT_S,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (compatible; Gridora price check)",
-                    "Accept-Language": "fa,en;q=0.8",
-                },
-            ) as r:
-                if r.is_redirect and r.headers.get("location"):
-                    current = check_url(urljoin(current, r.headers["location"]), resolve=resolve)
-                    continue
-                if r.status_code >= 400:
-                    raise PriceError("price.page_error", status=r.status_code)
-                body = bytearray()
-                async for chunk in r.aiter_bytes():
-                    body += chunk
-                    if len(body) > MAX_BYTES:
-                        break
-                return bytes(body[:MAX_BYTES]).decode(r.encoding or "utf-8", errors="replace")
+            await asyncio.to_thread(resolve_public, host)
+        except PriceError as e:
+            if e.code != "price.dns_failed":
+                raise
+        return [None]
+    return list(await asyncio.to_thread(resolve_public, host))
+
+
+async def _get_once(
+    client: httpx.AsyncClient, url: str, ip: str | None, cookies: dict[str, str]
+) -> tuple[int, str | None, str]:
+    """(status, redirect target, body) of one GET."""
+    original = httpx.URL(url)
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; Gridora price check)",
+        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+        "Accept-Language": "fa,en;q=0.8",
+    }
+    if cookies:
+        headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    extensions: dict[str, Any] = {}
+    target = original
+    if ip is not None:
+        headers["Host"] = original.netloc.decode("ascii")
+        extensions["sni_hostname"] = original.raw_host.decode("ascii")
+        target = original.copy_with(host=ip)
+    async with client.stream(
+        "GET",
+        target,
+        follow_redirects=False,
+        timeout=TIMEOUT,
+        headers=headers,
+        extensions=extensions,
+    ) as r:
+        cookies.update(dict(r.cookies.items()))
+        client.cookies.clear()  # the client's jar is keyed by IP: never share it between sites
+        if r.is_redirect and r.headers.get("location"):
+            return r.status_code, urljoin(url, r.headers["location"]), ""
+        if r.status_code >= 400:
+            return r.status_code, None, ""
+        body = bytearray()
+        async for chunk in r.aiter_bytes():
+            body += chunk
+            if len(body) > MAX_BYTES:
+                break
+        text = bytes(body[:MAX_BYTES]).decode(r.encoding or "utf-8", errors="replace")
+        return r.status_code, None, text
+
+
+async def _get(
+    client: httpx.AsyncClient, url: str, cookies: dict[str, str], resolve: bool
+) -> tuple[int, str | None, str]:
+    """One page, retried on a dropped connection, a timeout or a "try later" status."""
+    ips = await _targets(url, resolve)
+    tries = max(ATTEMPTS, min(len(ips), 4))  # give every address a chance
+    for n in range(tries):
+        last = n == tries - 1
+        try:
+            got = await _get_once(client, url, ips[n % len(ips)], cookies)
         except httpx.HTTPError as e:
-            raise PriceError("price.unreachable") from e
+            if last:
+                raise PriceError("price.unreachable") from e
+        else:
+            if got[0] not in _RETRY_STATUS or last:
+                return got
+        await asyncio.sleep(BACKOFF_S[min(n, len(BACKOFF_S) - 1)])
+    raise PriceError("price.unreachable")  # not reachable: the loop returns or raises
+
+
+async def fetch_html(
+    url: str, client: httpx.AsyncClient, *, resolve: bool = True, budget: float = BUDGET_S
+) -> str:
+    """GET the page, following a few redirects (each one checked), reading at most MAX_BYTES."""
+    current = check_url(url, resolve=False)
+    cookies: dict[str, dict[str, str]] = {}
+    try:
+        async with asyncio.timeout(budget):
+            for _ in range(MAX_REDIRECTS + 1):
+                jar = cookies.setdefault(urlsplit(current).hostname or "", {})
+                status, location, body = await _get(client, current, jar, resolve)
+                if location:
+                    current = check_url(location, resolve=False)
+                    continue
+                if status >= 400:
+                    raise PriceError("price.page_error", status=status)
+                return body
+    except TimeoutError as e:
+        raise PriceError("price.timeout") from e
     raise PriceError("price.too_many_redirects")

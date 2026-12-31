@@ -26,6 +26,7 @@ MIN_PASSWORD_LEN = 10
 MAX_PASSWORD_LEN = 1024  # bounds argon2 work per request
 _USERNAME = re.compile(r"^[\w.@-]{3,64}$")
 _TOUCH_EVERY = timedelta(seconds=60)
+_REGISTER_LOCK = 0x67726964  # advisory lock number for sign-up
 
 
 def normalize_username(raw: str) -> str:
@@ -138,8 +139,7 @@ async def register(
             details=[ErrorDetail(code="auth.registration_disabled", message="registration off")],
         )
     keys = [register_key(ip)]
-    await limiter.check(db, keys)
-    await limiter.record_failure(db, keys)  # counted before the work, committed with the outcome
+    await limiter.consume(db, keys)  # every attempt counts
     name = normalize_username(username)
     problems = [] if valid_username(name) else ["auth.username_invalid"]
     problems += password_problems(name, password)
@@ -151,6 +151,8 @@ async def register(
             "validation_failed",
             details=[ErrorDetail(code=p, path="/", message=p) for p in problems],
         )
+    # one sign-up at a time until commit, or a burst could pass the account limit
+    await db.execute(select(func.pg_advisory_xact_lock(_REGISTER_LOCK)))
     total = (await db.execute(select(func.count()).select_from(User))).scalar_one()
     if total >= settings.max_users:
         await db.commit()
@@ -170,8 +172,6 @@ async def register(
     try:
         user = await create_user(db, hasher, username=name, password=password)
     except ValueError:  # the only way create_user fails here is a duplicate (rolled back inside)
-        await limiter.record_failure(db, keys)
-        await db.commit()
         raise taken from None
     sess, raw = new_session(db, settings, user, ip=ip, user_agent=user_agent)
     audit.record(
@@ -200,9 +200,8 @@ async def change_password(
     """Needs the current password (a stolen session alone cannot take the account over) and ends
     every other session of the user."""
     keys = [pair_key(ctx.user.username, ip)]
-    await limiter.check(db, keys)
+    await limiter.consume(db, keys)
     if not await hasher.verify(ctx.user.password_hash, current):
-        await limiter.record_failure(db, keys)
         audit.record(
             db,
             action="auth.password_change",
@@ -219,6 +218,8 @@ async def change_password(
     if new == current:
         problems.append("auth.password_unchanged")
     if problems:
+        await limiter.refund(db, keys)  # the current password was right: not a guess
+        await db.commit()
         raise DomainError(
             "validation_failed",
             details=[ErrorDetail(code=p, path="/", message=p) for p in problems],
@@ -257,12 +258,11 @@ async def login(
     """Returns (user, session, raw_token). Commits in every outcome (failures are counted)."""
     name = normalize_username(username)
     keys = [pair_key(name, ip), user_key(name), ip_key(ip)]
-    await limiter.check(db, keys)
+    await limiter.consume(db, keys)
 
     user = (await db.execute(select(User).where(User.username == name))).scalar_one_or_none()
     ok = await hasher.verify(user.password_hash if user else None, password)
     if not (ok and user is not None and user.is_active):
-        await limiter.record_failure(db, keys)
         audit.record(db, action="auth.login", outcome="failure", ip=ip, request_id=request_id)
         await db.commit()
         raise DomainError("unauthenticated", "Invalid username or password.")
@@ -270,6 +270,7 @@ async def login(
     if hasher.needs_rehash(user.password_hash):
         user.password_hash = await hasher.hash(password)
     await limiter.reset(db, keys[0])
+    await limiter.refund(db, keys[1:])
     if previous_token:  # rotate: an old session id is never reused after login (no fixation)
         await db.execute(
             delete(AuthSession).where(AuthSession.token_sha256 == token_hash(previous_token))
