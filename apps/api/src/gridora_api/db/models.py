@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    false,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -305,4 +306,8 @@ class HistoryRow(Base):
     delta_json: Mapped[dict[str, Any]] = mapped_column(JSONB)
     label: Mapped[str] = mapped_column(String(80))
     undone: Mapped[bool] = mapped_column(Boolean, default=False)
+    # the stored workbook file already holds this change: to rebuild an undone one, take it back
+    in_file: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # replaced by a newer edit: gone for the user, kept while the stored file still holds it
+    discarded: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())

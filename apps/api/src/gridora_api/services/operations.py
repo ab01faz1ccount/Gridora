@@ -190,6 +190,7 @@ async def run_table_making_operation(
             row,
             time_limit=st.settings.import_timeout_seconds,
         )
+        await history_service.ensure_room(db, row)
         ctx = exec_context(st.services, row, entry)
         errors = await st.copies.call(entry, st.services.executor.validate, op, ctx)
         if errors:
@@ -232,6 +233,7 @@ async def run_operation(
             row,
             time_limit=st.settings.import_timeout_seconds,
         )
+        await history_service.ensure_room(db, row)
         ctx = exec_context(st.services, row, entry)
         errors = await st.copies.call(entry, st.services.executor.validate, op, ctx)
         if errors:

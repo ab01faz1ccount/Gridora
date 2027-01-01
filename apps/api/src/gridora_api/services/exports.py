@@ -155,7 +155,7 @@ async def save_version(db: AsyncSession, st: Any, owner_id: uuid.UUID, doc_id: s
         db, st, row, fmt="xlsx", sheet_id=None, kind="workbook", parent_id=parent
     )
     row.current_file_id = rec.id
-    row.last_saved_seq = await history_service.head_seq(db, row.id)
+    await history_service.mark_saved(db, row)
     sheet_list_service.mark_saved(row)
     try:
         await db.commit()
