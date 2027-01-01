@@ -202,7 +202,7 @@ async def commit_or_drop(
 
 # ----------------------------------------------------------------------- edit ----
 async def ensure_room(db: AsyncSession, row: WorkbookRow, new: int = 1) -> None:
-    """Make room for `new` more entries. At the limit the OLDEST entries that are already part of the
+    """Make room for `new` more entries. At the limit the OLDEST entries already part of the
     saved file are dropped (less undo depth, nothing lost). Only unsaved entries are needed to
     rebuild the workbook, so the request is refused only when all of them are unsaved; saving then
     frees the history. The caller's transaction commits or rolls back the trim with the edit."""
