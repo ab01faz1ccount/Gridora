@@ -1,4 +1,4 @@
-"""Undoing a change the saved file holds must survive the workbook being rebuilt (restart, eviction)."""
+"""Undoing a change the saved file holds must survive a rebuild (restart, eviction)."""
 
 from __future__ import annotations
 
@@ -137,3 +137,27 @@ def test_an_expired_share_link_does_not_use_up_the_limit(
 
     monkeypatch.setattr(shares, "datetime", Later)
     assert user.post(url, json={}).status_code in (200, 201)
+
+
+def test_a_copied_sheet_takes_its_objects_along(user: Session, kind: str, eapp: Any) -> None:
+    if kind != "real":
+        pytest.skip("sheet operations need the real engine")
+    d = Doc(user, kind)
+    shape = {"id": "a", "kind": "rect", "r": 2, "c": 0, "w": 100, "h": 50}
+    base = f"/api/v1/workbooks/{d.wb}/sheets"
+    assert user.put(f"{base}/{d.sheet}/shapes", json={"shapes": [shape]}).status_code == 200
+    r = user.post(
+        f"/api/v1/workbooks/{d.wb}/sheet-ops",
+        json={"base_seq": 1, "op": "copy", "sheet_id": d.sheet, "name": "copy"},
+    )
+    assert r.status_code == 200, r.text
+    new = r.json()["data"]["history_entry"]["delta"]["sheet_id"]
+
+    def shapes(sheet: str) -> list[str]:
+        return [x["id"] for x in user.get(f"{base}/{sheet}/shapes").json()["data"]["shapes"]]
+
+    assert shapes(new) == ["a"] and shapes(d.sheet) == ["a"]
+    assert d.undo().status_code == 200
+    assert shapes(d.sheet) == ["a"]
+    assert d.redo().status_code == 200
+    assert shapes(new) == ["a"]

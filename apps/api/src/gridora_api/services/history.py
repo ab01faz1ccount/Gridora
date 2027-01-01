@@ -221,7 +221,10 @@ async def ensure_room(db: AsyncSession, row: WorkbookRow, new: int = 1) -> None:
             HistoryRow.in_file.is_(True),
         )
         .order_by(HistoryRow.seq)
-        .limit(total + new - 1 - MAX_HISTORY_ENTRIES + max(1, min(HISTORY_TRIM, MAX_HISTORY_ENTRIES // 2)))
+        .limit(
+            total + new - 1 - MAX_HISTORY_ENTRIES
+            + max(1, min(HISTORY_TRIM, MAX_HISTORY_ENTRIES // 2))
+        )
     )
     dropped = (
         await db.execute(

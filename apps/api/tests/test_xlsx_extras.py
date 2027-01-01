@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import os
 import re
@@ -135,3 +136,15 @@ def test_every_exported_sheet_reads_right_to_left(xml: str) -> None:
     turned = right_to_left(xml)
     assert turned.count('<sheetView rightToLeft="1"') == 1 and turned.count("rightToLeft") == 1
     assert right_to_left(turned) == turned
+
+
+def test_a_webp_picture_goes_into_the_file_as_png() -> None:
+    from PIL import Image
+
+    from gridora_api.services.xlsx_extras import _picture
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (3, 2), "red").save(buffer, "WEBP")
+    got = _picture("data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode())
+    assert got is not None and got[0] == "png" and got[1].startswith(b"\x89PNG")
+    assert _picture("data:image/webp;base64,AAAA") is None

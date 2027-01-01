@@ -55,7 +55,8 @@ def _sha256(path: Path) -> tuple[str, int]:
     return h.hexdigest(), n
 
 
-def _add_page_objects(row: WorkbookRow, path: Path) -> None:
+def _add_page_objects(row: WorkbookRow, path: Path) -> list[str]:
+    """Returns notes about what could not be written."""
     """Sparklines, shapes, pictures and text boxes live beside the sheet: write them in the file."""
     meta = row.meta_json
     names = {s.id: s.name for s in wb_service.workbook_meta(row).sheets}
@@ -66,7 +67,27 @@ def _add_page_objects(row: WorkbookRow, path: Path) -> None:
             if name is None:
                 continue
             getattr(per.setdefault(name, SheetExtras(name)), key).append(item)
-    add_extras(path, list(per.values()))
+    return add_extras(path, list(per.values()))
+
+
+def _with_notes(report: CompatibilityReport, notes: list[str]) -> CompatibilityReport:
+    """What was left out of the file is said, never dropped silently."""
+    if not notes:
+        return report
+    items = [
+        CompatItem(
+            code="export.object_left_out",
+            status="unsupported",
+            preserved=False,
+            editable=False,
+            message=note,
+        )
+        for note in notes
+    ]
+    summary = report.summary.model_copy(
+        update={"unsupported": report.summary.unsupported + len(items)}
+    )
+    return report.model_copy(update={"items": [*report.items, *items], "summary": summary})
 
 
 async def _room_for(db: AsyncSession, st: Any, owner_id: uuid.UUID, size: int) -> None:
@@ -97,7 +118,8 @@ async def _write(
     try:
         if fmt == "xlsx":
             report = await st.copies.call(entry, st.services.engine.export_xlsx, entry.handle, tmp)
-            await run_in_threadpool(_add_page_objects, row, tmp)
+            notes = await run_in_threadpool(_add_page_objects, row, tmp)
+            report = _with_notes(report, notes)
         else:
             meta = wb_service.workbook_meta(row)
             sheets = {s.id: s for s in meta.sheets}

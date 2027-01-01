@@ -33,7 +33,15 @@ from ..core.errors import DomainError
 from ..db.models import HistoryRow, VersionMarkRow, WorkbookRow
 from ..db.repos.owned import parse_id
 from . import history as history_service
-from .history import DELTA, _cells_of, _engine_delta, commit_or_drop, ensure_room, entry_out, record_entry
+from .history import (
+    DELTA,
+    _cells_of,
+    _engine_delta,
+    commit_or_drop,
+    ensure_room,
+    entry_out,
+    record_entry,
+)
 from .working_copies import Entry, WorkingCopies
 
 MAX_MARKS = 200
