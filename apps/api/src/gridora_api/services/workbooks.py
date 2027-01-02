@@ -137,7 +137,7 @@ async def ensure_open(
     visitor: bool = False,
 ) -> Entry:
     """Working copy for a stored workbook, rebuilt after a restart or eviction:
-    stored file -> engine import -> sheet-id map (by position) -> replay of the active history."""
+    stored file -> engine import -> sheet-id map (by position) -> replay of the history."""
     entry = copies.get(str(row.id))
     if entry is not None:
         if not visitor:
@@ -148,7 +148,7 @@ async def ensure_open(
     path = layout.resolve_key(f.storage_key)
     ext, orig_id = _ext(f), str(row.file_id)
     public_ids = sheet_list_service.file_sheet_ids(row)  # the stored file's sheets, in its order
-    replay = await history_service.active_deltas_since(db, row)  # [(seq, Delta)] oldest first
+    replay = await history_service.replay_steps(db, row)  # [(Delta, inverse)] in order
 
     def loader() -> tuple[WorkbookHandle, Workbook, dict[str, str]]:
         handle, wb = import_blocking(services.engine, path, ext, orig_id)
@@ -161,11 +161,11 @@ async def ensure_open(
             cal = row.meta_json.get("calendar", "jalali")
             if cal != "jalali" and services.calendar_available:  # a fresh engine starts as jalali
                 services.engine.set_calendar(handle, cal)  # type: ignore[attr-defined]
-            for _seq, delta in replay:
+            for delta, inverse in replay:
                 if isinstance(delta, PageItemsDelta):  # kept in the metadata, already current
                     continue
                 services.engine.apply_delta(
-                    handle, history_service.delta_with_sheet(delta, sheet_map), inverse=False
+                    handle, history_service.delta_with_sheet(delta, sheet_map), inverse=inverse
                 )
             if (
                 services.filter_available

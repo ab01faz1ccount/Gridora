@@ -5,7 +5,8 @@ Invariants:
   requests (or tabs, or processes) never interleave, and `base_seq` is checked under the lock.
 - `seq` is issued from a counter that never goes backwards; a stale client can never mistake a
   different entry for the one it saw. The HEAD is the highest seq among entries that are not undone.
-- Active entries are a prefix of the stack, undone entries its tail; a new edit deletes the tail.
+- Active entries are a prefix of the stack, undone entries its tail; a new edit discards the tail
+  (entries the stored file holds are kept, marked `discarded`, until the next save).
 - If anything fails after the engine already changed, the working copy is DROPPED: it is rebuilt
   from the stored file plus the committed history on next use: memory never disagrees with the DB.
 - Deltas carry the PUBLIC sheet ids (what clients and URLs use); they are translated to the engine's
@@ -42,7 +43,7 @@ from gridora_contracts.models import (
 )
 from gridora_contracts.protocols import MergeEngine, MergeMakerEngine, StructureEngine
 from pydantic import TypeAdapter
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..composition.wiring import Services
@@ -113,19 +114,34 @@ async def head_seq(db: AsyncSession, doc_id: uuid.UUID) -> int:
     return int(v or 0)
 
 
-async def active_deltas_since(db: AsyncSession, row: WorkbookRow) -> list[tuple[int, Delta]]:
+async def replay_steps(db: AsyncSession, row: WorkbookRow) -> list[tuple[Delta, bool]]:
+    """What turns the stored file into the current workbook, as (delta, inverse) in order: first
+    take back what the file holds but is no longer active (newest first), then apply what is
+    active but not in the file (oldest first)."""
     rows = (
         await db.execute(
-            select(HistoryRow.seq, HistoryRow.delta_json)
-            .where(
-                HistoryRow.document_id == row.id,
-                HistoryRow.undone.is_(False),
-                HistoryRow.seq > row.last_saved_seq,
-            )
+            select(HistoryRow.delta_json, HistoryRow.undone, HistoryRow.in_file)
+            .where(HistoryRow.document_id == row.id, HistoryRow.in_file == HistoryRow.undone)
             .order_by(HistoryRow.seq)
         )
     ).all()
-    return [(int(seq), DELTA.validate_python(d)) for seq, d in rows]
+    back = [(DELTA.validate_python(d), True) for d, _u, in_file in reversed(rows) if in_file]
+    forward = [(DELTA.validate_python(d), False) for d, _u, in_file in rows if not in_file]
+    return back + forward
+
+
+async def mark_saved(db: AsyncSession, row: WorkbookRow) -> None:
+    """The stored file was just written from the current workbook."""
+    row.last_saved_seq = await head_seq(db, row.id)
+    # what was replaced by newer edits is in no file any more
+    await db.execute(
+        delete(HistoryRow).where(HistoryRow.document_id == row.id, HistoryRow.discarded.is_(True))
+    )
+    await db.execute(
+        update(HistoryRow)
+        .where(HistoryRow.document_id == row.id)
+        .values(in_file=HistoryRow.undone.is_(False))
+    )
 
 
 def check_base(base_seq: int | None, head: int) -> None:
@@ -185,8 +201,8 @@ async def commit_or_drop(
 
 
 # ----------------------------------------------------------------------- edit ----
-async def ensure_room(db: AsyncSession, row: WorkbookRow) -> None:
-    """Make room for one more entry. At the limit the OLDEST entries that are already part of the
+async def ensure_room(db: AsyncSession, row: WorkbookRow, new: int = 1) -> None:
+    """Make room for `new` more entries. At the limit the OLDEST entries already part of the
     saved file are dropped (less undo depth, nothing lost). Only unsaved entries are needed to
     rebuild the workbook, so the request is refused only when all of them are unsaved; saving then
     frees the history. The caller's transaction commits or rolls back the trim with the edit."""
@@ -195,24 +211,27 @@ async def ensure_room(db: AsyncSession, row: WorkbookRow) -> None:
             select(func.count()).select_from(HistoryRow).where(HistoryRow.document_id == row.id)
         )
     ).scalar_one()
-    if total < MAX_HISTORY_ENTRIES:
+    if total + new <= MAX_HISTORY_ENTRIES:
         return
     oldest_saved = (
         select(HistoryRow.id)
         .where(
             HistoryRow.document_id == row.id,
             HistoryRow.undone.is_(False),
-            HistoryRow.seq <= row.last_saved_seq,
+            HistoryRow.in_file.is_(True),
         )
         .order_by(HistoryRow.seq)
-        .limit(total - MAX_HISTORY_ENTRIES + max(1, min(HISTORY_TRIM, MAX_HISTORY_ENTRIES // 2)))
+        .limit(
+            total + new - 1 - MAX_HISTORY_ENTRIES
+            + max(1, min(HISTORY_TRIM, MAX_HISTORY_ENTRIES // 2))
+        )
     )
     dropped = (
         await db.execute(
             delete(HistoryRow).where(HistoryRow.id.in_(oldest_saved)).returning(HistoryRow.id)
         )
     ).all()
-    if total - len(dropped) >= MAX_HISTORY_ENTRIES:
+    if total - len(dropped) + new > MAX_HISTORY_ENTRIES:
         raise DomainError(
             "operation_conflict",
             "The undo history is full.",
@@ -486,9 +505,9 @@ async def record_entry(
     """Add one history entry (discarding the redo tail); the caller commits via _commit_or_drop.
     The engine has ALREADY changed: if the bookkeeping fails, the working copy is dropped."""
     try:
-        await db.execute(
-            delete(HistoryRow).where(HistoryRow.document_id == row.id, HistoryRow.undone.is_(True))
-        )
+        redo_tail = (HistoryRow.document_id == row.id, HistoryRow.undone.is_(True))
+        await db.execute(delete(HistoryRow).where(*redo_tail, HistoryRow.in_file.is_(False)))
+        await db.execute(update(HistoryRow).where(*redo_tail).values(discarded=True))
         row.seq_counter += 1
         h = HistoryRow(
             document_id=row.id,
@@ -528,6 +547,8 @@ def adjust_dimensions(row: WorkbookRow, delta: Delta, *, undo: bool) -> None:
     price_link_service.shift(
         row, delta.sheet_id, ch["axis"], ch["op"], int(ch["at"]), int(ch["count"]), undo=undo
     )
+    if undo and ch.get("sidecars"):
+        price_link_service.restore(row, ch["sidecars"])
 
 
 async def apply_structure(
@@ -565,6 +586,10 @@ async def apply_structure(
         target=SheetRangeTarget(range=rng),
         params={"axis": req.axis, "op": req.op, "at": req.at, "count": req.count},
     )
+    # what beside the sheet would not come back by shifting back: kept for an exact undo
+    change = cast(SheetStructureDelta, delta).change
+    kept = price_link_service.lossy(row, sheet_id, req.axis, req.op, req.at, req.count)
+    delta = delta.model_copy(update={"change": {**change, "sidecars": kept}})
     h = await record_entry(db, copies, row, op, delta, f"history.{req.op}_{req.axis}s")
     adjust_dimensions(row, delta, undo=False)
     await commit_or_drop(db, copies, row.id)
@@ -673,7 +698,11 @@ async def _step(
     else:
         stmt = (
             select(HistoryRow)
-            .where(HistoryRow.document_id == row.id, HistoryRow.undone.is_(True))
+            .where(
+                HistoryRow.document_id == row.id,
+                HistoryRow.undone.is_(True),
+                HistoryRow.discarded.is_(False),
+            )
             .order_by(HistoryRow.seq)
             .limit(1)
         )
@@ -736,7 +765,9 @@ async def redo(
 async def list_entries(
     db: AsyncSession, doc_id: uuid.UUID, cursor: int | None, limit: int
 ) -> tuple[list[HistoryEntry], str | None]:
-    stmt = select(HistoryRow).where(HistoryRow.document_id == doc_id)
+    stmt = select(HistoryRow).where(
+        HistoryRow.document_id == doc_id, HistoryRow.discarded.is_(False)
+    )
     if cursor is not None:
         stmt = stmt.where(HistoryRow.seq < cursor)
     rows = (await db.execute(stmt.order_by(HistoryRow.seq.desc()).limit(limit + 1))).scalars().all()

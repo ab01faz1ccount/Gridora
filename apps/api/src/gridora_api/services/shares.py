@@ -36,7 +36,11 @@ async def create_link(
         (
             await db.execute(
                 select(ShareLinkRow).where(
-                    ShareLinkRow.document_id == wb.id, ShareLinkRow.revoked_at.is_(None)
+                    ShareLinkRow.document_id == wb.id,
+                    ShareLinkRow.revoked_at.is_(None),
+                    # an expired link is dead and is not listed: it must not use up the limit
+                    ShareLinkRow.expires_at.is_(None)
+                    | (ShareLinkRow.expires_at > datetime.now(UTC)),
                 )
             )
         )

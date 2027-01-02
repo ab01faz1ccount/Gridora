@@ -8,6 +8,7 @@ written is left out and named in the returned notes."""
 from __future__ import annotations
 
 import base64
+import io
 import os
 import re
 import tempfile
@@ -17,7 +18,10 @@ from pathlib import PurePosixPath
 from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
+from PIL import Image
+
 EMU = 9525  # one pixel
+MAX_PIXELS = 40_000_000  # a converted picture is decoded whole: no decompression bombs
 NS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 NS_PKG_REL = "http://schemas.openxmlformats.org/package/2006/relationships"
 NS_CT = "http://schemas.openxmlformats.org/package/2006/content-types"
@@ -278,6 +282,27 @@ def _insert_before_any(xml: str, tags: tuple[str, ...], piece: str) -> str:
     return xml[:at] + piece + xml[at:]
 
 
+def _picture(data: str) -> tuple[str, bytes] | None:
+    """(extension, bytes) for the file. Excel has no WebP, so that one becomes PNG."""
+    m = re.match(r"^data:image/([a-z]+);base64,(.*)$", data, re.S)
+    if not m:
+        return None
+    try:
+        raw = base64.b64decode(m.group(2))
+        if m.group(1) in _IMG:
+            return _IMG[m.group(1)], raw
+        if m.group(1) != "webp":
+            return None
+        with Image.open(io.BytesIO(raw), formats=["WEBP"]) as image:
+            if image.width * image.height > MAX_PIXELS:
+                return None
+            out = io.BytesIO()
+            image.convert("RGBA").save(out, "PNG")
+        return "png", out.getvalue()
+    except (ValueError, OSError):
+        return None
+
+
 def _patch_sheet(pkg: _Pkg, part: str, ex: SheetExtras, notes: list[str]) -> None:
     xml = _OWN_SPARK.sub("", pkg.text(part))
     xml = re.sub(r"<extLst>\s*</extLst>", "", xml)
@@ -294,13 +319,11 @@ def _patch_sheet(pkg: _Pkg, part: str, ex: SheetExtras, notes: list[str]) -> Non
     media: list[tuple[dict[str, Any], str, bytes]] = []
     for s in ex.shapes:
         if s["kind"] == "picture":
-            m = re.match(r"^data:image/([a-z]+);base64,(.*)$", s.get("data", ""), re.S)
-            if not m or m.group(1) not in _IMG:
-                notes.append(
-                    f"{ex.name}: a {m.group(1) if m else 'unknown'} picture cannot be saved in xlsx and was left out"
-                )
+            picture = _picture(s.get("data", ""))
+            if picture is None:
+                notes.append(f"{ex.name}: a picture could not be read and was left out")
                 continue
-            media.append((s, _IMG[m.group(1)], base64.b64decode(m.group(2))))
+            media.append((s, *picture))
     if not (ex.shapes or ex.text_boxes):
         pkg.put(part, xml)
         return

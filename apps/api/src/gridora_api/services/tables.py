@@ -374,6 +374,7 @@ async def to_sheet(
             row,
             time_limit=st.settings.import_timeout_seconds,
         )
+        await history_service.ensure_room(db, row)
         ctx = ops_service.exec_context(st.services, row, entry)
         anchor = Range(sheet_id=req.sheet_id, r0=req.row, c0=req.col, r1=req.row, c1=req.col)
         store = store_for(st, owner_id)

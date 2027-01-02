@@ -36,6 +36,20 @@ def _reindex(sheets: list[dict[str, Any]]) -> None:
         s["index"] = i
 
 
+# what lies beside a sheet and goes with its copy, as in Excel
+_COPIED = ("text_boxes", "sparklines", "shapes", "price_links", "pivots")
+
+
+def _copy_objects(meta: dict[str, Any], source: str, new: str, *, undo: bool) -> None:
+    for key in _COPIED:
+        items = meta.get(key, [])
+        rest = [x for x in items if x.get("sheet_id") != new]
+        if not undo:
+            rest += [{**x, "sheet_id": new} for x in items if x.get("sheet_id") == source]
+        if rest != items:
+            meta[key] = rest
+
+
 def follow(row: WorkbookRow, delta: SheetStructureDelta, *, undo: bool) -> None:
     """Apply one sheet change (or take it back) to the metadata."""
     ch = delta.change
@@ -61,6 +75,7 @@ def follow(row: WorkbookRow, delta: SheetStructureDelta, *, undo: bool) -> None:
                 "row_count": 0, "col_count": 0, "frozen": None, "rtl": True,
             })
     elif op == "copy":
+        _copy_objects(meta, str(ch.get("source")), str(sid), undo=undo)
         if undo and here is not None:
             sheets.pop(here)
         elif not undo:

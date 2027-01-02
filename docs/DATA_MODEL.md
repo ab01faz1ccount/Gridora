@@ -110,7 +110,7 @@ Delta = { kind:"cell_patch", sheet_id, before: Cell[], after: Cell[] }       // 
       | { kind:"sheet_structure", ... }                                        // insert/delete/rename; defined by engine
       | { kind:"page_items", sheet_id, what, removed, added, changed }        // shapes, text boxes, sparklines: only the items that differ
 ```
-Undo applies the inverse; redo re-applies. A new operation after an undo truncates the redo tail. History is per document, capped at 5,000 entries. At the cap the oldest entries that are already part of the saved file are dropped; only when all 5,000 are unsaved is a new edit refused (`history.full`), and saving makes room. Compaction into snapshots is not implemented.
+Undo applies the inverse; redo re-applies. A new operation after an undo truncates the redo tail. Entries the saved file already holds are marked (`in_file`): undoing one is replayed as its inverse when the workbook is rebuilt, and if a newer edit truncates it, it is kept hidden (`discarded`) until the next save. History is per document, capped at 5,000 entries. At the cap the oldest entries that are already part of the saved file are dropped; only when all 5,000 are unsaved is a new edit refused (`history.full`), and saving makes room. Compaction into snapshots is not implemented.
 
 ## 7. Reusable tools and workflows
 

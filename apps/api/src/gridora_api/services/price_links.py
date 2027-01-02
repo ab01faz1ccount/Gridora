@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, cast
 
 import httpx
@@ -66,6 +67,51 @@ def shift(
         _shift_list(row, name, sheet_id, axis, op, at, count, undo=undo)
     _shift_sparklines(row, sheet_id, axis, op, at, count, undo=undo)
     _shift_pivots(row, sheet_id, axis, op, at, count, undo=undo)
+
+
+_SHIFTED = (KEY, "text_boxes", "shapes", "sparklines", "pivots")
+
+
+def _one(name: str, item: dict[str, Any], sheet_id: str, axis: str, op: str, at: int, count: int,
+         *, undo: bool) -> dict[str, Any] | None:
+    probe = cast("WorkbookRow", SimpleNamespace(meta_json={name: [item]}))
+    shift(probe, sheet_id, axis, op, at, count, undo=undo)
+    left = probe.meta_json[name]
+    return dict(left[0]) if left else None
+
+
+def lossy(
+    row: WorkbookRow, sheet_id: str, axis: str, op: str, at: int, count: int
+) -> list[dict[str, Any]]:
+    """The objects that shifting back would NOT put where they were (removed with a deleted line,
+    or clamped to it). Kept in the history entry so that undo is exact."""
+    out: list[dict[str, Any]] = []
+    for name in _SHIFTED:
+        for index, item in enumerate(row.meta_json.get(name, [])):
+            after = _one(name, item, sheet_id, axis, op, at, count, undo=False)
+            back = None
+            if after is not None:
+                back = _one(name, after, sheet_id, axis, op, at, count, undo=True)
+            if back != item:
+                out.append({"name": name, "index": index, "item": item, "back": back})
+    return out
+
+
+def restore(row: WorkbookRow, saved: list[dict[str, Any]]) -> None:
+    """After shifting back: put what `lossy` kept where it was."""
+    meta = dict(row.meta_json)
+    for entry in saved:
+        name, item, back = entry["name"], entry["item"], entry["back"]
+        items = list(meta.get(name, []))
+        if back is not None:
+            if back in items:
+                items[items.index(back)] = item
+        else:
+            same = ("id",) if "id" in item else ("sheet_id", "r", "c")
+            if not any(all(x.get(k) == item.get(k) for k in same) for x in items):
+                items.insert(min(entry["index"], len(items)), item)
+        meta[name] = items
+    row.meta_json = meta
 
 
 def _edge(pos: int, at: int, count: int, inserting: bool, *, last: bool) -> int:

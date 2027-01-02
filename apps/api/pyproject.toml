@@ -20,6 +20,7 @@ dependencies = [
   "python-multipart",
   "beautifulsoup4",  # price from a product page
   "httpx",
+  "pillow",  # WebP pictures become PNG in an exported xlsx
 ]
 
 [project.optional-dependencies]

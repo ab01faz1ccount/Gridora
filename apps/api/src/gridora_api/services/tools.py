@@ -264,6 +264,8 @@ async def run_tool(st: Any, owner_id: uuid.UUID, tool_id: str, req: ToolRunReque
             for bound in pipeline.steps:  # a table passed as an input must belong to the caller
                 for extra in bound.extra_targets:
                     await ops_service.verify_one(db, owner_id, extra)
+            # every step becomes an entry of its own: refuse before anything changes
+            await history_service.ensure_room(db, row, len(tool.pipeline.steps))
             results = await st.copies.call(entry, ex.run_pipeline, pipeline, req.target, ctx)
         except DomainError:
             raise
