@@ -50,7 +50,7 @@ from ..composition.wiring import Services
 from ..core.errors import DomainError
 from ..db.models import HistoryRow, WorkbookRow
 from ..db.repos.owned import parse_id
-from . import page_items
+from . import chart_moves, page_items, row_moves
 from . import price_links as price_link_service
 from . import sheet_list as sheet_list_service
 from .working_copies import Entry, WorkingCopies
@@ -532,6 +532,8 @@ def adjust_dimensions(row: WorkbookRow, delta: Delta, *, undo: bool) -> None:
     if isinstance(delta, SheetStructureDelta) and delta.change.get("type") == "sheet_op":
         sheet_list_service.follow(row, delta, undo=undo)
         return
+    if isinstance(delta, CellPatchDelta) and delta.sidecars:
+        row_moves.replay(row, delta.sidecars, undo=undo)
     if not isinstance(delta, SheetStructureDelta) or delta.change.get("type") != "axis_shift":
         return
     ch = delta.change
@@ -589,7 +591,10 @@ async def apply_structure(
     # what beside the sheet would not come back by shifting back: kept for an exact undo
     change = cast(SheetStructureDelta, delta).change
     kept = price_link_service.lossy(row, sheet_id, req.axis, req.op, req.at, req.count)
-    delta = delta.model_copy(update={"change": {**change, "sidecars": kept}})
+    charts = await chart_moves.shift(
+        db, row, sheet_id, req.axis, req.op, req.at, req.count
+    )
+    delta = delta.model_copy(update={"change": {**change, "sidecars": kept, "charts": charts}})
     h = await record_entry(db, copies, row, op, delta, f"history.{req.op}_{req.axis}s")
     adjust_dimensions(row, delta, undo=False)
     await commit_or_drop(db, copies, row.id)
@@ -632,6 +637,10 @@ async def apply_sheet_op(
         target=SheetRangeTarget(range=Range(sheet_id=sid, r0=0, c0=0, r1=0, c1=0)),
         params={"sheet_op": req.op},
     )
+    if req.op == "copy" and req.sheet_id is not None:
+        change = cast(SheetStructureDelta, delta).change
+        made = await chart_moves.copy_sheet(db, row, req.sheet_id, sid)
+        delta = delta.model_copy(update={"change": {**change, "charts_added": made}})
     h = await record_entry(db, copies, row, op, delta, f"history.sheet_{req.op}")
     adjust_dimensions(row, delta, undo=False)
     await commit_or_drop(db, copies, row.id)
@@ -723,6 +732,11 @@ async def _step(
         if isinstance(delta, PageItemsDelta):
             page_items.apply(row, delta, undo=undo)
         adjust_dimensions(row, delta, undo=undo)
+        if isinstance(delta, SheetStructureDelta) and delta.change.get("charts"):
+            await chart_moves.replay(db, delta.change["charts"], undo=undo)
+        if isinstance(delta, SheetStructureDelta) and delta.change.get("charts_added"):
+            made = delta.change["charts_added"]
+            await (chart_moves.remove(db, made) if undo else chart_moves.add(db, row, made))
         h.undone = undo
         await db.flush()
         await db.refresh(h)

@@ -16,9 +16,10 @@ from ..limits import ResourceLimits
 from ..model.workbook import SheetState, WorkbookState
 from ..package.parts import PackageModel, Part, resolve_target
 from ..package.zipout import write_parts
-from . import risks
+from . import refshift, risks
 from .cellparse import parse_ref
 from .newpackage import write_new_package
+from .refshift import Shift
 from .relayout import relaid_chunks
 from .rowpatch import sheet_chunks
 from .sheetsource import SheetSource
@@ -64,11 +65,13 @@ def export_xlsx_file(state: WorkbookState, path: Path, limits: ResourceLimits) -
         from .cfxml import count_dxfs
 
         dxf_base = count_dxfs(model.read(_styles_part(model)))
+    surrounds = {s.id: f for s in state.sheets if not s.added and (f := _surround(state, s)) is not None}
+    edited += [s for s in state.sheets if s not in edited and s.id in surrounds and _refers_to_moved(s, surrounds[s.id])]
     for sheet in edited:
         part = by_name[sheet.part_name]
         src = _source_of(sheet)
         part.state = "dirty"
-        part.producer = _producer(src, sheet, state, dxf_base, cf_looks)
+        part.producer = _producer(src, sheet, state, dxf_base, cf_looks, surrounds.get(sheet.id))
         inline += _inline_strings(sheet)
     if edited or state.sheets_dirty:
         if inline:
@@ -138,10 +141,9 @@ def _source_of(sheet: SheetState) -> SheetSource:
 
 
 def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState, dxf_base: int = 0,
-              cf_looks: list[Any] | None = None) -> Callable[[], Iterator[bytes]]:
-    if sheet.restructured:
-        return lambda: relaid_chunks(src, sheet, state.strings, state)
-    new_dim = _new_dimension(src, sheet)
+              cf_looks: list[Any] | None = None,
+              surround: Callable[[bytes], bytes] | None = None) -> Callable[[], Iterator[bytes]]:
+    new_dim = None if sheet.restructured else _new_dimension(src, sheet)
     from .afxml import merge_cells_xml
 
     merge_el = merge_cells_xml(sheet.merges) if sheet.merges_dirty else None  # b"" removes the element
@@ -151,19 +153,47 @@ def _producer(src: SheetSource, sheet: SheetState, state: WorkbookState, dxf_bas
     from .cfxml import xml_of as cf_xml
 
     cf_el = cf_xml(sheet.cond_formats or [], dxf_base, cf_looks or []) if sheet.cond_formats_dirty else None
+    if sheet.restructured:
+        return lambda: relaid_chunks(src, sheet, state.strings, state, surround, merge_el, dv_el, cf_el)
     rh = None
     if sheet.row_heights_dirty:
         want = sheet.row_heights or {}
         rh = {r: (want.get(r),) for r in set(want) | set(src.row_heights) if want.get(r) != src.row_heights.get(r)}
     if not sheet.view_dirty:
-        return lambda: sheet_chunks(src, sheet, state.strings, new_dim, None, None, merge_el, dv_el, cf_el, rh)
+        return lambda: sheet_chunks(src, sheet, state.strings, new_dim, None, None, merge_el, dv_el, cf_el, rh, surround)
     from ..model.autofilter import effective_hidden
     from .afxml import autofilter_xml
 
     desired = effective_hidden(state, sheet)
     changed = {r: r in desired for r in desired ^ set(src.hidden_rows)}  # rows whose hidden state differs from the file
     element = autofilter_xml(state, sheet)
-    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element, merge_el, dv_el, cf_el, rh)
+    return lambda: sheet_chunks(src, sheet, state.strings, new_dim, changed, element, merge_el, dv_el, cf_el, rh, surround)
+
+
+def _surround(state: WorkbookState, sheet: SheetState) -> Callable[[bytes], bytes] | None:
+    """Replays the row / column moves of this session on the XML around a sheet's cells: its own merges, rules and
+    links, and formulas in them that point at another sheet which moved."""
+    names = {s.id: s.name for s in state.sheets}
+    shifts = [Shift(axis, op, at, n, names[sid]) for sid, axis, op, at, n in state.shift_log if sid in names]
+    if not shifts:
+        return None
+    own = sheet.name
+
+    def apply(data: bytes) -> bytes:
+        for shift in shifts:
+            data = refshift.sheet_xml(data, shift, own)
+        return data
+
+    return apply
+
+
+def _refers_to_moved(sheet: SheetState, surround: Callable[[bytes], bytes]) -> bool:
+    """Does this (otherwise untouched) sheet need rewriting because of a move elsewhere?"""
+    src = getattr(sheet.lazy, "source", None)
+    if not isinstance(src, SheetSource) or src.mm is None or not src.indexed:
+        return False
+    head, tail = bytes(src.mm[: src.sheetdata_start]), bytes(src.mm[src.close_end : src.size])
+    return surround(head) != head or surround(tail) != tail
 
 
 def _new_dimension(src: SheetSource, sheet: SheetState) -> str | None:

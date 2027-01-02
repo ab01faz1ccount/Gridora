@@ -183,8 +183,6 @@ class GridoraEngine:
     def set_validations(self, wb: WorkbookHandle, sheet_id: str, after: list[Validation]) -> SheetMetaDelta:
         """Replace the sheet's rules; the delta (before = what was there) makes it undoable."""
         sheet = self._merge_sheet(wb, sheet_id)
-        if sheet.restructured:
-            raise GridoraEngineError("bad_request", "validation.after_structure", "Rows or columns were just inserted or deleted: save first.")
         before = self._validations(sheet, sheet_id)
         delta = SheetMetaDelta(sheet_id=sheet_id, before=before, after=list(after))
         self._apply_meta(sheet, delta.after)
@@ -208,8 +206,6 @@ class GridoraEngine:
     def set_row_heights(self, wb: WorkbookHandle, sheet_id: str, rows: list[int], height: float | None) -> SheetMetaDelta:
         """Give rows a custom height in points (None: the default again). The delta makes it undoable."""
         sheet = self._merge_sheet(wb, sheet_id)
-        if sheet.restructured:
-            raise GridoraEngineError("bad_request", "rowheight.after_structure", "Rows or columns were just inserted or deleted: save first.")
         if height is not None and not (MIN_ROW_HEIGHT <= height <= MAX_ROW_HEIGHT):
             raise GridoraEngineError("bad_request", "rowheight.out_of_range", "A row height must be between 4 and 409 points.")
         if not rows or any(r < 0 or r >= self.limits.max_rows for r in rows):
@@ -256,8 +252,6 @@ class GridoraEngine:
     def set_conditional_formats(self, wb: WorkbookHandle, sheet_id: str, after: list[ConditionalFormat]) -> SheetMetaDelta:
         """Replace the sheet's rules; the delta (cf_before = what was there) makes it undoable."""
         sheet = self._merge_sheet(wb, sheet_id)
-        if sheet.restructured:
-            raise GridoraEngineError("bad_request", "condformat.after_structure", "Rows or columns were just inserted or deleted: save first.")
         before = self._cond_formats(wb, sheet, sheet_id)
         delta = SheetMetaDelta(sheet_id=sheet_id, what="conditional_formats", cf_before=before, cf_after=list(after))
         self._apply_cf(sheet, delta.cf_after)
@@ -342,8 +336,6 @@ class GridoraEngine:
     def unmerge(self, wb: WorkbookHandle, sheet_id: str, ranges: list[Range] | None, fill: bool) -> Delta:
         """Remove merges (optionally copying each top-left value into the cells it covered) as one undoable delta."""
         sheet = self._merge_sheet(wb, sheet_id)
-        if sheet.restructured:
-            raise GridoraEngineError("bad_request", "merge.after_structure", "Rows or columns were just inserted or deleted: save first.")
         plan = self.unmerge_plan(wb, sheet_id, ranges, fill)
         if plan.edits:
             delta = self.apply_cell_edits(wb, sheet_id, plan.edits)
@@ -359,8 +351,6 @@ class GridoraEngine:
         from .merges import plan_merge
 
         sheet = self._merge_sheet(wb, sheet_id)
-        if sheet.restructured:
-            raise GridoraEngineError("bad_request", "merge.after_structure", "Rows or columns were just inserted or deleted: save first.")
         edits = plan_merge(self, wb, sheet, sheet_id, rng, clear)
         if edits:
             delta = self.apply_cell_edits(wb, sheet_id, edits)

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import bisect
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from xml.parsers import expat
 
 from ..errors import import_failed
@@ -183,10 +183,12 @@ def sheet_chunks(
     hidden_rows: dict[int, bool] | None = None, autofilter: bytes | None = None, merge_cells: bytes | None = None,
     validations: bytes | None = None, cond_formats: bytes | None = None,
     row_heights: dict[int, tuple[float | None]] | None = None,
+    surround: Callable[[bytes], bytes] | None = None,
 ) -> Iterator[bytes]:
     """The patched worksheet XML: original bytes with the rows that contain edits rebuilt. `hidden_rows` maps
     rows whose hidden state changed (a header filter) to their new state; `autofilter` is the sheet's new
-    <autoFilter> element (b"" removes it, None leaves the file's as it is)."""
+    <autoFilter> element (b"" removes it, None leaves the file's as it is). `surround` rewrites the XML before and
+    after <sheetData> (rows or columns moved in another sheet that this one points at)."""
     hidden_rows = hidden_rows or {}
     row_heights = row_heights or {}
     mm = src.mm
@@ -217,7 +219,7 @@ def sheet_chunks(
     prefix = bytes(mm[: src.sheetdata_start]) + b"<sheetData>" if self_closing else bytes(mm[: src.data_start])
     if new_dimension is not None:
         prefix = _DIMENSION.sub(lambda m: m.group(1) + new_dimension.encode() + m.group(3), prefix, count=1)
-    yield prefix
+    yield surround(prefix) if surround else prefix
     nums = src.row_nums
     cursor = src.data_start
     for r in sorted(set(by_row) | rect_rows | set(hidden_rows) | set(row_heights)):
@@ -239,10 +241,13 @@ def sheet_chunks(
     for a in range(cursor, src.data_end, _COPY):
         yield bytes(mm[a : min(a + _COPY, src.data_end)])
     yield b"</sheetData>"  # the original closing tag (or the one the self-closing form lacked)
-    if autofilter is not None or merge_cells is not None or validations is not None or cond_formats is not None:  # what follows sheetData is small: read whole
+    parts = (autofilter, merge_cells, validations, cond_formats, surround)
+    if any(x is not None for x in parts):  # what follows sheetData is small: read whole
         from .afxml import patch_merges, patch_tail
 
         tail = bytes(mm[src.close_end : src.size])
+        if surround is not None:
+            tail = surround(tail)
         if autofilter is not None:
             tail = patch_tail(tail, autofilter)
         if merge_cells is not None:

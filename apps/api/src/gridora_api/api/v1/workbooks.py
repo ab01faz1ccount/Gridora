@@ -781,8 +781,9 @@ async def change_structure(
     ctx: Ctx,
     db: Db,
 ) -> Envelope[CellsChangedResult]:
-    """Insert or delete rows / columns: formulas follow, one history entry (undoable). Sheets with
-    merged cells, filters, validation, tables, drawings or array formulas are refused (409)."""
+    """Insert or delete rows / columns: formulas follow, one history entry (undoable). Merged
+    cells, rules, comments, drawings, tables, charts and pivot tables move too; only a filter that
+    is on, a cut through an array formula, data tables or overflow are refused (409)."""
     st = request.app.state
     row = await history_service.lock_workbook(db, ctx.user.id, id)
     if sheet_id not in {s.id for s in wb_service.workbook_meta(row).sheets}:

@@ -223,7 +223,7 @@ describe("WorkbookPage rows and columns", () => {
       "GET /workbooks/w1": () => ok(WORKBOOK),
       "GET /workbooks/w1/sheets/s1/cells?r0=0&c0=0&rows=100&cols=26": () => ok({ sheet_id: "s1", row0: 0, col0: 0, rows: 100, cols: 26, cells: [] }),
       "GET /documents/w1/history?limit=100": () => ok([]),
-      "POST /workbooks/w1/sheets/s1/structure": () => err(409, "operation_conflict", undefined, [{ code: "structure.unsupported_feature", message: "x" }]),
+      "POST /workbooks/w1/sheets/s1/structure": () => err(409, "operation_conflict", undefined, [{ code: "structure.filter_active", message: "x" }]),
     });
     useUi.setState({ toasts: [] });
     const user = userEvent.setup();
@@ -231,7 +231,7 @@ describe("WorkbookPage rows and columns", () => {
     await ready();
     await pickTask(user, catalogs.en["structure.label"]);
     await user.click(await screen.findByRole("button", { name: catalogs.en["structure.deleteCols"] }));
-    await waitFor(() => expect(useUi.getState().toasts.map((t) => t.text)).toEqual([catalogs.en["error.reason.structure_unsupported"]]));
+    await waitFor(() => expect(useUi.getState().toasts.map((t) => t.text)).toEqual([catalogs.en["error.reason.structure_filter"]]));
   });
 });
 

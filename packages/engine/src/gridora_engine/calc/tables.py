@@ -50,7 +50,7 @@ def load_tables(state: WorkbookState) -> dict[str, TableDef]:
             try:
                 tp = model.actual_name(resolve_target(s.part_name, rel.target))
                 part = model.by_name.get(tp) if tp else None
-                if part is None or model.zin.by_name[tp].file_size > _MAX_PART:
+                if part is None or (part.data is None and model.zin.by_name[tp].file_size > _MAX_PART):
                     continue
                 data = model.read(tp)
             except Exception:  # noqa: BLE001, S112  # pragma: no cover

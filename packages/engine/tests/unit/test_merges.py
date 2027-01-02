@@ -90,14 +90,13 @@ def test_an_untouched_sheet_still_exports_its_merges_byte_for_byte(tmp_path):
     assert MERGES.split("<pageMargins")[0] in sheet_xml(out)
 
 
-def test_rows_cannot_be_inserted_right_after_removing_merges_until_saved(tmp_path):
+def test_rows_can_be_inserted_right_after_removing_merges(tmp_path):
     from test_structure import shift
 
     eng, h, s = book(tmp_path)
     eng.unmerge(h, s.id, None, False)
-    with pytest.raises(GridoraEngineError) as e:
-        shift(eng, h, s.id, "row", "insert", 0, 1)
-    assert e.value.reason == "structure.unsupported_feature"
+    shift(eng, h, s.id, "row", "insert", 0, 1)
+    assert eng.get_merges(h, s.id) == []
 
 
 def test_undo_and_redo_bring_the_merges_and_the_empty_cells_back(tmp_path):

@@ -1,23 +1,23 @@
 """Insert and delete rows / columns (optional engine extension, contract v0.8.0).
 
-Scope (deliberately narrow, everything else is REFUSED with `operation_conflict` rather than risking a
-silently wrong file): sheets without merged cells, conditional formats, validations, tables, drawings,
-comments, hyperlinks, filters or array formulas; workbooks without charts, pivot caches, spilled
-(dynamic-array) formulas or defined names pointing at the sheet.
+Everything that sits on cells moves with them: values and formulas of the whole workbook here, the rest
+(merges, rules, names, comments, drawings, tables, charts, pivot tables) in `objects`. Refused only while a
+filter is on, and where Excel refuses too: cutting through an array formula, or pushing content past the
+end of the sheet.
 
-What an operation does, in order: moves the cells of the sheet, rewrites every formula of the workbook
-that points into the sheet (Excel's rules, formula.structure), forgets the calculation graph and
-recomputes. Undo is the opposite operation plus the data that cannot be derived: the deleted cells and the
-old text of formulas whose references were clipped or became #REF!.
+Undo is the opposite operation plus the data that cannot be derived: the deleted cells, the old text of
+formulas whose references were clipped or became #REF!, and what `objects` kept.
 """
 from __future__ import annotations
 
+import re
 from array import array
 from typing import TYPE_CHECKING, Any
 
 from gridora_contracts.models import Cell, SheetStructureDelta
 from gridora_contracts.protocols import WorkbookHandle
 
+from . import objects
 from .errors import GridoraEngineError, bad_request, too_large_for_history, validation_failed
 from .formula.structure import refers_to, shift_formula, transform_index
 from .model.cellview import cell_to_internal, read_cell
@@ -25,17 +25,12 @@ from .model.edits import apply_all
 from .model.sheet import CHUNK_BYTES
 from .model.values import EMPTY
 from .model.workbook import SheetState, WorkbookState
-from .xlsx.sheetsource import SheetSource
+from .package.parts import resolve_target
+from .xlsx.refshift import Shift
 
 if TYPE_CHECKING:
     from .engine import GridoraEngine
 
-# Worksheet children that hold no cell coordinates (or, for <cols>, are rewritten on export).
-_PLAIN_CHILDREN = frozenset({
-    "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "pageMargins",
-    "pageSetup", "printOptions", "headerFooter", "phoneticPr", "sheetCalcPr",
-})
-_PART_PREFIXES = ("xl/charts/", "xl/pivotcache/", "xl/pivottables/", "xl/externallinks/")
 _OPPOSITE = {"insert": "delete", "delete": "insert"}
 
 
@@ -52,53 +47,30 @@ def _check_request(eng: GridoraEngine, axis: str, op: str, at: int, count: int) 
         raise validation_failed("structure.out_of_range", "The rows or columns lie outside the sheet limits.")
 
 
-def _check_package(state: WorkbookState, sheet: SheetState) -> None:
-    if sheet.validations_dirty and sheet.validations:
+def _check_filter(state: WorkbookState, sheet: SheetState) -> None:
+    """The one thing that stands in the way: a filter that is on. Everything else moves with the cells."""
+    if sheet.autofilter is not None or _table_filtered(state, sheet):
         raise _refuse(
-            "structure.unsupported_feature",
-            "This sheet has drop-down lists made here: save first, then rows and columns can be inserted or deleted.",
+            "structure.filter_active",
+            "A filter is on in this sheet: remove the filter, then rows and columns can be inserted or deleted.",
         )
-    if sheet.row_heights_dirty:
-        raise _refuse(
-            "structure.unsupported_feature",
-            "This sheet has row heights set here: save first, then rows and columns can be inserted or deleted.",
-        )
-    if sheet.cond_formats_dirty:
-        raise _refuse(
-            "structure.unsupported_feature",
-            "This sheet has colour rules made here: save first, then rows and columns can be inserted or deleted.",
-        )
-    if sheet.merges_dirty:
-        raise _refuse(
-            "structure.unsupported_feature",
-            "Merged cells were just removed: save first, then rows and columns can be inserted or deleted.",
-        )
-    if sheet.autofilter is not None or sheet.view_dirty:
-        raise _refuse(
-            "structure.unsupported_feature",
-            "This sheet has a filter (or its filter was just changed): rows and columns cannot be inserted or "
-            "deleted around it yet. Remove the filter, or save first.",
-        )
-    model = state.package
-    if model is None:  # CSV workbook: nothing but cells
-        return
-    from .xlsx.exporter import _source_of
+    if state.package is not None and not sheet.added:
+        from .xlsx.exporter import _source_of
 
-    src = _source_of(sheet)  # raises when the sheet XML cannot be rewritten safely
-    assert isinstance(src, SheetSource)
-    odd = sorted(set(src.features.children) - _PLAIN_CHILDREN)
-    if odd:
-        raise _refuse(
-            "structure.unsupported_feature",
-            "This sheet has features (merged cells, filters, validation, tables, comments, ...) that rows "
-            "and columns cannot be inserted or deleted around yet.",
-        )
-    if any(n.lower().startswith(_PART_PREFIXES) for n in model.by_name):
-        raise _refuse("structure.unsupported_feature", "The workbook has charts, pivot tables or external links.")
-    name = sheet.name.casefold()
-    for d in state.defined_names:
-        if d.scope == sheet.id or name in d.ref.casefold():
-            raise _refuse("structure.unsupported_feature", "A defined name refers to this sheet.")
+        _source_of(sheet)  # raises when the sheet XML cannot be rewritten safely
+
+
+def _table_filtered(state: WorkbookState, sheet: SheetState) -> bool:
+    model = state.package
+    if model is None or not sheet.part_name or sheet.added:
+        return False
+    for rel in model.relationships(sheet.part_name):
+        if rel.external or rel.type.rsplit("/", 1)[-1] != "table":
+            continue
+        name = model.actual_name(resolve_target(sheet.part_name, rel.target))
+        if name is not None and re.search(rb"<(?:\w+:)?filterColumn\b", model.read(name)):
+            return True
+    return False
 
 
 def _check_loaded(eng: GridoraEngine, state: WorkbookState, sheet: SheetState) -> None:
@@ -216,7 +188,7 @@ def _run(
     """Apply one operation. Returns (cells removed, [(sheet index, formula cell as it was)] for formulas the
     rewrite could not make reversible). Does not recalculate."""
     _check_request(eng, axis, op, at, count)
-    _check_package(state, sheet)
+    _check_filter(state, sheet)
     if sheet.lazy is not None:
         sheet.lazy.materialize_all()
     if eng._has_formulas(state):
@@ -324,18 +296,22 @@ def _run(
     sheet.orig.clear()
     sheet.bulk_rects.clear()
     sheet.restructured = True
-    _log(sheet, axis, op, at, count, undo_of)
+    _log(state, sheet, axis, op, at, count, undo_of)
     state.calc = None  # the dependency graph is rebuilt from the formula texts when next needed
     return removed, lost, extra
 
 
-def _log(sheet: SheetState, axis: str, op: str, at: int, count: int, undo_of: str | None) -> None:
+def _log(state: WorkbookState, sheet: SheetState, axis: str, op: str, at: int, count: int, undo_of: str | None) -> None:
     """Keep the replayable list of operations (row heights, hidden rows and column widths are replayed
     from the original file on export). Undoing the last operation removes it instead of adding another."""
     if undo_of is not None and sheet.layout_ops and sheet.layout_ops[-1] == (axis, undo_of, at, count):
         sheet.layout_ops.pop()
     else:
         sheet.layout_ops.append((axis, op, at, count))
+    if undo_of is not None and state.shift_log and state.shift_log[-1] == (sheet.id, axis, undo_of, at, count):
+        state.shift_log.pop()
+    else:
+        state.shift_log.append((sheet.id, axis, op, at, count))
     src = getattr(sheet.lazy, "source", None)
     if src is not None:
         if sheet.base_hidden is None:
@@ -354,6 +330,20 @@ def _recalculate(eng: GridoraEngine, state: WorkbookState) -> None:
 
 def _dump(cell: Cell) -> dict[str, Any]:
     return cell.model_dump(mode="json", exclude_none=True)
+
+
+def _move(
+    eng: GridoraEngine, wb: WorkbookHandle, state: WorkbookState, sheet: SheetState, axis: str, op: str,
+    at: int, count: int, undo_of: str | None = None,
+) -> tuple[list[Cell], list[tuple[int, Cell]], dict[str, Any]]:
+    """The cells and formulas (`_run`), then everything else that goes with them."""
+    _check_filter(state, sheet)
+    objects.load_lists(eng, wb, state)
+    removed, lost, extra = _run(eng, state, sheet, axis, op, at, count, undo_of=undo_of)
+    kept = objects.move(state, sheet, Shift(axis, op, at, count, sheet.name))
+    if kept:
+        extra["objects"] = kept
+    return removed, lost, extra
 
 
 # -- public entry points -------------------------------------------------------------------------
@@ -379,7 +369,7 @@ def shift_axis(
     sheet = state.sheet(sheet_id)
     if sheet is None:
         raise GridoraEngineError("not_found", "sheet.unknown", "The sheet does not exist.")
-    removed, lost, extra = _run(eng, state, sheet, axis, op, at, count)
+    removed, lost, extra = _move(eng, wb, state, sheet, axis, op, at, count)
     _recalculate(eng, state)
     return SheetStructureDelta(sheet_id=sheet_id, change={
         "type": "axis_shift", "axis": axis, "op": op, "at": at, "count": count,
@@ -409,10 +399,12 @@ def apply_structure(eng: GridoraEngine, wb: WorkbookHandle, delta: SheetStructur
     except (KeyError, TypeError, ValueError):
         raise validation_failed("delta.out_of_range", "The change is not valid.") from None
     if not inverse:
-        _run(eng, state, sheet, axis, op, at, count)
+        _move(eng, wb, state, sheet, axis, op, at, count)
         _recalculate(eng, state)
         return
-    _run(eng, state, sheet, axis, _OPPOSITE.get(op, op), at, count, undo_of=op)
+    logged = len(state.shift_log)
+    _move(eng, wb, state, sheet, axis, _OPPOSITE.get(op, op), at, count, undo_of=op)
+    objects.restore(state, sheet, ch.get("objects", {}), rewrite=len(state.shift_log) >= logged)
     if op == "delete":  # the cells that the deletion removed, back at their old positions
         changes = []
         for cell in removed:

@@ -137,9 +137,9 @@ def test_rows_cannot_be_inserted_around_a_filter(tmp_path):
     eng, h, s = book(tmp_path)
     eng.set_autofilter(h, s.id, spec({"0": only(("b", ""))}))
     change = {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": "insert", "at": 2, "count": 1}
-    assert conflict(lambda: eng.apply_structure_change(h, change)) == ("operation_conflict", "structure.unsupported_feature")
-    eng.set_autofilter(h, s.id, None)  # the sheet still reads as changed until saved
-    assert conflict(lambda: eng.apply_structure_change(h, change))[0] == "operation_conflict"
+    assert conflict(lambda: eng.apply_structure_change(h, change)) == ("operation_conflict", "structure.filter_active")
+    eng.set_autofilter(h, s.id, None)
+    eng.apply_structure_change(h, change)  # only a filter that is on stands in the way
 
 
 def test_current_region(tmp_path):

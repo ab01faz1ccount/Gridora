@@ -2,19 +2,20 @@
 from the cell store, and the pieces of the original XML that depend on positions (row heights and
 visibility, column widths, the dimension hint) are replayed through the recorded operations.
 
-Only sheets that passed structure._check_package get here, so nothing else in the part holds coordinates.
+What surrounds <sheetData> (merges, rules, links ...) is moved by `surround` (xlsx.refshift) and then
+overwritten by whatever the person changed in the app.
 """
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from ..formula.refs import MAX_COLS
 from ..formula.structure import range_axis, transform_index
 from ..model.sheet import _KEY_ROWS, CHUNK_SHIFT
 from ..model.values import StringTable
 from ..model.workbook import SheetState, WorkbookState
-from .rowpatch import _COPY, _DIMENSION, cell_xml, check_fragment
+from .rowpatch import _DIMENSION, _HEIGHT, _array_ref, cell_xml, check_fragment
 from .sheetsource import ROW_RE, SheetSource
 from .textenc import col_letters
 
@@ -101,7 +102,18 @@ def _filter_rows(state: WorkbookState, sheet: SheetState, attrs: dict[int, bytes
     return base | filtered_rows(state, sheet)
 
 
-def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable, state: WorkbookState | None = None) -> Iterator[bytes]:
+def _set_height(attrs: bytes | None, height: float | None) -> bytes | None:
+    clean = _HEIGHT.sub(b"", b" " + (attrs or b"")).strip()
+    if height is not None:
+        clean = (clean + f' ht="{height:g}" customHeight="1"'.encode()).strip()
+    return clean or None
+
+
+def relaid_chunks(
+    src: SheetSource, sheet: SheetState, strings: StringTable, state: WorkbookState | None = None,
+    surround: Callable[[bytes], bytes] | None = None, merge_cells: bytes | None = None,
+    validations: bytes | None = None, cond_formats: bytes | None = None,
+) -> Iterator[bytes]:
     mm = src.mm
     assert mm is not None
     ops = sheet.layout_ops
@@ -110,12 +122,15 @@ def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable, sta
     head = _patch_cols(bytes(mm[: src.sheetdata_start]), ops)
     dim = f"A1:{col_letters(max(cols, 1) - 1)}{max(rows, 1)}".encode()
     head = _DIMENSION.sub(lambda m: m.group(1) + dim + m.group(3), head, count=1)
+    if surround is not None:
+        head = surround(head)
     yield head + b"<sheetData>"
     attrs = replayed_row_attrs(src, ops)
     hide = _filter_rows(state, sheet, attrs) if state is not None else None
     if hide:
         rows = max(rows, max(hide) + 1)
-    total = max(rows, (max(attrs) + 1) if attrs else 0)
+    heights = sheet.row_heights if sheet.row_heights_dirty else None
+    total = max(rows, (max(attrs) + 1) if attrs else 0, (max(heights) + 1) if heights else 0)
     formulas = sheet.formulas
     for bi in range((total + 255) >> CHUNK_SHIFT):
         chs = [store.chunks.get(c * _KEY_ROWS + bi) for c in range(cols)]
@@ -130,12 +145,14 @@ def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable, sta
                     continue
                 tag, st, f = ch.tags[i], ch.styles[i], formulas.get((r << 14) | c)
                 if tag or st or f:
-                    x = cell_xml(r, c, tag, ch.vals[i], st, f, strings)
+                    x = cell_xml(r, c, tag, ch.vals[i], st, f, strings, _array_ref(sheet, (r << 14) | c))
                     if x:
                         cells.append(x)
             a = attrs.get(r)
             if hide is not None:
                 a = _set_hidden(a, r in hide)
+            if heights is not None:
+                a = _set_height(a, heights.get(r))
             if not cells and a is None:
                 continue
             start = b'<row r="%d"' % (r + 1) + (b" " + a if a else b"")
@@ -145,10 +162,23 @@ def relaid_chunks(src: SheetSource, sheet: SheetState, strings: StringTable, sta
         if out:
             yield b"".join(out)
     yield b"</sheetData>"
+    tail = bytes(mm[src.close_end : src.size])  # small: what follows the cells
+    if surround is not None:
+        tail = surround(tail)
     if sheet.view_dirty and state is not None:
         from .afxml import autofilter_xml, patch_tail
 
-        yield patch_tail(bytes(mm[src.close_end : src.size]), autofilter_xml(state, sheet))
-        return
-    for pos in range(src.close_end, src.size, _COPY):
-        yield bytes(mm[pos : min(pos + _COPY, src.size)])
+        tail = patch_tail(tail, autofilter_xml(state, sheet))
+    if merge_cells is not None:
+        from .afxml import patch_merges
+
+        tail = patch_merges(tail, merge_cells)
+    if validations is not None:
+        from .dvxml import patch as patch_validations
+
+        tail = patch_validations(tail, validations)
+    if cond_formats is not None:
+        from .cfxml import patch as patch_cf
+
+        tail = patch_cf(tail, cond_formats)
+    yield tail

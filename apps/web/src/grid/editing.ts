@@ -219,6 +219,7 @@ export class WorkbookEditor {
     // the screen must still read the sheet's merges, sizes and rules again.
     const touched = res.cells.length > 0 || (res.others ?? []).some((o) => o.cells.length > 0);
     if (res.history_entry.delta.kind !== "cell_patch" || !touched) this.caches.refreshAll();
+    if (res.history_entry.delta.kind === "sheet_structure") this.listsChanged(); // boxes, sparklines, charts moved
   }
 
   /** Something went wrong in a way that may have left the screen out of date: start from the server. */
@@ -299,7 +300,9 @@ export class WorkbookEditor {
         });
         const seq = res.history_entry.seq;
         this.history = kind === "undo" ? afterUndo(this.history, seq) : afterRedo(this.history, seq);
-        if (res.history_entry.delta.kind === "page_items") this.listsChanged(); // no cell moved
+        const d = res.history_entry.delta;
+        // a list changed without cells, or a sort that took sparklines with it
+        if (d.kind === "page_items" || d.kind === "sheet_structure" || (d.kind === "cell_patch" && d.sidecars?.length)) this.listsChanged();
         else this.apply(res);
         this.onChanged();
       } catch (e) {
@@ -362,6 +365,7 @@ export class WorkbookEditor {
         await this.waitForJob(res.id);
         this.loaded = null; // the job wrote history entries of its own: read them
         this.caches.refreshAll();
+        this.listsChanged(); // a sort job may have moved sparklines with their rows
         await this.load();
         this.onChanged();
         return null;

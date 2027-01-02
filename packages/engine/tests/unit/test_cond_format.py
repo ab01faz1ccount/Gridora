@@ -197,8 +197,13 @@ def test_text_with_quotes_and_unknown_sheet(tmp_path):
     assert got.kind == "containsText" and got.text == 'a"b&c' and got.fill_color == "#ABCDEF"
 
 
-def test_inserting_rows_after_making_a_rule_asks_to_save_first(tmp_path):
+def test_a_new_rule_moves_with_inserted_rows(tmp_path):
     eng, h, s = book(tmp_path, "")
     eng.set_conditional_formats(h, s.id, [rule(s, 0, 0, 4, 0, kind="duplicateValues", bold=True)])
-    with pytest.raises(GridoraEngineError):
-        eng.apply_structure_change(h, {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": "insert", "at": 1, "count": 1})
+    eng.apply_structure_change(h, {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": "insert", "at": 0, "count": 2})
+    (got,) = eng.get_conditional_formats(h, s.id)
+    assert (got.ranges[0].r0, got.ranges[0].r1) == (2, 6)
+    out = tmp_path / "moved.xlsx"
+    eng.export_xlsx(h, out)
+    h2, wb2, _ = eng.import_xlsx(out)
+    assert eng.get_conditional_formats(h2, wb2.sheets[0].id)[0].ranges[0].r0 == 2
