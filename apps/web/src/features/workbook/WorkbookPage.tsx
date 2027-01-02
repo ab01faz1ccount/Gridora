@@ -116,7 +116,7 @@ export function WorkbookPage({ id }: { id: string }) {
   useEffect(() => () => editor.dispose(), [editor]);
   useEffect(() => {
     editor.watchLists(() => {
-      for (const list of ["shapes", "text-boxes", "sparklines"]) void qc.invalidateQueries({ queryKey: [list, id] });
+      for (const list of ["shapes", "text-boxes", "sparklines", "pivots"]) void qc.invalidateQueries({ queryKey: [list, id] });
     });
   }, [editor, id, qc]);
   // The calendar chosen in the header is also the one date functions (YEAR, MONTH, TEXT ...) use in this

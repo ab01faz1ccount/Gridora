@@ -90,8 +90,12 @@ def test_an_untouched_sheet_is_written_unchanged(tmp_path):
     assert 'ht="30" customHeight="1"' in xml(out)
 
 
-def test_inserting_rows_after_setting_a_height_asks_to_save_first(tmp_path):
+def test_a_new_height_moves_with_inserted_rows(tmp_path):
     eng, h, s = book(tmp_path)
     eng.set_row_heights(h, s.id, [1], 40.0)
-    with pytest.raises(GridoraEngineError):
-        eng.apply_structure_change(h, {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": "insert", "at": 1, "count": 1})
+    eng.apply_structure_change(h, {"type": "axis_shift", "sheet_id": s.id, "axis": "row", "op": "insert", "at": 1, "count": 2})
+    assert eng.get_row_heights(h, s.id)[3] == 40.0
+    out = tmp_path / "moved.xlsx"
+    eng.export_xlsx(h, out)
+    h2, wb2, _ = eng.import_xlsx(out)
+    assert eng.get_row_heights(h2, wb2.sheets[0].id)[3] == 40.0

@@ -115,24 +115,16 @@ def test_other_sheets_and_shared_formulas_follow(tmp_path):
     assert snap(eng, h, s1)[(2, 1)] == ("=A3*2", 200)
 
 
-def test_refuses_workbooks_with_extras(tmp_path):
+def test_workbooks_with_extras_can_be_changed(tmp_path):
     from support import write_zip, xlsx_parts
 
     eng = create_engine({})
     h, wb, _ = eng.import_xlsx(write_zip(tmp_path / "e.xlsx", xlsx_parts(extras=True)))
-    with pytest.raises(GridoraEngineError) as e:  # merged cells, a conditional format, a drawing, a pivot cache
-        shift(eng, h, wb.sheets[0].id, "row", "insert", 0, 1)
-    assert e.value.reason == "structure.unsupported_feature"
-    with pytest.raises(GridoraEngineError):  # the plain second sheet is refused too: the package has a pivot cache
-        shift(eng, h, wb.sheets[1].id, "row", "insert", 0, 1)
-
-
-def test_refuses_sheets_with_merged_cells_and_charts(tmp_path):
-    eng, h, s = book(tmp_path, children='<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>')
-    with pytest.raises(GridoraEngineError) as e:
-        shift(eng, h, s.id, "row", "insert", 0, 1)
-    assert e.value.reason == "structure.unsupported_feature" and e.value.code == "operation_conflict"
-    assert snap(eng, h, s)[(0, 0)][1] == 1  # nothing changed
+    shift(eng, h, wb.sheets[0].id, "row", "insert", 0, 1)
+    shift(eng, h, wb.sheets[1].id, "row", "insert", 0, 1)
+    out = tmp_path / "o.xlsx"
+    eng.export_xlsx(h, out)
+    eng.import_xlsx(out)
 
 
 def test_export_round_trip_keeps_row_heights_and_values(tmp_path):

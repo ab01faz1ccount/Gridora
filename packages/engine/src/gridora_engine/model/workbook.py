@@ -162,6 +162,8 @@ class WorkbookState:
     date_system: DateSystem = "1900"
     compat: CompatibilityReport | None = None
     defined_names: list[DefinedName] = field(default_factory=list)
+    # rows / columns inserted or deleted since import, all sheets, oldest first: (sheet id, axis, op, at, count)
+    shift_log: list[tuple[str, str, str, int, int]] = field(default_factory=list)
     styles: StyleInfo | None = None
     package: Any = None  # PackageModel for XLSX workbooks (kept open: parts stream from it)
     findings: list[Any] = field(default_factory=list)  # lazily discovered anomalies (E6 report)
