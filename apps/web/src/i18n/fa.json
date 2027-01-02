@@ -91,6 +91,7 @@
   "error.reason.resultTooLarge": "نتیجه از حد مجاز بزرگ‌تر است؛ آن را محدود یا فیلتر کنید.",
   "error.reason.tableNotFound": "این جدول دیگر وجود ندارد.",
   "error.reason.chartTooMany": "دسته‌ها برای یک نمودار خوانا بیش از حد است؛ «N برتر» را بزنید.",
+  "error.reason.chart_source_removed": "داده‌ی این نمودار حذف شده است. نمودار را ویرایش کنید و داده‌اش را دوباره انتخاب کنید.",
   "error.reason.structure_filter": "در این برگه فیلتر روشن است. اول فیلتر را بردارید، بعد سطر یا ستون درج یا حذف کنید.",
   "error.reason.structure_array_partial": "این کار یک فرمول آرایه‌ای را از وسط می‌برد. یا همه‌ی آن را تغییر دهید یا هیچ‌کدام را.",
   "error.reason.structure_array": "این برگه جدول داده (Data Table) دارد؛ نمی‌توان سطر یا ستون درج یا حذف کرد.",

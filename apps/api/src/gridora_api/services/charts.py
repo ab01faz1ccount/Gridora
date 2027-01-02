@@ -24,6 +24,7 @@ from starlette.concurrency import run_in_threadpool
 from ..core.errors import DomainError
 from ..db.models import ChartRow, DataTableRow, Document, WorkbookRow
 from ..db.repos.owned import get_owned
+from . import chart_moves
 from . import operations as ops_service
 from . import tables as table_service
 from . import workbooks as wb_service
@@ -75,7 +76,8 @@ async def _checked(
 
 
 def spec_out(row: ChartRow) -> ChartSpec:
-    return ChartSpec.model_validate({**row.spec_json, "id": str(row.id)})
+    spec = {k: v for k, v in row.spec_json.items() if k != chart_moves.REMOVED}
+    return ChartSpec.model_validate({**spec, "id": str(row.id)})
 
 
 async def list_charts(db: AsyncSession, owner_id: uuid.UUID, doc_id: str) -> list[ChartSpec]:
@@ -188,6 +190,13 @@ async def _compute(
 
 async def chart_data(db: AsyncSession, st: Any, owner_id: uuid.UUID, chart_id: str) -> ChartData:
     row = await get_owned(db, ChartRow, owner_id, chart_id)
+    if row.spec_json.get(chart_moves.REMOVED):
+        raise DomainError(
+            "validation_failed",
+            details=[
+                ErrorDetail(code="chart.source_removed", message="the chart's data was deleted")
+            ],
+        )
     spec = spec_out(row)
     doc = await get_owned(db, Document, owner_id, str(row.document_id))
     return await _compute(db, st, owner_id, doc, spec)

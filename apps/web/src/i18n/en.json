@@ -91,6 +91,7 @@
   "error.reason.resultTooLarge": "The result is larger than allowed; limit or filter it.",
   "error.reason.tableNotFound": "This table no longer exists.",
   "error.reason.chartTooMany": "Too many categories for a readable chart; use Top N.",
+  "error.reason.chart_source_removed": "The data this chart draws was deleted. Edit the chart and choose its data again.",
   "error.reason.structure_filter": "A filter is on in this sheet. Remove the filter, then insert or delete rows and columns.",
   "error.reason.structure_array_partial": "This would cut through an array formula. Change all of it or none of it.",
   "error.reason.structure_array": "This sheet has data tables, so rows and columns can't be inserted or deleted.",

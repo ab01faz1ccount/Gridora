@@ -87,6 +87,7 @@ const REASONS: Record<string, MessageKey> = {
   "sheet.too_many": "error.reason.sheet_limit",
   "sheet.out_of_range": "error.reason.out_of_range",
   "structure.out_of_range": "error.reason.out_of_range",
+  "chart.source_removed": "error.reason.chart_source_removed",
   "structure.filter_active": "error.reason.structure_filter",
   "structure.array_partial": "error.reason.structure_array_partial",
   "structure.array_formulas": "error.reason.structure_array",
