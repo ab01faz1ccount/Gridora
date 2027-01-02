@@ -92,6 +92,10 @@ class Spec:
     total_cols: bool = True  # a grand total row at the bottom
 
 
+class TooLarge(ValueError):
+    """The finished table would have more cells than the caller accepts."""
+
+
 class Day(str):
     """A real date cell (ISO text); plain text that only looks like a date is not one."""
 
@@ -145,8 +149,10 @@ def build(
     grand: str,
     blank: str,
     months: tuple[str, ...] = (),
+    max_cells: int | None = None,
 ) -> list[list[Scalar]]:
-    """The finished table, header rows first. `body` rows hold float, str, bool or None."""
+    """The finished table, header rows first. `body` rows hold float, str, bool or None.
+    Every record is visited a fixed number of times; `max_cells` is checked before any summing."""
     kept = []
     for rec in body:
         if all(label(rec[f.field], blank) in f.keep for f in spec.filters):
@@ -159,10 +165,19 @@ def build(
         return tuple(group_label(rec[f.field], f.group, blank, months) for f in spec.cols)
 
     cells: dict[tuple[tuple[str, ...], tuple[str, ...]], list[list[Any]]] = {}
+    by_row: dict[tuple[str, ...], list[list[Any]]] = {}
+    by_col: dict[tuple[str, ...], list[list[Any]]] = {}
     for rec in kept:
-        cells.setdefault((rkey(rec), ckey(rec)), []).append(rec)
-    row_keys = _order({k[0] for k in cells}, blank)
-    col_keys = _order({k[1] for k in cells}, blank)
+        rk_, ck_ = rkey(rec), ckey(rec)
+        cells.setdefault((rk_, ck_), []).append(rec)
+        by_row.setdefault(rk_, []).append(rec)
+        by_col.setdefault(ck_, []).append(rec)
+    if max_cells is not None:
+        width = max(len(spec.rows), 1) + (len(by_col) + int(spec.total_rows)) * len(spec.values)
+        if width * (len(by_row) + 1 + int(spec.total_cols)) > max_cells:
+            raise TooLarge
+    row_keys = _order(set(by_row), blank)
+    col_keys = _order(set(by_col), blank)
     many = len(spec.values) > 1
 
     def value_of(recs: list[list[Any]], v: ValueSpec) -> float | None:
@@ -174,15 +189,11 @@ def build(
         out: list[Scalar] = []
         for ck in col_keys:
             for v in spec.values:
-                recs = (
-                    cells.get((rk, ck), [])
-                    if rk is not None
-                    else [x for (r, c), xs in cells.items() if c == ck for x in xs]
-                )
+                recs = cells.get((rk, ck), []) if rk is not None else by_col[ck]
                 out.append(value_of(recs, v) if recs else None)
         if spec.total_rows:
             for v in spec.values:
-                recs = [x for (r, c), xs in cells.items() if rk is None or r == rk for x in xs]
+                recs = kept if rk is None else by_row[rk]
                 out.append(value_of(recs, v) if recs else None)
         return out
 

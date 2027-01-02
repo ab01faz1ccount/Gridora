@@ -32,10 +32,18 @@ _RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _TOMAN = re.compile(r"تومان|تومن|toman|\bIRT\b|ﺗﻮﻣﺎﻥ", re.I)
 _RIAL = re.compile(r"ریال|ريال|rial|\bIRR\b", re.I)
-_NUMBER = re.compile(r"\d[\d,٬،.\s]*\d|\d")
-_OLD = re.compile(
-    r"old|del|strike|before|was|regular-price|compare|original|discount-price-old", re.I
+# digits grouped by spaces ("1 250 000") or by , ٬ ، . ; two numbers side by side stay two
+_NUMBER = re.compile(
+    r"\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d,٬،.])|\d+(?:[,٬،.]\d+)*(?![\d])"
 )
+_THOUSANDS = re.compile(r"[1-9]\d{0,2}\.\d{3}")  # rial and toman have no third decimal
+_PERCENT = re.compile(r"\s*[%٪]")
+# whole words of a class name that mean "the price before the discount"
+_OLD = frozenset(
+    "old del deleted strike strikethrough linethrough before was compare original previous prev"
+    .split()
+)
+_REGULAR = re.compile(r"regular[-_]?price", re.I)
 
 
 class PriceError(Exception):
@@ -54,27 +62,42 @@ class Found:
     source: str  # which rule found it
 
 
-def parse_amount(text: str) -> Decimal | None:
-    """The first number in '۱٬۲۵۰٬۰۰۰ تومان' or '1,250,000' (separators dropped)."""
-    t = text.translate(_DIGITS)
-    m = _NUMBER.search(t)
-    if not m:
-        return None
-    raw = re.sub(r"[\s,٬،]", "", m.group(0))
-    if raw.count(".") > 1:  # 1.250.000: dots as thousands separators
-        raw = raw.replace(".", "")
-    elif (
-        "." in raw
-        and len(raw.split(".")[1]) == 3
-        and len(raw.split(".")[0]) <= 3
-        and "," in m.group(0)
-    ):
-        raw = raw.replace(".", "")
+def _old_price(classes: str) -> bool:
+    """ "price-old", "oldPrice", "was_price"; not "model-price", "golden" or "bold"."""
+    words = re.split(r"[^A-Za-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", classes))
+    return bool(_OLD.intersection(w.lower() for w in words)) or bool(_REGULAR.search(classes))
+
+
+def _amount(raw: str) -> Decimal | None:
+    t = re.sub(r"[\s,٬،]", "", raw)
+    if t.count(".") > 1 or _THOUSANDS.fullmatch(t):  # 1.250.000 and 12.500: thousands
+        t = t.replace(".", "")
     try:
-        v = Decimal(raw)
+        v = Decimal(t)
     except InvalidOperation:
         return None
     return v if v > 0 else None
+
+
+def parse_amount(text: str) -> Decimal | None:
+    """The price in a text such as "پک ۲ عددی ۱۲۰٬۰۰۰ تومان": the number next to the currency
+    word; without one, the first number of four digits or more; else the first number."""
+    t = text.translate(_DIGITS)
+    found = [
+        (m, v)
+        for m in _NUMBER.finditer(t)
+        if not _PERCENT.match(t, m.end()) and (v := _amount(m.group(0))) is not None
+    ]
+    if not found:
+        return None
+    money = [*_TOMAN.finditer(t), *_RIAL.finditer(t)]
+    for m, v in found:  # "120,000 تومان" first, then "تومان: 120,000"
+        if any(0 <= u.start() - m.end() <= 3 for u in money):
+            return v
+    for m, v in found:
+        if any(0 <= m.start() - u.end() <= 3 for u in money):
+            return v
+    return next((v for _m, v in found if v >= 1000), found[0][1])
 
 
 def unit_of(text: str) -> Unit | None:
@@ -149,7 +172,7 @@ def find_price(html: str) -> Found:
         classes = " ".join(tag.get("class") or [])
         if (
             tag.name in ("del", "s", "strike")
-            or _OLD.search(classes)
+            or _old_price(classes)
             or tag.find_parent(["del", "s", "strike"])
         ):
             continue

@@ -24,6 +24,7 @@ from gridora_contracts.models import (
 )
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from ...core.envelope import Envelope, ok
 from ...core.errors import DomainError
@@ -45,7 +46,7 @@ KEY = "pivots"
 MAX_ITEMS = 50
 MAX_SOURCE_ROWS = 200_001
 MAX_SOURCE_COLS = 100
-MAX_OUT_CELLS = 100_000
+MAX_OUT_CELLS = history_service.MAX_EDITS_PER_REQUEST  # what one edit can write
 MAX_LABELS = 300
 
 
@@ -298,8 +299,6 @@ async def refresh_pivot(
     exec_ctx = ops_service.exec_context(st.services, row, entry)
     src = Range(sheet_id=sheet_id, r0=p.r0, c0=p.c0, r1=p.r1, c1=p.c1)
     grid = await st.copies.call(entry, exec_ctx.read_range, src)
-    header = [pr.label(_plain(c), "") or f"#{j + 1}" for j, c in enumerate(grid[0])]
-    data = [[_plain(c) for c in line] for line in grid[1:]]
     spec = pr.Spec(
         rows=tuple(pr.Field(f.field, f.group) for f in p.rows),
         cols=tuple(pr.Field(f.field, f.group) for f in p.cols),
@@ -308,19 +307,30 @@ async def refresh_pivot(
         total_rows=p.total_rows,
         total_cols=p.total_cols,
     )
-    table = pr.build(
-        header,
-        data,
-        spec,
-        grand=body.grand,
-        blank=body.blank,
-        months=tuple(body.months) if len(body.months) == 12 else (),
+
+    def calculate() -> list[list[pr.Scalar]]:
+        header = [pr.label(_plain(c), "") or f"#{j + 1}" for j, c in enumerate(grid[0])]
+        data = [[_plain(c) for c in line] for line in grid[1:]]
+        return pr.build(
+            header,
+            data,
+            spec,
+            grand=body.grand,
+            blank=body.blank,
+            months=tuple(body.months) if len(body.months) == 12 else (),
+            max_cells=MAX_OUT_CELLS,
+        )
+
+    too_large = _bad(
+        "pivot.result_too_large", "the result would be too large; use fewer fields or a filter"
     )
+    try:
+        table = await run_in_threadpool(calculate)  # never on the event loop: others keep working
+    except pr.TooLarge:
+        raise too_large from None
     h, w = len(table), max(len(x) for x in table)
     if h * w > MAX_OUT_CELLS:
-        raise _bad(
-            "pivot.result_too_large", "the result would be too large; use fewer fields or a filter"
-        )
+        raise too_large
     new = (p.out_r, p.out_c, p.out_r + h - 1, p.out_c + w - 1)
     if _inside(p, *new):
         raise _bad("pivot.output_in_source", "the result would overlap the source range")

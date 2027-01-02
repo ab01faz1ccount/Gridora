@@ -33,7 +33,15 @@ from ..core.errors import DomainError
 from ..db.models import HistoryRow, VersionMarkRow, WorkbookRow
 from ..db.repos.owned import parse_id
 from . import history as history_service
-from .history import DELTA, _cells_of, _engine_delta, commit_or_drop, entry_out, record_entry
+from .history import (
+    DELTA,
+    _cells_of,
+    _engine_delta,
+    commit_or_drop,
+    ensure_room,
+    entry_out,
+    record_entry,
+)
 from .working_copies import Entry, WorkingCopies
 
 MAX_MARKS = 200
@@ -181,6 +189,7 @@ async def restore(
     if not back:
         raise _conflict("version.same")
     delta = CellPatchDelta(sheet_id=sheet_id, before=now, after=back, styles=list(styles.values()))
+    await ensure_room(db, row)
     await copies.call(
         entry, services.engine.apply_delta, entry.handle, _engine_delta(delta, entry), inverse=False
     )
@@ -216,7 +225,7 @@ async def cell_history(
                 HistoryRow.undone,
                 HistoryRow.delta_json,
             )
-            .where(HistoryRow.document_id == row.id)
+            .where(HistoryRow.document_id == row.id, HistoryRow.discarded.is_(False))
             .order_by(HistoryRow.seq.desc())
             .limit(SCAN_LIMIT + 1)
         )

@@ -29,6 +29,7 @@ python-dotenv==1.2.4
 python-multipart==0.0.33
 PyYAML==6.0.3
 soupsieve==2.9.2
+pillow==13.0.0
 SQLAlchemy==2.1.8
 starlette==1.10.0
 typing-inspection==0.4.5

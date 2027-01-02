@@ -1,4 +1,16 @@
-from gridora_api.services.pivot_report import Day, Filter, Spec, ValueSpec, build, jalali
+import time
+
+import pytest
+
+from gridora_api.services.pivot_report import (
+    Day,
+    Filter,
+    Spec,
+    TooLarge,
+    ValueSpec,
+    build,
+    jalali,
+)
 from gridora_api.services.pivot_report import Field as F
 
 HEAD = ["city", "kind", "n"]
@@ -125,3 +137,13 @@ def test_names_and_rounding_and_plain_dates():
         blank="-",
     )
     assert t[1][0] == "2025-03-25"
+
+
+def test_many_distinct_groups_are_quick_and_an_oversized_result_is_refused() -> None:
+    body = [[str(i), 1.0] for i in range(40_000)]
+    spec = Spec(rows=(F(0),), cols=(), values=(ValueSpec(1),))
+    started = time.monotonic()
+    table = build(["id", "n"], body, spec, grand="total", blank="-")
+    assert time.monotonic() - started < 5 and table[-1] == ["total", 40_000.0, 40_000.0]
+    with pytest.raises(TooLarge):
+        build(["id", "n"], body, spec, grand="total", blank="-", max_cells=50_000)
