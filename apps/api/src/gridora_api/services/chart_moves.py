@@ -129,3 +129,42 @@ async def replay(db: AsyncSession, record: list[dict[str, Any]], *, undo: bool) 
         old, new = ("after", "before") if undo else ("before", "after")
         if chart is not None and chart.spec_json == item[old]:  # not edited since
             chart.spec_json = item[new]
+
+
+async def copy_sheet(
+    db: AsyncSession, row: WorkbookRow, source: str, new: str
+) -> list[dict[str, Any]]:
+    """The charts of a copied sheet are copied with it; returns what was made."""
+    made = []
+    for chart in await _rows(db, row):
+        spec = copy.deepcopy(chart.spec_json)
+        rng = (spec.get("source") or {}).get("range") or {}
+        if rng.get("sheet_id") != source:
+            continue
+        rng["sheet_id"] = new
+        place = spec.get("placement")
+        if place and place.get("sheet_id") == source:
+            place["sheet_id"] = new
+        spec["origin"] = None  # a new chart of the copy, not the opened file's one
+        made.append({"id": str(uuid.uuid4()), "spec": spec})
+    await add(db, row, made)
+    return made
+
+
+async def add(db: AsyncSession, row: WorkbookRow, made: list[dict[str, Any]]) -> None:
+    for item in made:
+        db.add(
+            ChartRow(
+                id=uuid.UUID(item["id"]),
+                owner_id=row.owner_id,
+                document_id=row.id,
+                spec_json=item["spec"],
+            )
+        )
+
+
+async def remove(db: AsyncSession, made: list[dict[str, Any]]) -> None:
+    for item in made:
+        chart = await db.get(ChartRow, uuid.UUID(item["id"]))
+        if chart is not None:
+            await db.delete(chart)

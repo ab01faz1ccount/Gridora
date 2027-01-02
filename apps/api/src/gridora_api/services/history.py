@@ -637,6 +637,10 @@ async def apply_sheet_op(
         target=SheetRangeTarget(range=Range(sheet_id=sid, r0=0, c0=0, r1=0, c1=0)),
         params={"sheet_op": req.op},
     )
+    if req.op == "copy" and req.sheet_id is not None:
+        change = cast(SheetStructureDelta, delta).change
+        made = await chart_moves.copy_sheet(db, row, req.sheet_id, sid)
+        delta = delta.model_copy(update={"change": {**change, "charts_added": made}})
     h = await record_entry(db, copies, row, op, delta, f"history.sheet_{req.op}")
     adjust_dimensions(row, delta, undo=False)
     await commit_or_drop(db, copies, row.id)
@@ -730,6 +734,9 @@ async def _step(
         adjust_dimensions(row, delta, undo=undo)
         if isinstance(delta, SheetStructureDelta) and delta.change.get("charts"):
             await chart_moves.replay(db, delta.change["charts"], undo=undo)
+        if isinstance(delta, SheetStructureDelta) and delta.change.get("charts_added"):
+            made = delta.change["charts_added"]
+            await (chart_moves.remove(db, made) if undo else chart_moves.add(db, row, made))
         h.undone = undo
         await db.flush()
         await db.refresh(h)
