@@ -50,7 +50,7 @@ from ..composition.wiring import Services
 from ..core.errors import DomainError
 from ..db.models import HistoryRow, WorkbookRow
 from ..db.repos.owned import parse_id
-from . import page_items
+from . import page_items, row_moves
 from . import price_links as price_link_service
 from . import sheet_list as sheet_list_service
 from .working_copies import Entry, WorkingCopies
@@ -532,6 +532,8 @@ def adjust_dimensions(row: WorkbookRow, delta: Delta, *, undo: bool) -> None:
     if isinstance(delta, SheetStructureDelta) and delta.change.get("type") == "sheet_op":
         sheet_list_service.follow(row, delta, undo=undo)
         return
+    if isinstance(delta, CellPatchDelta) and delta.sidecars:
+        row_moves.replay(row, delta.sidecars, undo=undo)
     if not isinstance(delta, SheetStructureDelta) or delta.change.get("type") != "axis_shift":
         return
     ch = delta.change

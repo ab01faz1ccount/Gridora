@@ -3,7 +3,7 @@
 // Rows/cols are 0-based. IDs are UUID strings. Timestamps are ISO-8601 UTC.
 
 export const SCHEMA_VERSION = 1;
-export const CONTRACT_VERSION = "0.29.0";
+export const CONTRACT_VERSION = "0.30.0";
 export const MAX_WINDOW_ROWS = 1000;
 export const MAX_WINDOW_COLS = 100;
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -146,7 +146,7 @@ export interface PageItemsDelta {
   changed: { id: string; before: Record<string, unknown>; after: Record<string, unknown> }[];
 }
 export type Delta =
-  | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[]; styles?: StyleInfo[]; merges_removed?: [number, number, number, number][]; merges_added?: [number, number, number, number][]; arrays_removed?: [number, number, number, number][] }
+  | { kind: "cell_patch"; sheet_id: string; before: Cell[]; after: Cell[]; others?: SheetPatch[]; styles?: StyleInfo[]; merges_removed?: [number, number, number, number][]; merges_added?: [number, number, number, number][]; arrays_removed?: [number, number, number, number][]; sidecars?: { name: string; before: unknown; after: unknown }[] }
   | { kind: "table_version"; table_id: string; from_version: number; to_version: number }
   | { kind: "range_snapshot"; sheet_id: string; range: Range; before_ref: string; after_ref: string; cell_count: number }
   | { kind: "sheet_structure"; sheet_id: string; change: Record<string, unknown> }

@@ -32,6 +32,7 @@ from ..core.errors import DomainError
 from ..db.models import Document, StoredFile, WorkbookRow
 from ..db.repos.owned import get_owned
 from . import history as history_service
+from . import row_moves
 from . import tables as table_service
 from . import workbooks as wb_service
 from .working_copies import Entry
@@ -238,6 +239,11 @@ async def run_operation(
         errors = await st.copies.call(entry, st.services.executor.validate, op, ctx)
         if errors:
             raise DomainError("validation_failed", details=details_of(errors))
+        rows = None
+        if op.type in row_moves.ROW_OPS and isinstance(op.target, SheetRangeTarget):
+            rows = await row_moves.snapshot(
+                st.services.engine, st.copies, entry, row, op.target.range
+            )
         result = await st.copies.call(entry, st.services.executor.apply, op, ctx)
         if result.status != "ok" or result.delta is None:
             raise DomainError(
@@ -248,6 +254,12 @@ async def run_operation(
                 + details_of(list(result.errors)),
             )
         delta = result.delta
+        if (
+            rows is not None
+            and isinstance(delta, CellPatchDelta)
+            and isinstance(op.target, SheetRangeTarget)
+        ):
+            delta, _rows = row_moves.record_moves(row, rows, delta, op.target.range, op.type)
         h = await history_service.record_entry(db, st.copies, row, op, delta, desc.label)
         if isinstance(delta, CellPatchDelta) and delta.after:
             history_service.grow_dimensions(

@@ -299,7 +299,9 @@ export class WorkbookEditor {
         });
         const seq = res.history_entry.seq;
         this.history = kind === "undo" ? afterUndo(this.history, seq) : afterRedo(this.history, seq);
-        if (res.history_entry.delta.kind === "page_items") this.listsChanged(); // no cell moved
+        const d = res.history_entry.delta;
+        // a list changed without cells, or a sort that took sparklines with it
+        if (d.kind === "page_items" || (d.kind === "cell_patch" && d.sidecars?.length)) this.listsChanged();
         else this.apply(res);
         this.onChanged();
       } catch (e) {
@@ -362,6 +364,7 @@ export class WorkbookEditor {
         await this.waitForJob(res.id);
         this.loaded = null; // the job wrote history entries of its own: read them
         this.caches.refreshAll();
+        this.listsChanged(); // a sort job may have moved sparklines with their rows
         await this.load();
         this.onChanged();
         return null;

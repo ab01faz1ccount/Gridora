@@ -30,6 +30,7 @@ from ..db.models import ToolRow, ToolVersionRow
 from ..db.repos.owned import get_owned
 from . import history as history_service
 from . import operations as ops_service
+from . import row_moves
 from . import tables as table_service
 from . import workbooks as wb_service
 
@@ -266,6 +267,13 @@ async def run_tool(st: Any, owner_id: uuid.UUID, tool_id: str, req: ToolRunReque
                     await ops_service.verify_one(db, owner_id, extra)
             # every step becomes an entry of its own: refuse before anything changes
             await history_service.ensure_room(db, row, len(tool.pipeline.steps))
+            rows = None
+            if isinstance(req.target, SheetRangeTarget) and any(
+                s.type in row_moves.ROW_OPS for s in tool.pipeline.steps
+            ):
+                rows = await row_moves.snapshot(
+                    st.services.engine, st.copies, entry, row, req.target.range
+                )
             results = await st.copies.call(entry, ex.run_pipeline, pipeline, req.target, ctx)
         except DomainError:
             raise
@@ -298,6 +306,8 @@ async def run_tool(st: Any, owner_id: uuid.UUID, tool_id: str, req: ToolRunReque
                 params=step.params,
                 schema_version=step.schema_version,
             )
+            if rows is not None and isinstance(req.target, SheetRangeTarget):
+                delta, rows = row_moves.record_moves(row, rows, delta, req.target.range, step.type)
             h = await history_service.record_entry(db, st.copies, row, op, delta, desc.label)
             last = h.seq
             if delta.after:
